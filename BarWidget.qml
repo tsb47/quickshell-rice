@@ -18,7 +18,7 @@ Item {
     HoverHandler { id:widgetHover; onHoveredChanged:if(root.bar)root.bar.hoverModule(root.widgetType,widgetHover.hovered) }
     readonly property string displayMode:ModuleSettings.labelMode(widgetType,options)
     readonly property int islandModulePad:(bar.settings.data.bar_style==="islands"&&bar.settings.data.bar_island_mode==="modules")?8:0
-    Rectangle{anchors.fill:parent;z:-1;visible:root.bar.settings.data.bar_style==="islands"&&root.bar.settings.data.bar_island_mode==="modules";radius:root.bar.effectiveRadius;color:Qt.rgba(root.bar.surface.r,root.bar.surface.g,root.bar.surface.b,root.bar.settings.data.bar_opacity);border.width:root.bar.settings.data.bar_border;border.color:root.itemBorder}
+    Rectangle{anchors.fill:parent;z:-1;visible:root.bar.settings.data.bar_style==="islands"&&root.bar.settings.data.bar_island_mode==="modules";radius:root.bar.effectiveRadius;color:root.bar.surfaceFill;border.width:root.bar.settings.data.bar_border;border.color:root.itemBorder}
     readonly property bool relevant:widgetType==="agent"?AgentState.hasUsage:(options.visibility!=="active"||(widgetType==="media"?!!bar.player:widgetType==="bluetooth"?bar.bluetoothCount>0:widgetType==="battery"?bar.batteryReady:widgetType==="dictation"?DictationState.recording||DictationState.processing:true))
     width:widgetType==="workspaces"?spaces.implicitWidth+root.islandModulePad*2:widgetType==="title"?options.maxWidth+root.islandModulePad*2:widgetType==="clock"&&options.style==="analog"?height+8:widgetType==="clock"?Math.max(clockMeasure.advanceWidth,options.style==="stacked"&&options.showDate?dateMeasure.advanceWidth:0)+20+root.islandModulePad*2:button.implicitWidth
     height:bar.islandStyle?bar.height:bar.height-6
@@ -65,7 +65,7 @@ Item {
             if(state.active==="media"&&state.screen===bar.screenName)state.pinned=true;
             else state.open("media",bar.screenName,true);
         }
-        else if(widgetType==="terminal"){state.close();Quickshell.execDetached(["/usr/bin/python3",Quickshell.env("RICE_DROPDOWN_HELPER")||"/home/tom/.local/bin/rice-dropdown"]);}
+        else if(widgetType==="terminal"){state.close();Quickshell.execDetached(["/usr/bin/python3",Quickshell.env("RICE_DROPDOWN_HELPER")||Paths.helper("rice-dropdown")]);}
         else state.open(widgetType,bar.screenName,true);
     }
     function secondary(){if(widgetType==="clock")cycleClock();else if(widgetType==="weather")WeatherState.notify();else if(widgetType==="agent")AgentState.launch();else if(widgetType==="stage")bar.ui.settingsTo("display");else bar.ui.context(widgetType,bar.screenName);}
@@ -197,7 +197,7 @@ Item {
         onMiddleClicked:{
             if(root.widgetType==="audio"&&root.bar.sink&&root.bar.sink.audio)root.bar.sink.audio.muted=!root.bar.sink.audio.muted;
             else if(root.widgetType==="notifications")NotificationState.toggle();
-            else if(root.widgetType==="weather")WeatherState.refresh();
+            else if(root.widgetType==="weather")WeatherState.refresh(true);
             else if(root.widgetType==="agent")AgentState.refreshUsage(true);
             else if(root.widgetType==="bluetooth"){const adapter=Bluetooth.defaultAdapter;if(adapter)adapter.enabled=!adapter.enabled;}
             else if(root.widgetType==="battery")root.cycleBattery();

@@ -14,7 +14,7 @@ Card {
     AudioPolicy{id:routingPolicy}
     property var routes:({cards:[],streams:[],sinks:[]})
     property string routeMessage:""
-    readonly property string audioHelper:Quickshell.env("RICE_AUDIO_HELPER")||"/home/tom/.local/bin/rice-audio"
+    readonly property string audioHelper:Quickshell.env("RICE_AUDIO_HELPER")||Paths.helper("rice-audio")
     Process{id:routeList;running:Quickshell.env("RICE_STAGE_PREVIEW")!=="1";command:["python3",root.audioHelper,"list"];stdout:StdioCollector{onStreamFinished:{try{const value=JSON.parse(text);if(value.cards)root.routes=value;else root.routeMessage=value.message;}catch(e){}}}}
     Timer{interval:4000;repeat:true;running:Quickshell.env("RICE_STAGE_PREVIEW")!=="1";onTriggered:if(!routeList.running&&!routeAction.running)routeList.running=true}
     Process{id:routeAction;stdout:StdioCollector{onStreamFinished:{try{root.routeMessage=JSON.parse(text).message;}catch(e){root.routeMessage="Could not update audio routing";}}}onExited:routeList.running=true}

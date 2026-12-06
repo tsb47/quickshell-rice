@@ -9,10 +9,10 @@ Singleton {
     property string error: ""
     readonly property bool loading: scan.running
     function find(id) { return entries.find(e => e.id === id) || null; }
-    function refresh() { if (!scan.running) scan.running = true; }
+    function refresh() { if (!scan.running && entries.length === 0) scan.running = true; }
     Process {
         id: scan
-        running: true
+        running: false
         command: ["/usr/bin/python3", Quickshell.env("HOME") + "/.local/lib/rice_widgets.py"]
         stdout: StdioCollector {
             onStreamFinished: {

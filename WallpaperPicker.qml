@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 import "."
+import "WallpaperModel.js" as WallpaperModel
 
 Item {
     id:root
@@ -19,16 +20,10 @@ Item {
     readonly property var selected:editor.walls.find(w=>w.path===selectedPath)||null
     readonly property int thumbnailItems:grid.contentItem.children.length
     readonly property real scrollPosition:grid.contentY
-    readonly property var filteredWalls:{
-        const query=editor.query.toLowerCase(),group=editor.collection,prefs=editor.draft;
-        const list=editor.walls.filter(w=>(w.name+" "+w.filename+" "+w.folder).toLowerCase().indexOf(query)>=0&&(group==="all"||group==="favourites"&&prefs.wallpaper_favourites.indexOf(w.path)>=0||group==="recent"&&prefs.wallpaper_recent.indexOf(w.path)>=0||group.startsWith("folder:")&&w.folder===group.slice(7)));
-        return list.sort((a,b)=>prefs.wallpaper_sort==="newest"?b.modified-a.modified||a.name.localeCompare(b.name):prefs.wallpaper_sort==="recent"?(recentRank(a.path)-recentRank(b.path)||a.name.localeCompare(b.name)):a.name.localeCompare(b.name));
-    }
-    onCurrentPathChanged:if(!userSelected)selectedPath=currentPath
-    function recentRank(path){const i=editor.draft.wallpaper_recent.indexOf(path);return path===currentPath?-1:i<0?100000:i;}
-    function url(path){return "file://"+path.split("/").map(encodeURIComponent).join("/");}
-    function favourite(path){return editor.draft.wallpaper_favourites.indexOf(path)>=0;}
-    function toggleFavourite(path){let list=editor.draft.wallpaper_favourites.slice();const i=list.indexOf(path);if(i>=0)list.splice(i,1);else list.push(path);editor.setValue("wallpaper_favourites",list);}
+    readonly property var filteredWalls: WallpaperModel.filter(editor.walls, editor.query, editor.collection, editor.draft, currentPath)
+    function url(path){return WallpaperModel.url(path);}
+    function favourite(path){return WallpaperModel.favourite(editor.draft,path);}
+    function toggleFavourite(path){editor.setValue("wallpaper_favourites",WallpaperModel.toggled(editor.draft,path));}
     function choose(path,apply){userSelected=true;selectedPath=path;if(apply)applySelection();}
     function applySelection(){if(selectedPath)editor.setValue("wallpaper",selectedPath);}
     function step(delta,apply){if(!filteredWalls.length)return;let i=filteredWalls.findIndex(w=>w.path===selectedPath);i=(i+delta+filteredWalls.length)%filteredWalls.length;grid.currentIndex=i;grid.positionViewAtIndex(i,GridView.Contain);choose(filteredWalls[i].path,apply);}

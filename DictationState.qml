@@ -21,14 +21,14 @@ Singleton {
     readonly property bool recording: state === "recording"
     readonly property bool processing: state === "transcribing" || state === "processing" || state === "loading"
     readonly property string label: busy ? "Sending command…" : recording ? "Recording…" : state === "loading" ? "Loading model…" : processing ? "Transcribing…" : state === "idle" ? "Ready" : "Offline"
-    readonly property string helper: Quickshell.env("RICE_DICTATION_HELPER") || "/home/tom/.local/bin/rice-dictation"
+    readonly property string helper: Quickshell.env("RICE_DICTATION_HELPER") || Paths.helper("rice-dictation")
 
     function toggle(ui) {
         if (busy || processing) return;
         pendingAction = recording ? "stop" : "start";
         error = "";
         if (ui) {
-            if (ui.settingsEditor) ui.settingsEditor.requestClose();
+            if (ui.stageEditor) ui.stageEditor.requestClose();
             ui.close();
         }
         // This singleton survives closing the popup/Settings Loader. Let the
@@ -54,14 +54,14 @@ Singleton {
         }
     }
     FileView {
-        path: Quickshell.env("XDG_RUNTIME_DIR") + "/voxtype/state"
+        path: Paths.runtime + "/voxtype/state"
         watchChanges: true; blockLoading: true; printErrors: false
         onFileChanged: reload()
         onLoaded: root.rawState = text().trim().toLowerCase()
         onLoadFailed: root.rawState = "offline"
     }
     FileView {
-        path: Quickshell.env("XDG_RUNTIME_DIR") + "/voxtype/pid"
+        path: Paths.runtime + "/voxtype/pid"
         watchChanges: true; blockLoading: true; printErrors: false
         onFileChanged: reload()
         onLoaded: { root.pid = parseInt(text().trim()) || 0; root.refresh(); }

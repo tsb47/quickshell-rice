@@ -4,13 +4,13 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import "."
 import "drawers"
+import "SettingsIndex.js" as SettingsIndex
 
 ShellRoot {
     id: root
 
     UiState { id: uiState }
-    LookSettings { id: lookSettings }
-    AudioPolicy{settings:lookSettings}
+    SettingsStore { id: lookSettings }
     WallpaperOutputs {}
     // Low-battery profile ownership is maintained by rice-power-policy.service.
     property bool stageCached:false
@@ -22,6 +22,8 @@ ShellRoot {
             || uiState.drawer==="power"
             || (uiState.stage && uiState.stageEditor && uiState.stageEditor.draft.desktop_widgets.some(w=>w.type==="system"))
     Binding { target: SessionActivity; property: "enabled"; value: root.statsWanted || (lookSettings.data.desktop_visible && lookSettings.data.desktop_widgets.length > 0) || uiState.stage }
+    readonly property bool weatherWanted: lookSettings.data.bar_layout.left.concat(lookSettings.data.bar_layout.center, lookSettings.data.bar_layout.right).indexOf("weather") >= 0 || uiState.active === "weather"
+    Binding { target: WeatherState; property: "active"; value: root.weatherWanted }
     SystemStats {
         id: systemStats
         interval: lookSettings.data.monitor_interval
@@ -175,7 +177,7 @@ ShellRoot {
         function launcherClose(): void { uiState.closeLauncher(); }
         function launcherClearHistory(): void {
             if (launcherLoader.item) launcherLoader.item.clearHistory();
-            else Quickshell.execDetached(["rm", "-f", (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/rice/launcher-usage.json"]);
+            else Quickshell.execDetached(["rm", "-f", Paths.statePath("launcher-usage.json")]);
         }
         function launcherStatus(): string {
             return JSON.stringify({
@@ -200,7 +202,7 @@ ShellRoot {
             return JSON.stringify({ drawer: uiState.drawer, screen: uiState.drawerScreen, drawerEnabled: lookSettings.data.edge_drawers !== false, power: info(powerDrawer), settings: info(settingsDrawer), media: info(mediaDrawer) });
         }
         function reloadSettings(): void { lookSettings.reload(); }
-        function launcherSettings():string{lookSettings.flush();uiState.close();uiState.stage=false;uiState.settingsOpen=false;uiState.helpOpen=false;return JSON.stringify(lookSettings.data);}
+        function launcherSettings():string{lookSettings.flush();uiState.close();uiState.stage=false;uiState.helpOpen=false;return JSON.stringify(lookSettings.data);}
         function previewPatch(value:string):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")lookSettings.patch(JSON.parse(value));}
         function previewUndo():void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")lookSettings.undo();}
         function previewClock():void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1"&&mainBar.targetFor("clock"))mainBar.targetFor("clock").cycleClock();}
@@ -214,13 +216,13 @@ ShellRoot {
         function previewFit():void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")lookSettings.fitWidgets();}
         function previewAutoStyle(value:bool):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")lookSettings.setWidgetAutoStyle(value);}
         function design(page: string): void {
-            if (["wallpaper","colours","styles","look","bar","drawers","launcher","widgets","animations","history"].indexOf(page)<0) return;
+            if (SettingsIndex.designIds().indexOf(page) < 0) return;
             uiState.stageTab=page;
             if (!uiState.stage) uiState.toggleStage();
             else if(uiState.stageEditor) uiState.stageEditor.tab=page;
         }
         function configure(page: string): void {
-            if (["health","agenda","appearance","display","sound","dictation","network","bluetooth","notifications","power","lock","agents","terminal","shortcuts","about"].indexOf(page)<0) return;
+            if (SettingsIndex.systemPageIds().indexOf(page) < 0) return;
             uiState.settingsTo(page);
         }
 
@@ -230,7 +232,6 @@ ShellRoot {
             uiState.launcherMode = "";
             uiState.stage = false;
             uiState.helpOpen = false;
-            uiState.settingsOpen = false;
             uiState.wallpaperPickerOpen = false;
             uiState.desktopWidgetEditing = "";
             uiState.desktopWidgetControls = "";
@@ -245,7 +246,7 @@ ShellRoot {
                 barVisible: mainBar.visible, battery: mainBar.batteryReady ? mainBar.batteryPct : null,
                 modules: lookSettings.data.bar_layout,
                 workspaces:mainBar.workspaceIds,
-                shortcuts:uiState.helpOpen, settings:uiState.settingsOpen||(uiState.stage&&uiState.stageTab==="system"),
+                shortcuts:uiState.helpOpen, settings:(uiState.stage&&uiState.stageTab==="system"),
                 settingsPage:uiState.settingsPage,
                 settingsDirty:uiState.stageEditor ? uiState.stageEditor.dirty : false,
                 desktopWidgets:lookSettings.data.desktop_widgets.length,

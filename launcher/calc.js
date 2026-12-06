@@ -78,12 +78,6 @@ function looksNumeric(text) {
     return /^(?:\d|\.\d|[+\-](?:\d|\.\d|\()|\()/.test(s)
 }
 
-function needsQalc(text) {
-    var s = String(text === undefined || text === null ? "" : text).trim()
-    if (s.length === 0) return false
-    return /[a-zA-Z]/.test(s)
-}
-
 function parseQalc(raw) {
     if (raw === undefined || raw === null) return null
     var lines = String(raw).split("\n").map(function (line) { return line.trim() }).filter(function (line) { return line.length > 0 })

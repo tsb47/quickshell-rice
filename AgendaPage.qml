@@ -13,7 +13,7 @@ Flickable {
     property string message: "Choose a calendar to show its events."
     property bool failed: false
     property bool queued: false
-    readonly property string helper: Quickshell.env("RICE_AGENDA_HELPER") || "/home/tom/.local/bin/rice-agenda"
+    readonly property string helper: Quickshell.env("RICE_AGENDA_HELPER") || Paths.helper("rice-agenda")
     clip: true; contentHeight: body.implicitHeight; boundsBehavior: Flickable.StopAtBounds
     Controls.ScrollBar.vertical: Controls.ScrollBar {}
     function refresh() {
@@ -43,11 +43,11 @@ Flickable {
         Text { text: "Calendar agenda"; font.family: Theme.font; font.pixelSize: 20; color: Theme.text }
         SectionLabel { width: parent.width; wrapMode: Text.WordWrap; text: "Uses calendars configured in GNOME Calendar. Select a source to display events here; the agenda does not modify events." }
         Choice { width: parent.width; enabled: !choose.running && !query.running; value: root.selected; choices: [{label:"Do not show events",value:""}].concat(root.sources.map(s => ({label:s.name,value:s.uid}))); onChosen: value => { root.events = []; root.queued = false; choose.command = ["python3",root.helper,"select",value]; choose.running = true; } }
-        CalendarView { id: calendar; width: Math.min(360,parent.width); onSelectedDateChanged: debounce.restart(); onDateActivated: day => { if(root.ui.settingsEditor)root.ui.settingsEditor.requestClose();Quickshell.execDetached(["gnome-calendar","--date",Qt.formatDateTime(day,"yyyy-MM-dd")]); } }
+        CalendarView { id: calendar; width: Math.min(360,parent.width); onSelectedDateChanged: debounce.restart(); onDateActivated: day => { if(root.ui.stageEditor)root.ui.stageEditor.requestClose();Quickshell.execDetached(["gnome-calendar","--date",Qt.formatDateTime(day,"yyyy-MM-dd")]); } }
         Row { spacing: 8
             ActionButton { text: "Today"; onClicked: calendar.goToday() }
             ActionButton { text: query.running ? "Loading…" : "Refresh"; enabled: !query.running && !listing.running && !choose.running; onClicked: listing.running = true }
-            ActionButton { text: "Open calendar"; onClicked: { if(root.ui.settingsEditor)root.ui.settingsEditor.requestClose();Quickshell.execDetached(["gnome-calendar","--date",Qt.formatDateTime(calendar.selectedDate,"yyyy-MM-dd")]); } }
+            ActionButton { text: "Open calendar"; onClicked: { if(root.ui.stageEditor)root.ui.stageEditor.requestClose();Quickshell.execDetached(["gnome-calendar","--date",Qt.formatDateTime(calendar.selectedDate,"yyyy-MM-dd")]); } }
         }
         SectionLabel { text: Qt.formatDateTime(calendar.selectedDate,"dddd, d MMMM yyyy"); width: parent.width; wrapMode: Text.WordWrap }
         Repeater { model: root.events

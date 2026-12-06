@@ -46,7 +46,7 @@ Flickable {
         BodyText{visible:root.presets.length===0;width:parent.width;wrapMode:Text.WordWrap;text:"No presets yet. Save the current desktop to create one."}
         Rectangle{width:parent.width;height:1;color:Qt.rgba(Theme.text.r,Theme.text.g,Theme.text.b,0.10)}
         SectionHeader{text:"Import and export"}
-        Field{id:path;width:parent.width;placeholderText:"/home/tom/Documents/desktop-preset.json";Accessible.name:"Preset file path"}
+        Field{id:path;width:parent.width;placeholderText:Paths.home + "/Documents/desktop-preset.json";Accessible.name:"Preset file path"}
         Row{spacing:8;ActionButton{text:"Preview import";enabled:path.text.length>0;onClicked:root.run("inspect-file",path.text)}ActionButton{text:"Export current";enabled:path.text.length>0&&!root.editor.settings.busy;onClicked:root.run("export-preset",path.text)}}
         BodyText{visible:root.message.length>0;text:root.message;width:parent.width;wrapMode:Text.WordWrap}
         Column{visible:!!root.proposal;width:parent.width;spacing:8

@@ -9,7 +9,7 @@ Flickable {
     property var report: ({services: []})
     property string message: ""
     property string confirmRestart: ""
-    readonly property string helper: Quickshell.env("RICE_HEALTH_HELPER") || "/home/tom/.local/bin/rice-health"
+    readonly property string helper: Quickshell.env("RICE_HEALTH_HELPER") || Paths.helper("rice-health")
     clip: true; contentHeight: body.implicitHeight; boundsBehavior: Flickable.StopAtBounds
     Controls.ScrollBar.vertical: Controls.ScrollBar {}
     function refresh() { if (!query.running) query.running = true; }

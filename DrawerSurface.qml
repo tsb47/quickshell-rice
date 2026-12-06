@@ -19,9 +19,9 @@ Rectangle {
     bottomLeftRadius: atRight ? cornerRadius : 0
     bottomRightRadius: atLeft ? cornerRadius : 0
 
-    color: Qt.rgba(Theme.panel.r, Theme.panel.g, Theme.panel.b, Theme.isLight ? Math.min(0.97, Theme.panelAlpha + 0.12) : Theme.panelAlpha)
+    color: Theme.surfaceFill(Theme.isLight ? Math.min(0.97, Theme.panelAlpha + 0.12) : Theme.panelAlpha)
     border.width: 1
-    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, Theme.isLight ? 0.20 : 0.16)
+    border.color: Theme.ink(Theme.isLight ? 0.20 : 0.16)
     antialiasing: true
     clip: true
 
@@ -44,6 +44,6 @@ Rectangle {
         height: root.atBottom ? 1 : parent.height
         x: root.atLeft ? parent.width - width : 0
         y: 0
-        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+        color: Theme.accentFill(0.22)
     }
 }

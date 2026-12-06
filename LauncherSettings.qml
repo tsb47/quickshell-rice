@@ -77,7 +77,7 @@ Flickable {
 
     function tryLauncher() {
         root.editor.requestClose()
-        Quickshell.execDetached([Quickshell.env("RICE_LAUNCHER_HELPER") || "/home/tom/.local/bin/rice-launcher"])
+        Quickshell.execDetached([Quickshell.env("RICE_LAUNCHER_HELPER") || Paths.helper("rice-launcher")])
     }
 
     function clearHistory() {

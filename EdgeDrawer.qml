@@ -80,7 +80,9 @@ Item {
     PanelWindow {
         id: contentWindow
         screen: root.screenInfo
-        visible: root.drawerEnabled && !!root.screenInfo
+        // Created only while open or sliding; see the note above. Keeping this
+        // mapped at login built every drawer body and started its services.
+        visible: root.drawerEnabled && !!root.screenInfo && (root.open || root.slide > 0.001)
         color: "transparent"
         focusable: false
         exclusionMode: ExclusionMode.Ignore
@@ -120,7 +122,9 @@ Item {
             }
 
             Loader {
+                id: contentLoader
                 anchors.fill: parent
+                active: root.open || root.slide > 0.001 || root.near
                 opacity: 0.55 + 0.45 * root.contentReveal
                 sourceComponent: root.content
             }
@@ -130,7 +134,7 @@ Item {
     // The edge strip and pop-out handle ------------------------------------
     function enterEdge() {
         if (!root.drawerEnabled) return;
-        if (root.ui && (root.ui.stage || root.ui.settingsOpen)) return;
+        if (root.ui && root.ui.stage) return;
         near = true;
         openTimer.restart();
     }

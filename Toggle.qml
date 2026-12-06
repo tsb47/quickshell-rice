@@ -6,13 +6,13 @@ Controls.AbstractButton {
     id: root
     property string label: "Toggle"
     implicitWidth: 48
-    implicitHeight: 36
+    implicitHeight: Theme.rowHeight
+    checkable: true
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
     Accessible.name: label
     Accessible.role: Accessible.CheckBox
     Accessible.checked: checked
-    onClicked: toggled()
     opacity: enabled ? 1 : 0.45
     background: Rectangle {
         anchors.centerIn: parent

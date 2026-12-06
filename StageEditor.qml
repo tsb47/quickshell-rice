@@ -25,7 +25,7 @@ PanelWindow {
     property string systemPage: ui.settingsPage
     property string query: ui.wallpaperQuery
     readonly property string status: settings.message
-    readonly property var tabs: [{id:"wallpaper",label:"Wallpaper"},{id:"colours",label:"Colours"},{id:"look",label:"Windows"},{id:"bar",label:"Bar"},{id:"drawers",label:"Drawers"},{id:"launcher",label:"Launcher"},{id:"styles",label:"Styles"},{id:"widgets",label:"Widgets"},{id:"animations",label:"Motion"},{id:"history",label:"Presets"},{id:"system",label:"Settings"}]
+    readonly property var tabs: SettingsIndex.designTabs().concat([{id:"system",label:"Settings"}])
     readonly property int tabIndex: tabs.findIndex(t => t.id === root.tab)
     property int searchIndex: 0
     readonly property var searchResults: root.settingQuery.length ? SettingsIndex.search(root.settingQuery).slice(0, 6) : []
@@ -33,7 +33,7 @@ PanelWindow {
     onTabChanged: {
         if (lastTab === "wallpaper" && wallpaperPicker) { ui.wallpaperScroll = wallpaperPicker.scrollPosition; ui.wallpaperCollection = collection; }
         lastTab = tab;
-        searchIndex = 0; ui.stageTab = tab; if (tab === "system") ui.settingsPage = systemPage;
+        searchIndex = 0; ui.stageTab = tab; if (tab === "system") ui.settingsPage = systemPage; if (tab === "widgets") WidgetCatalogue.refresh();
     }
     onSystemPageChanged: { ui.settingsPage = systemPage; if (systemLoader.item) systemLoader.item.page = systemPage; }
     onSettingQueryChanged: searchIndex = 0
@@ -46,8 +46,8 @@ PanelWindow {
     property string settingQuery:""
     property string collection:ui.wallpaperCollection
     readonly property int thumbnailItems: wallpaperPicker ? wallpaperPicker.thumbnailItems : 0
-    readonly property bool dirty: false
-    readonly property string helper: Quickshell.env("RICE_STAGE_HELPER") || "/home/tom/.local/bin/rice-stage"
+    readonly property bool dirty: settings.dirty
+    readonly property string helper: Quickshell.env("RICE_STAGE_HELPER") || Paths.helper("rice-stage")
     readonly property var filteredWalls:wallpaperPicker ? wallpaperPicker.filteredWalls : []
     visible: ui.stage
     onVisibleChanged: if (visible) Qt.callLater(root.restartEntrance)
@@ -93,7 +93,6 @@ PanelWindow {
         arranging = false;
         settings.flush();
         ui.stage = false;
-        ui.settingsOpen = false;
         return true;
     }
     function addDesktop(type, entry) { const item=Schema.newDesktop(type);if(entry){item.settings.ryokuId=entry.id;item.settings.background="transparent";item.width=entry.width;item.height=entry.height;}item.x=Math.min(.8,.06+(draft.desktop_widgets.length%4)*.2);item.y=Math.min(.8,.08+Math.floor(draft.desktop_widgets.length/4)*.18);setValue("desktop_widgets",draft.desktop_widgets.concat([item]));selectedWidget=item.id; }
@@ -108,7 +107,6 @@ PanelWindow {
     }
     Component.onCompleted: {
         ui.stageEditor = root;
-        ui.settingsEditor = root;
         if (ui.selectedDesktopWidget) {
             tab = "widgets";
             selectedWidget = ui.selectedDesktopWidget;
@@ -125,7 +123,6 @@ PanelWindow {
         ui.wallpaperQuery = query;
         if(wallpaperPicker){ui.wallpaperScroll=wallpaperPicker.scrollPosition;ui.wallpaperCollection=collection;}
         if (ui.stageEditor === root) ui.stageEditor = null;
-        if (ui.settingsEditor === root) ui.settingsEditor = null;
     }
     Process {
         id: wallpaperProcess
@@ -355,73 +352,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Loader{id:wallpaperLoader;anchors.fill:parent;active:root.tab==="wallpaper";asynchronous:true;onLoaded:if(item&&root.catalogueLoaded)item.restoreScroll();sourceComponent:Component{WallpaperPicker{anchors.fill:parent;editor:root}}}
-                        Loader{id:lookLoader;anchors.fill:parent;active:root.tab==="look";asynchronous:true;sourceComponent:Component{
-                        Flickable {
-                            anchors.fill: parent
-                            clip: true
-                            contentHeight: lookColumn.implicitHeight + 28
-                            boundsBehavior: Flickable.StopAtBounds
-                            Controls.ScrollBar.vertical: Controls.ScrollBar { active: true }
-                            Column {
-                                id: lookColumn
-                                width: Math.min(parent.width - 12, 660)
-                                spacing: 18
-                                Repeater {
-                                    model: [
-                                        {label: "Inner gaps", key: "gaps_in", from: 0, to: 80, step: 1, unit: "px"},
-                                        {label: "Outer gaps", key: "gaps_out", from: 0, to: 120, step: 1, unit: "px"},
-                                        {label: "Border width", key: "border_size", from: 0, to: 12, step: 1, unit: "px"},
-                                        {label: "Corner rounding", key: "rounding", from: 0, to: 32, step: 1, unit: "px"},
-                                        {label: "Active window opacity", key: "opacity", from: 0.55, to: 1, step: 0.01, unit: "%"},
-                                        {label: "Inactive window opacity", key: "inactive_opacity", from: 0.55, to: 1, step: 0.01, unit: "%"},
-                                        {label: "Panel glass opacity", key: "panel_opacity", from: 0.35, to: 0.95, step: 0.01, unit: "%"}
-                                    ]
-                                    Column {
-                                        id: settingRow
-                                        required property var modelData
-                                        width: lookColumn.width
-                                        spacing: 4
-                                        SectionHeader { text: settingRow.modelData.label }
-                                        RowLayout {
-                                            width: parent.width
-                                            spacing: 12
-                                            HSlider {
-                                                Layout.fillWidth: true
-                                                from: settingRow.modelData.from; to: settingRow.modelData.to; stepSize: settingRow.modelData.step
-                                                value: root.draft[settingRow.modelData.key]
-                                                label: settingRow.modelData.label
-                                                onMoved: value => root.setValue(settingRow.modelData.key, settingRow.modelData.unit === "%" ? Math.round(value * 100) / 100 : Math.round(value))
-                                            }
-                                            Field {
-                                                Layout.preferredWidth: 68
-                                                horizontalAlignment: TextInput.AlignHCenter
-                                                text: String(Math.round(root.draft[settingRow.modelData.key] * (settingRow.modelData.unit === "%" ? 100 : 1)))
-                                                Accessible.name: settingRow.modelData.label + " numeric value"
-                                                validator: IntValidator { bottom: Math.round(settingRow.modelData.from * (settingRow.modelData.unit === "%" ? 100 : 1)); top: Math.round(settingRow.modelData.to * (settingRow.modelData.unit === "%" ? 100 : 1)) }
-                                                onTextEdited: if(acceptableInput)root.setValue(settingRow.modelData.key,Number(text)/(settingRow.modelData.unit==="%"?100:1))
-                                                onEditingFinished: {
-                                                    const value = Number(text);
-                                                    if (acceptableInput && Number.isFinite(value)) root.setValue(settingRow.modelData.key, value / (settingRow.modelData.unit === "%" ? 100 : 1));
-                                                    else text = String(Math.round(root.draft[settingRow.modelData.key] * (settingRow.modelData.unit === "%" ? 100 : 1)));
-                                                }
-                                            }
-                                            SectionLabel { text: settingRow.modelData.unit; Layout.preferredWidth: 18 }
-                                        }
-                                    }
-                                }
-                                SettingToggle {width:parent.width;label:"Background blur";value:root.draft.blur;onChanged:value=>root.setValue("blur",value)}
-                                BodyText {width:parent.width;wrapMode:Text.WordWrap;text:"Off keeps rendering light on the GPU."}
-                                SettingToggle {width:parent.width;label:"Edge drawers";value:root.draft.edge_drawers!==false;onChanged:value=>root.setValue("edge_drawers",value)}
-                                BodyText {width:parent.width;wrapMode:Text.WordWrap;text:"Hover the left, bottom or right screen edge for quick settings, now playing and power."}
-                                SettingToggle {width:parent.width;label:"Frosted glass blur";value:root.draft.glass_blur!==false;onChanged:value=>root.setValue("glass_blur",value)}
-                                BodyText {width:parent.width;wrapMode:Text.WordWrap;text:"Blurs the wallpaper and windows behind the bar, popovers and drawers. Turn off on battery if the compositor feels heavy."}
-                                SettingToggle {width:parent.width;label:"Window shadows";value:root.draft.shadows;onChanged:value=>root.setValue("shadows",value)}
-                                SettingSlider {width:parent.width;label:"Blur radius";from:1;to:10;value:root.draft.blur_size;onChanged:value=>root.setValue("blur_size",value)}
-                                SettingSlider {width:parent.width;label:"Blur passes";from:1;to:4;value:root.draft.blur_passes;onChanged:value=>root.setValue("blur_passes",value)}
-                                ActionButton { text: "Reset window appearance"; tooltip: "Keep the bar layout, wallpaper and system settings"; onClicked: root.resetSection() }
-                            }
-                        }
-                        }}
+                        Loader{id:lookLoader;anchors.fill:parent;active:root.tab==="look";asynchronous:true;sourceComponent:Component{WindowLookPage{anchors.fill:parent;editor:root}}}
                         Loader{id:systemLoader;anchors.fill:parent;active:root.tab==="system";asynchronous:true;sourceComponent:Component{SystemSettings{anchors.fill:parent;ui:root.ui;settings:root.settings;bar:root.bar;stats:root.stats;page:root.systemPage;onPageChanged:root.systemPage=page;onCloseRequested:root.requestClose();onDesignRequested:root.tab="wallpaper"}}}
                         Loader{id:barLoader;anchors.fill:parent;active:root.tab==="bar";asynchronous:true;sourceComponent:Component{BarSettings{anchors.fill:parent;editor:root}}}
                         Loader{id:drawerLoader;anchors.fill:parent;active:root.tab==="drawers";asynchronous:true;sourceComponent:Component{EdgeDrawerSettings{anchors.fill:parent;editor:root}}}

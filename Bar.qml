@@ -42,6 +42,7 @@ PanelWindow {
     readonly property color itemSubtext:Theme.barSubtext(surface)
     readonly property color itemAccent:Theme.barAccent(surface)
     readonly property color itemBorder:Theme.barBorder(surface)
+    readonly property color surfaceFill:Qt.rgba(surface.r,surface.g,surface.b,settings.data.bar_opacity)
     readonly property var localMonitor:Hyprland.monitors.values.find(m=>m.name===screenName)||null
     readonly property int activeWorkspace:localMonitor&&localMonitor.activeWorkspace?localMonitor.activeWorkspace.id:1
     readonly property var hiddenModules:leftZone.hiddenIds.concat(centerZone.hiddenIds,rightZone.hiddenIds)
@@ -53,7 +54,7 @@ PanelWindow {
     readonly property var monitorState:DesktopState.monitors.find(m=>m.name===screenName)||null
     readonly property bool fullscreen:!!monitorState&&!!monitorState.activeWorkspace&&DesktopState.clients.some(w=>w.monitor===monitorState.id&&w.workspace.id===monitorState.activeWorkspace.id&&w.fullscreen===2)
     readonly property bool autoHide:settings.data.bar_autohide
-    readonly property bool pinned:(ui.screen===screenName||!ui.screen)&&(ui.stage||ui.settingsOpen||ui.helpOpen||ui.active.length>0)
+    readonly property bool pinned:(ui.screen===screenName||!ui.screen)&&(ui.stage||ui.helpOpen||ui.active.length>0)
     readonly property bool available:settings.ready&&!!screenInfo&&screenInfo.width>0&&settings.data.bar_visible&&(!(settings.data.bar_hide_fullscreen&&fullscreen)||ui.stage)
     property bool revealed:false
     property bool hovered:false
@@ -116,8 +117,8 @@ PanelWindow {
     readonly property int volume: sink && sink.audio ? Math.round(sink.audio.volume * 100) : 0
     PwObjectTracker { objects: [bar.sink, bar.source].filter(Boolean) }
     Timer { id: warmUp; running:true; interval:1200 }
-    onVolumeChanged: if (!warmUp.running && sink && ui.active!=="audio" && !ui.stage && !ui.settingsOpen) feedback.reveal()
-    onSinkMutedChanged: if (!warmUp.running && sink && ui.active!=="audio" && !ui.stage && !ui.settingsOpen) feedback.reveal()
+    onVolumeChanged: if (!warmUp.running && sink && ui.active!=="audio" && !ui.stage) feedback.reveal()
+    onSinkMutedChanged: if (!warmUp.running && sink && ui.active!=="audio" && !ui.stage) feedback.reveal()
     VolumeFeedback { id:feedback; screen:bar.screen; value:bar.volume; muted:bar.sinkMuted }
     readonly property var devices: Networking.devices ? Networking.devices.values : []
     readonly property var wifi: devices.find(d => d.type === DeviceType.Wifi) || null
@@ -149,7 +150,7 @@ PanelWindow {
         anchors.fill:parent
         visible:bar.settings.data.bar_style!=="islands"
         radius:bar.settings.data.bar_style==="solid"?0:bar.effectiveRadius
-        color:Qt.rgba(bar.surface.r,bar.surface.g,bar.surface.b,bar.settings.data.bar_opacity)
+        color:bar.surfaceFill
         border.width:bar.settings.data.bar_border; border.color:Theme.border
     }
     BarZone { id:leftZone; bar:ownerWindow; zone:"left"; x:bar.edgeInset; y:bar.islandStyle?0:3; width:Math.max(0,centerZone.x-bar.effectiveGroupGap-x); height:bar.islandStyle?bar.height:bar.height-6 }

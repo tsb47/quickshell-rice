@@ -5,15 +5,13 @@ Rectangle {
     id: root
 
     property int pad: 14
-    readonly property color hairline: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
-    readonly property color raised: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05)
 
-    radius: Math.min(Theme.radius, 12)
+    radius: Theme.windowRadius
     // Frosted glass: translucent enough to feel part of the wallpaper, with a
     // soft inner light so text keeps its edge.
-    color: Qt.rgba(Theme.panel.r, Theme.panel.g, Theme.panel.b, Theme.isLight ? Math.min(0.98, Theme.panelAlpha + 0.08) : Theme.panelAlpha)
+    color: Theme.surfaceFill(Theme.isLight ? Math.min(0.98, Theme.panelAlpha + 0.08) : Theme.panelAlpha)
     border.width: 1
-    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, Theme.isLight ? 0.18 : 0.16)
+    border.color: Theme.ink(Theme.isLight ? 0.18 : 0.16)
     antialiasing: true
     clip: false
 

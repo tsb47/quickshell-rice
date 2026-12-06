@@ -74,9 +74,9 @@ Item {
     }
     function run(action) {
         const commands = {
-            lock: ["/home/tom/.local/bin/rice-lock", "lock"],
-            suspend: ["/home/tom/.local/bin/rice-lock", "suspend"],
-            screenoff: ["/home/tom/.local/bin/rice-dpms", "off"],
+            lock: [Paths.helper("rice-lock"), "lock"],
+            suspend: [Paths.helper("rice-lock"), "suspend"],
+            screenoff: [Paths.helper("rice-dpms"), "off"],
             logout: ["hyprctl", "dispatch", "hl.dsp.exit()"],
             reboot: ["systemctl", "reboot"],
             shutdown: ["systemctl", "poweroff"]

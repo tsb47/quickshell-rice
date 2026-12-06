@@ -70,7 +70,7 @@ Item {
     onExtraPropertiesChanged: load()
     // Keep editors, calendars and timers alive so sleep does not discard input.
     onAwakeChanged: if (entry && entry.suspendable === true) load()
-    Component.onCompleted: { if (!component) load(); }
+    Component.onCompleted: { WidgetCatalogue.refresh(); if (!component) load(); }
     Component.onDestruction: { if (face) face.destroy(); if (component) component.destroy(); }
     Connections { target: root.component; function onStatusChanged() { root.create(); } }
     Connections { target: root.entry && root.entry.provider === "Python" && root.entry.sizing !== "python" ? root.face : null; ignoreUnknownSignals: true; function onItemChanged() { root.attachPython(); } }

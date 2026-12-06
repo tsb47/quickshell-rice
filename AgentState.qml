@@ -6,9 +6,9 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property string home: Quickshell.env("HOME") || "/home/tom"
-    readonly property string helper: home + "/.local/bin/rice-agent"
-    readonly property string usagePath: (Quickshell.env("XDG_STATE_HOME") || home + "/.local/state") + "/rice/agents/usage/opencode.json"
+    readonly property string home: Paths.home
+    readonly property string helper: Paths.helper("rice-agent")
+    readonly property string usagePath: (Paths.state) + "/rice/agents/usage/opencode.json"
     readonly property string crashPath: "/run/rice-agent/crashes.json"
 
     property var config: ({})
@@ -93,7 +93,7 @@ Singleton {
 
     FileView {
         id: configFile
-        path: (Quickshell.env("XDG_CONFIG_HOME") || root.home + "/.config") + "/rice/look.json"
+        path: Paths.config + "/rice/look.json"
         watchChanges: true
         blockLoading: true
         printErrors: false

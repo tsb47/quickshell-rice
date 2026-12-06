@@ -4,7 +4,7 @@ import "."
 
 Controls.TextField {
     id: root
-    implicitHeight: 34
+    implicitHeight: Theme.rowHeight
     color: Theme.text
     placeholderTextColor: Theme.faint
     selectionColor: Theme.accent

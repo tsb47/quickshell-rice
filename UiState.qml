@@ -25,8 +25,6 @@ QtObject {
     property bool wallpaperVisited:false
     property string wallpaperCollection:"all"
     property bool helpOpen: false
-    property bool settingsOpen: false
-    property var settingsEditor: null
     property string settingsPage: "appearance"
     property string contextModule:""
     property string selectedBarModule:"workspaces"
@@ -41,7 +39,6 @@ QtObject {
     function editDesktopWidget(id,screenName){
         root.wallpaperPickerOpen=false;
         if(root.stage&&root.stageEditor&&!root.stageEditor.requestClose())return;
-        if(root.settingsOpen&&root.settingsEditor&&!root.settingsEditor.requestClose())return;
         root.active="";root.helpOpen=false;root.pinned=false;
         root.desktopWidgetEditing=id;
         if(screenName)root.desktopWidgetEditScreen=screenName;
@@ -52,7 +49,7 @@ QtObject {
         contextModule=id;open("context",screenName,true);
     }
     function configureModule(id){
-        selectedBarModule=id;stageTab="bar";active="";pinned=false;settingsOpen=false;helpOpen=false;
+        selectedBarModule=id;stageTab="bar";active="";pinned=false;helpOpen=false;
         closeDrawer();
         stage=true;
         if(stageEditor)stageEditor.selectBarModule(id);
@@ -60,7 +57,7 @@ QtObject {
     function openDrawer(id, screenName) {
         if (!id) return;
         if (!screenName) screenName = root.screen;
-        if (root.stage || root.settingsOpen) return;
+        if (root.stage) return;
         if (root.drawer === id && root.drawerScreen === screenName) return;
         root.launcherOpen = false; root.launcherMode = "";
         root.active = ""; root.pinned = false; root.pointerOpened = false;
@@ -84,8 +81,7 @@ QtObject {
         root.active = ""; root.pinned = false; root.pointerOpened = false;
         root.helpOpen = false; root.wallpaperPickerOpen = false;
         root.desktopWidgetEditing = ""; root.desktopWidgetControls = "";
-        root.settingsOpen = false;
-        if (!root.stage && Hyprland.focusedMonitor) root.screen = Hyprland.focusedMonitor.name;
+                if (!root.stage && Hyprland.focusedMonitor) root.screen = Hyprland.focusedMonitor.name;
         root.stage = true;
         root.stageTab = tab;
         if (root.stageEditor) root.stageEditor.tab = tab;
@@ -97,7 +93,6 @@ QtObject {
     function toggleWallpapers() {
         launcherOpen=false;launcherMode="";
         if(root.stage&&root.stageEditor&&!root.stageEditor.requestClose())return;
-        if(root.settingsOpen&&root.settingsEditor&&!root.settingsEditor.requestClose())return;
         root.closeDrawer();
         root.active="";root.pinned=false;root.helpOpen=false;root.desktopWidgetEditing="";root.desktopWidgetControls="";
         root.wallpaperPickerOpen=!root.wallpaperPickerOpen;
@@ -109,7 +104,7 @@ QtObject {
         root.closeDrawer();
         if(!stage&&Hyprland.focusedMonitor)screen=Hyprland.focusedMonitor.name;
         wallpaperPickerOpen=false;active="";pinned=false;helpOpen=false;desktopWidgetEditing="";desktopWidgetControls="";
-        settingsPage=page;settingsOpen=false;stage=true;stageTab="system";
+        settingsPage=page;stage=true;stageTab="system";
         if(stageEditor){stageEditor.tab="system";stageEditor.systemPage=page;}
     }
 
@@ -124,7 +119,6 @@ QtObject {
             return;
         }
         if (root.stage && root.stageEditor && !root.stageEditor.requestClose()) return;
-        if (root.settingsOpen && root.settingsEditor && !root.settingsEditor.requestClose()) return;
         root.active = "";
         root.pinned = false;
         root.helpOpen = false;
@@ -132,8 +126,7 @@ QtObject {
         root.desktopWidgetEditing = "";
         root.desktopWidgetControls = "";
         root.stage = false;
-        root.settingsOpen = false;
-        root.closeDrawer();
+                root.closeDrawer();
         if (Hyprland.focusedMonitor) root.launcherScreen = Hyprland.focusedMonitor.name;
         root.launcherMode = mode || "";
         root.launcherOpen = true;
@@ -157,7 +150,7 @@ QtObject {
         root.launcherOpen = false;
         root.launcherMode = "";
         root.closeDrawer();
-        if (root.stage || root.settingsOpen || root.helpOpen || root.wallpaperPickerOpen) return;
+        if (root.stage || root.helpOpen || root.wallpaperPickerOpen) return;
         if (root.desktopWidgetEditing.length > 0) return;
         if (!root.active.length) root.pinned = false;
         if (root.pinned && root.active.length) return;
@@ -174,7 +167,6 @@ QtObject {
         root.closeDrawer();
         root.wallpaperPickerOpen=false;root.desktopWidgetEditing="";root.desktopWidgetControls="";
         if (root.stage && root.stageEditor && !root.stageEditor.requestClose()) return;
-        if (root.settingsOpen && root.settingsEditor && !root.settingsEditor.requestClose()) return;
         root.helpOpen = false;
         if (root.active === id && root.screen === screenName) {
             if (byPointer === true) {
@@ -216,8 +208,7 @@ QtObject {
         root.active = "";
         root.pinned = false;
         root.pointerOpened = false;
-        root.settingsOpen = false;
-        if (root.stage && root.stageEditor) root.stageEditor.requestClose();
+                if (root.stage && root.stageEditor) root.stageEditor.requestClose();
         else { root.stage = true; if(root.stageEditor)root.stageEditor.tab=root.stageTab==="system"?"wallpaper":root.stageTab; }
     }
 
@@ -225,7 +216,6 @@ QtObject {
         root.wallpaperPickerOpen=false;root.desktopWidgetEditing="";root.desktopWidgetControls="";
         root.closeDrawer();
         if (root.stage && root.stageEditor && !root.stageEditor.requestClose()) return;
-        if (root.settingsOpen && root.settingsEditor && !root.settingsEditor.requestClose()) return;
         root.active=""; root.pinned=false; root.helpOpen=false;
         root.selectedDesktopWidget=id;
         root.desktopArrangeRequested=arrange===true;
@@ -239,7 +229,6 @@ QtObject {
         root.closeDrawer();
         root.wallpaperPickerOpen=false;root.desktopWidgetEditing="";root.desktopWidgetControls="";
         if (root.stage && root.stageEditor && !root.stageEditor.requestClose()) return;
-        if (root.settingsOpen && root.settingsEditor && !root.settingsEditor.requestClose()) return;
         root.active = "";
         root.pinned = false;
         root.helpOpen = !root.helpOpen;
@@ -249,8 +238,7 @@ QtObject {
         root.closeDrawer();
         root.wallpaperPickerOpen=false;root.desktopWidgetEditing="";root.desktopWidgetControls="";
         if(!root.stage&&Hyprland.focusedMonitor)root.screen=Hyprland.focusedMonitor.name;
-        root.active = ""; root.pinned = false; root.helpOpen = false; root.settingsOpen = false;
-        if (root.stage && root.stageEditor && root.stageEditor.tab==="system") { root.stageEditor.requestClose(); return; }
+        root.active = ""; root.pinned = false; root.helpOpen = false;         if (root.stage && root.stageEditor && root.stageEditor.tab==="system") { root.stageEditor.requestClose(); return; }
         root.stage = true; root.stageTab = "system"; if(root.settingsPage==="appearance")root.settingsPage="display";
         if(root.stageEditor){root.stageEditor.tab="system";root.stageEditor.systemPage=root.settingsPage;}
     }

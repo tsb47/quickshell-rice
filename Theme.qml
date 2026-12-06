@@ -8,7 +8,7 @@ Singleton {
     property var colors: ({})
     property var preferences: ({})
     property var luma: null
-    readonly property string configRoot: Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME")+"/.config"
+    readonly property string configRoot: Paths.config
     property color bg: colors.bg || "#1a1b26"
     property color panel: colors.panel || "#1f2335"
     property color surface: colors.surface || "#24283b"
@@ -19,7 +19,6 @@ Singleton {
     property color faint: colors.faint || "#929bbb"
     property color accent: colors.accent || "#7aa2f7"
     property color highlight: colors.highlight || "#e6b66b"
-    property color highlightSoft: colors.highlightSoft || "#6f5b3d"
     property color green: colors.green || "#9ece6a"
     property color yellow: colors.yellow || "#e0af68"
     property color red: colors.red || "#f7768e"
@@ -36,7 +35,6 @@ Singleton {
     readonly property color scrim: isLight ? "#66000000" : "#74000000"
     readonly property real panelAlpha: Math.max(0.35, Math.min(0.95, Number(preferences.panel_opacity === undefined ? 0.82 : preferences.panel_opacity)))
     readonly property color card: Qt.rgba(panel.r, panel.g, panel.b, isLight ? 0.985 : 0.97)
-    readonly property color dock: Qt.rgba(panel.r, panel.g, panel.b, isLight ? 0.93 : 0.84)
     property string font: preferences.ui_font_family || "Noto Sans"
     property string mono: preferences.mono_font_family || "JetBrainsMono Nerd Font"
     property string calendarStyle: preferences.calendar_style || "month"
@@ -44,7 +42,22 @@ Singleton {
     property string calendarWeekStart: preferences.calendar_week_start || "monday"
     property int radius: 14
     property int smallRadius: 8
-    property int motion: 90
+    readonly property int rowHeight: 34
+    readonly property int controlHeight: 32
+    readonly property int windowRadius: 12
+    readonly property int typeCaption: 10
+    readonly property int typeSmall: 11
+    readonly property int typeBody: 13
+    readonly property int typeTitle: 20
+    function surfaceFill(alpha) {
+        return Qt.rgba(panel.r, panel.g, panel.b, Math.max(0, Math.min(1, alpha)));
+    }
+    function ink(alpha) {
+        return Qt.rgba(text.r, text.g, text.b, Math.max(0, Math.min(1, alpha)));
+    }
+    function accentFill(alpha) {
+        return Qt.rgba(accent.r, accent.g, accent.b, Math.max(0, Math.min(1, alpha)));
+    }
     function luminance(c) {
         const channel = v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
         return 0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b);

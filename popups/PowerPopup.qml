@@ -43,8 +43,8 @@ Card {
     function title(action) { return ({logout: "Log out", reboot: "Restart", shutdown: "Shut down"})[action] || action; }
     function run(action) {
         const commands = {
-            lock: ["/home/tom/.local/bin/rice-lock", "lock"],
-            suspend: ["/home/tom/.local/bin/rice-lock", "suspend"],
+            lock: [Paths.helper("rice-lock"), "lock"],
+            suspend: [Paths.helper("rice-lock"), "suspend"],
             logout: ["hyprctl", "dispatch", "hl.dsp.exit()"],
             reboot: ["systemctl", "reboot"], shutdown: ["systemctl", "poweroff"]
         };

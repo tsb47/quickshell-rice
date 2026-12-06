@@ -10,8 +10,7 @@ Controls.ComboBox {
     model: choices
     textRole: "label"
     valueRole: "value"
-    currentIndex: Math.max(0, choices.findIndex(c => c.value === value))
-    implicitHeight: 33
+    implicitHeight: Theme.rowHeight
     implicitWidth: 170
     font.family: Theme.font; font.pixelSize: 13
     palette.buttonText: Theme.text
@@ -20,6 +19,16 @@ Controls.ComboBox {
     palette.base: Theme.panel
     palette.highlight: Theme.selected
     palette.highlightedText: Theme.text
+    // Do not bind currentIndex: ComboBox overwrites it on the first user
+    // selection, which permanently broke the binding and left external value
+    // changes (new widget, reset to defaults) showing a stale choice.
+    function syncIndex() {
+        const index = choices.findIndex(c => c.value === value);
+        currentIndex = index < 0 ? 0 : index;
+    }
+    Component.onCompleted: syncIndex()
+    onValueChanged: syncIndex()
+    onChoicesChanged: syncIndex()
     onActivated: chosen(currentValue)
     background: Rectangle {
         radius: Theme.smallRadius

@@ -29,7 +29,7 @@ Card {
     property var pairing:({})
     Process {
         id:agent;running:Quickshell.env("RICE_STAGE_PREVIEW")!=="1";stdinEnabled:true
-        command:["python3","/home/tom/.local/bin/rice-bluetooth-agent"]
+        command:["python3",Paths.helper("rice-bluetooth-agent")]
         stdout:SplitParser{onRead:line=>{try{const v=JSON.parse(line);if(v.kind==="error")root.error=v.message;else if(v.kind!=="ready")root.pairing=v;}catch(e){}}}
     }
     function answer(accept){agent.write(JSON.stringify({accept:accept,value:pin.text})+"\n");pin.text="";}

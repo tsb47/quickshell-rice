@@ -21,7 +21,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus:WlrKeyboardFocus.Exclusive
     Process {
         running:true
-        command:["/usr/bin/python3",Quickshell.env("RICE_KEYS_HELPER")||"/home/tom/.local/bin/rice-keys","--json"]
+        command:["/usr/bin/python3",Quickshell.env("RICE_KEYS_HELPER")||Paths.helper("rice-keys"),"--json"]
         stdout:StdioCollector{onStreamFinished:{try{root.rows=JSON.parse(text);}catch(e){root.rows=[];}}}
     }
     Rectangle{anchors.fill:parent;color:Theme.scrim;MouseArea{anchors.fill:parent;onClicked:root.ui.helpOpen=false}}

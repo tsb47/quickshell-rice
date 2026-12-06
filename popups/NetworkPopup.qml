@@ -26,11 +26,11 @@ Card {
     property bool showSaved:!compact
     property string forgetUuid:""
     property var details: ({})
-    Process{id:detailsProcess;command:["python3","/home/tom/.local/bin/rice-network","details"];stdout:StdioCollector{onStreamFinished:{try{root.details=JSON.parse(text);}catch(e){root.details={};}}}}
+    Process{id:detailsProcess;command:["python3",Paths.helper("rice-network"),"details"];stdout:StdioCollector{onStreamFinished:{try{root.details=JSON.parse(text);}catch(e){root.details={};}}}}
     function refreshDetails(){if(!detailsProcess.running)detailsProcess.running=true;}
-    Process{id:savedProcess;command:["python3","/home/tom/.local/bin/rice-network","list"];stdout:StdioCollector{onStreamFinished:{try{root.savedConnections=JSON.parse(text);}catch(e){}}}}
+    Process{id:savedProcess;command:["python3",Paths.helper("rice-network"),"list"];stdout:StdioCollector{onStreamFinished:{try{root.savedConnections=JSON.parse(text);}catch(e){}}}}
     Process{id:connectionAction;stdout:StdioCollector{onStreamFinished:{try{const r=JSON.parse(text);root.error=r.ok?"":r.message;}catch(e){root.error="Connection operation failed";}}}onExited:(code,status)=>{if(code!==0&&!root.error)root.error="Connection operation failed. Check its status and try again.";savedProcess.running=true;}}
-    function savedAction(action,uuid){if(operationBusy)return;error="";connectionAction.command=["python3","/home/tom/.local/bin/rice-network",action,uuid];connectionAction.running=true;}
+    function savedAction(action,uuid){if(operationBusy)return;error="";connectionAction.command=["python3",Paths.helper("rice-network"),action,uuid];connectionAction.running=true;}
     readonly property bool needsPassword: !!selected && !selected.connected && !selected.known && selected.security !== WifiSecurityType.Open
     implicitHeight: body.implicitHeight + pad * 2
 

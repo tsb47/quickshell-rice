@@ -88,34 +88,13 @@ PanelWindow {
     readonly property string interfaceFont: look.launcher_font === "mono" ? Theme.mono : Theme.font
     readonly property int interfaceSize: style === "compact" ? 12 : style === "wide" ? 14 : compactDesktop ? 12 : 13
     readonly property int hintHeight: look.launcher_show_hints !== false ? 21 : 0
-    readonly property var prefixHints: [
-        { prefix: "?", label: "web" },
-        { prefix: "=", label: "calc" },
-        { prefix: ">", label: "command" },
-        { prefix: ":", label: "settings" },
-        { prefix: "@", label: "files" },
-        { prefix: ";", label: "clipboard" },
-        { prefix: "/", label: "actions" },
-        { prefix: "#", label: "windows" }
-    ]
+    readonly property var prefixHints: Prefix.hints()
 
     function clearHistory() {
         launcherState.clearUsage()
     }
 
-    function launcherStateModeHelp(id) {
-        if (id === "all") return "apps first, then windows, recent files, settings, actions, calculator and web"
-        if (id === "apps") return "installed applications ranked by fuzzy match and launch frequency"
-        if (id === "files") return "recent files by default; type to search the home folder with fd"
-        if (id === "settings") return "rice settings pages and system tools"
-        if (id === "actions") return "lock, sleep, power, screenshot, wallpaper, settings and more"
-        if (id === "windows") return "open Hyprland windows by title or class"
-        if (id === "web") return "web search; supports !g, !gh, !yt, !w, !npm and other bangs"
-        if (id === "calc") return "arithmetic, powers and parentheses; qalc handles units and advanced expressions"
-        if (id === "clipboard") return "cliphist history; Enter copies and Delete removes"
-        if (id === "commands") return "run an explicit shell command; Ctrl+Enter opens a terminal"
-        return ""
-    }
+    function launcherStateModeHelp(id) { return Prefix.help(id) }
 
     property Region emptyRegion: Region {}
 
@@ -182,10 +161,6 @@ PanelWindow {
         target: launcherState
         function onSelectedChanged() {
             if (launcherState.selected >= 0)
-                list.positionViewAtIndex(launcherState.selected, ListView.Contain)
-        }
-        function onResultsChanged() {
-            if (launcherState.selected >= 0 && launcherState.results.length > 0)
                 list.positionViewAtIndex(launcherState.selected, ListView.Contain)
         }
     }
@@ -509,9 +484,9 @@ PanelWindow {
                         event.accepted = true
                         return
                     }
-                    if (control && event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
+                    if (control && ((event.key >= Qt.Key_1 && event.key <= Qt.Key_9) || event.key === Qt.Key_0)) {
                         var ids = Prefix.ids()
-                        var index = event.key - Qt.Key_1
+                        var index = event.key === Qt.Key_0 ? 9 : event.key - Qt.Key_1
                         if (index >= 0 && index < ids.length) launcherState.setScope(ids[index])
                         event.accepted = true
                         return
@@ -662,7 +637,7 @@ PanelWindow {
                                 cache: true
                                 smooth: true
                                 sourceSize: Qt.size(24, 24)
-                                source: modelData.iconName ? Quickshell.iconPath(modelData.iconName, true) : ""
+                                source: modelData.iconSource || ""
                                 visible: source !== "" && status !== Image.Error
                                 layer.enabled: visible
                                 layer.effect: MultiEffect {
@@ -675,7 +650,7 @@ PanelWindow {
 
                             Text {
                                 anchors.centerIn: parent
-                                visible: appIcon.status === Image.Error || !modelData.iconName || modelData.iconName.length === 0
+                                visible: appIcon.status === Image.Error || !modelData.iconSource || modelData.iconSource.length === 0
                                 text: modelData.glyph || "\uf0c9"
                                 color: index === launcherState.selected ? root.selectedForeground : root.accent
                                 opacity: index === launcherState.selected ? 1 : 0.85

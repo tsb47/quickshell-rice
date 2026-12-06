@@ -17,7 +17,7 @@ Card {
         MenuRow{width:parent.width;text:"Configure this button…";symbol:"settings";onClicked:root.bar.ui.configureModule(root.moduleId)}
         MenuRow{visible:root.page.length>0;width:parent.width;text:root.moduleId==="dictation"?"Dictation status & microphone…":Schema.names[root.moduleId]+" settings…";onClicked:root.bar.ui.settingsTo(root.page)}
         MenuRow{visible:root.moduleId==="workspaces"||root.moduleId==="title";width:parent.width;text:"Workspaces & windows…";onClicked:root.bar.ui.open("workspaces",root.bar.screenName,true)}
-        MenuRow{visible:root.moduleId==="weather";width:parent.width;text:"Refresh weather";symbol:"restart";onClicked:{WeatherState.refresh();root.bar.ui.close();}}
+        MenuRow{visible:root.moduleId==="weather";width:parent.width;text:"Refresh weather";symbol:"restart";onClicked:{WeatherState.refresh(true);root.bar.ui.close();}}
         MenuRow{visible:root.moduleId==="weather";width:parent.width;text:"Open forecast";symbol:"calendar";onClicked:{root.bar.ui.open("weather",root.bar.screenName,true);}}
         MenuRow{visible:root.moduleId==="weather";width:parent.width;text:"Send weather as notification";symbol:"notifications";onClicked:{WeatherState.notify();root.bar.ui.close();}}
         MenuRow{visible:root.moduleId==="clock";width:parent.width;text:"Cycle clock format";symbol:"clock";onClicked:{const widget=root.bar.targetFor("clock");if(widget&&widget.cycleClock)widget.cycleClock();root.bar.ui.close();}}

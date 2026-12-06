@@ -45,9 +45,26 @@ Item {
         }
         Loader {
             Layout.fillWidth:true;Layout.fillHeight:true;Layout.minimumWidth:220
-            sourceComponent:root.page==="health"?healthPage:root.page==="agenda"?agendaPage:root.page==="notifications"?notificationPage:root.page==="sound"?soundPage:root.page==="dictation"?dictationPage:root.page==="network"?networkPage:root.page==="bluetooth"?bluetoothPage:root.page==="power"?powerPage:root.page==="display"?displayPage:root.page==="about"?aboutPage:root.page==="lock"?lockPage:root.page==="agents"?agentsPage:root.page==="terminal"?terminalPage:root.page==="shortcuts"?shortcutPage:appearancePage
+            sourceComponent: root.pageComponents[root.page] || appearancePage
         }
     }
+    readonly property var pageComponents: ({
+        "appearance": appearancePage,
+        "health": healthPage,
+        "agenda": agendaPage,
+        "notifications": notificationPage,
+        "sound": soundPage,
+        "dictation": dictationPage,
+        "network": networkPage,
+        "bluetooth": bluetoothPage,
+        "power": powerPage,
+        "display": displayPage,
+        "about": aboutPage,
+        "lock": lockPage,
+        "agents": agentsPage,
+        "terminal": terminalPage,
+        "shortcuts": shortcutPage
+    })
     Component{id:soundPage;AudioPopup{sink:root.bar.sink;source:root.bar.source;ui:root.ui;settings:root.settings}}
     Component{id:notificationPage;NotificationPopup{ui:root.ui}}
     Component{id:dictationPage;DictationPage{ui:root.ui}}
@@ -79,7 +96,7 @@ Item {
             SettingSlider{width:parent.width;label:"Lock after inactivity";value:root.draft.lock_minutes;from:1;to:120;unit:"min";onChanged:value=>root.setValue("lock_minutes",value)}
             SettingSlider{width:parent.width;label:"Sleep after inactivity";value:root.draft.suspend_minutes;from:0;to:240;unit:"min";onChanged:value=>root.setValue("suspend_minutes",value)}
             SectionLabel{text:"Defaults: screen off 5 min, lock 15 min, sleep 30 min. 0 means never. Closing the lid locks instead of sleeping; sleep starts only from inactivity.";width:parent.width;wrapMode:Text.WordWrap}
-            ActionButton{text:"Lock now";symbol:"lock";onClicked:Quickshell.execDetached(["/home/tom/.local/bin/rice-lock","lock"])}
+            ActionButton{text:"Lock now";symbol:"lock";onClicked:Quickshell.execDetached([Paths.helper("rice-lock"),"lock"])}
         }
     }
     Component {
@@ -120,7 +137,7 @@ Item {
                 SettingToggle{width:parent.width;label:"Show system summary in new terminal shells";value:root.draft.fetch_enabled;onChanged:value=>root.setValue("fetch_enabled",value)}
                 SettingToggle{width:parent.width;label:"Compact startup summary";value:root.draft.fetch_compact;onChanged:value=>root.setValue("fetch_compact",value)}
                 SectionLabel{text:"Fastfetch uses an ASCII logo and local system statistics. Package and font scans are excluded.";width:parent.width;wrapMode:Text.WordWrap}
-                ActionButton{text:"Toggle drop-down terminal";symbol:"terminal";onClicked:{root.closeRequested();Quickshell.execDetached(["/usr/bin/python3",Quickshell.env("RICE_DROPDOWN_HELPER")||"/home/tom/.local/bin/rice-dropdown"]);}}
+                ActionButton{text:"Toggle drop-down terminal";symbol:"terminal";onClicked:{root.closeRequested();Quickshell.execDetached(["/usr/bin/python3",Quickshell.env("RICE_DROPDOWN_HELPER")||Paths.helper("rice-dropdown")]);}}
             }
         }
     }

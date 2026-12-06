@@ -8,10 +8,14 @@ Singleton {
     property bool enabled: false
     property bool ready: false
     property bool locked: false
+    property bool outputsOn: true
     property var outputs: ({})
-    readonly property bool active: !locked && (Object.keys(outputs).length === 0 || Object.keys(outputs).some(name => outputs[name] !== false))
-    function screenActive(name) { return active && outputs[name] !== false; }
-    function reset() { ready = false; locked = false; outputs = ({}); }
+    // Stored state only: deriving this from `outputs` while the same handler
+    // reset that map caused a binding loop (and reported active before the
+    // first observer report).
+    readonly property bool active: root.ready && !root.locked && root.outputsOn
+    function screenActive(name) { return root.active && outputs[name] !== false; }
+    function reset() { ready = false; locked = false; outputsOn = true; outputs = ({}); }
     onEnabledChanged: {
         retry.stop();
         observer.running = enabled;
@@ -27,7 +31,11 @@ Singleton {
                 try {
                     const value = JSON.parse(line);
                     if (typeof value.locked !== "boolean" || !value.outputs || typeof value.outputs !== "object") return;
-                    root.outputs = value.outputs; root.locked = value.locked; root.ready = true;
+                    const names = Object.keys(value.outputs);
+                    root.outputsOn = names.length === 0 || names.some(name => value.outputs[name] !== false);
+                    root.outputs = value.outputs;
+                    root.locked = value.locked;
+                    root.ready = true;
                 } catch (e) {}
             }
         }

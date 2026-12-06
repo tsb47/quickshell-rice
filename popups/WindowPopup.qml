@@ -37,12 +37,12 @@ Card {
     }
 
     onRowsChanged: ensureSelection(false)
-    Component.onCompleted: {
-        DesktopState.refresh();
-        Qt.callLater(function() {
-            ensureSelection(true);
-            search.forceActiveFocus();
-        });
+    Component.onCompleted: DesktopState.refresh()
+    // A Timer is destroyed with this popup; Qt.callLater closures survived
+    // destruction and threw "invalid context" errors when switching popups.
+    Timer {
+        interval: 0; running: true
+        onTriggered: { root.ensureSelection(true); search.forceActiveFocus(); }
     }
 
     function isSpecial(client) {

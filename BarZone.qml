@@ -34,7 +34,7 @@ Item {
         width:Math.min(parent.width,row.implicitWidth+root.edgePad*2);height:parent.height
         x:root.zone==="right"?parent.width-width:root.zone==="center"?(parent.width-width)/2:0
         radius:root.bar.effectiveRadius
-        color:Qt.rgba(root.bar.surface.r,root.bar.surface.g,root.bar.surface.b,root.bar.settings.data.bar_opacity)
+        color:root.bar.surfaceFill
         border.width:root.bar.settings.data.bar_border;border.color:root.bar.itemBorder
     }
     Row {

@@ -37,11 +37,22 @@ QtObject {
     property int fileGeneration: 0
     property var pendingRow: null
     property bool pendingAlternate: false
+    property bool dirty: true
+    property var appIndex: []
+    property var appPins: ({})
+    property var appHides: ({})
+    property var iconCache: ({})
+    property var actionCache: ({})
+    property var dirRows: []
+    property string pendingFileText: ""
+    property string runningCalc: ""
+    property string pendingCalc: ""
+    property bool usageLoaded: false
 
-    readonly property string home: Quickshell.env("HOME") || "/home/tom"
+    readonly property string home: Paths.home
     readonly property string shellPath: home + "/.config/quickshell/rice"
-    readonly property string terminal: home + "/.local/bin/rice-terminal"
-    readonly property string statePath: (Quickshell.env("XDG_STATE_HOME") || home + "/.local/state") + "/rice/launcher-usage.json"
+    readonly property string terminal: Paths.helper("rice-terminal")
+    readonly property string statePath: (Paths.state) + "/rice/launcher-usage.json"
     readonly property var route: Prefix.route(root.query)
     readonly property string mode: root.route.prefix.length > 0 ? root.route.id : root.scope
     readonly property string searchText: root.route.prefix.length > 0 ? root.route.query : root.query
@@ -49,6 +60,7 @@ QtObject {
     readonly property var currentRow: root.results.length > 0 && root.selected >= 0 && root.selected < root.results.length ? root.results[root.selected] : null
     readonly property var currentActions: root.currentRow && root.currentRow.actions ? root.currentRow.actions : []
     readonly property bool commandConfirm: root.data("launcher_command_confirm", false) === true
+    readonly property bool iconsEnabled: root.data("launcher_icons", true) !== false && root.data("launcher_style", "desktop") !== "minimal"
 
     function data(key, fallback) {
         if (!root.settings || !root.settings.data) return fallback
@@ -109,8 +121,10 @@ QtObject {
 
     function open(initialMode) {
         root.query = ""
-        root.scope = initialMode && initialMode.length > 0 ? initialMode : String(root.data("launcher_scope", "all"))
-        if (root.scope !== "apps") root.scope = "all"
+        var requested = initialMode && String(initialMode).length > 0
+            ? String(initialMode) : String(root.data("launcher_scope", "all"))
+        // Allow every registered prefix mode, not just all/apps.
+        root.scope = Prefix.ids().indexOf(requested) >= 0 ? requested : "all"
         root.selected = 0
         root.helpOpen = false
         root.actionsOpen = false
@@ -125,9 +139,19 @@ QtObject {
         root.calcExternalExpr = ""
         root.calcLoading = false
         root.filesLoading = false
+        root.dirRows = []
+        root.pendingFileText = ""
+        root.pendingCalc = ""
+        root.runningCalc = ""
+        // A pending row from a previous close must never fire into a reopened
+        // launcher 120 ms later.
+        root.pendingRow = null
+        root.pendingAlternate = false
+        root.closeTimer.stop()
         root.opened = true
         root.refreshApps()
-        root.refresh()
+        root.refreshSets()
+        root.refresh(true)
         root.scheduleAsync()
     }
 
@@ -146,7 +170,10 @@ QtObject {
         root.actionsOpen = false
         root.actionIndex = 0
         root.pendingCommand = ""
-        root.refresh()
+        root.dirty = true
+        // Coalesce ranking: typing at 10 Hz should not rebuild every provider
+        // and every row object per keystroke.
+        root.queryDebounce.restart()
         root.scheduleAsync()
     }
 
@@ -173,10 +200,31 @@ QtObject {
 
     function refreshApps() {
         root.appEntries = DesktopEntries.applications ? DesktopEntries.applications.values : []
+        root.appIndex = Score.index(root.appEntries)
     }
 
-    function refresh() {
+    function refreshSets() {
+        var pins = ({}), hides = ({});
+        root.pinnedApps().forEach(function (id) { pins[id] = true; });
+        root.hiddenApps().forEach(function (id) { hides[id] = true; });
+        root.appPins = pins;
+        root.appHides = hides;
+        root.actionCache = ({});
+    }
+
+    function iconPath(name) {
+        if (!name) return "";
+        if (root.iconCache[name] === undefined)
+            root.iconCache[name] = Quickshell.iconPath(name, true);
+        return root.iconCache[name];
+    }
+
+    function refresh(force) {
         if (!root.settings) return
+        // The shell prewarms this object; searching while the surface is closed
+        // was pure background work. Mark dirty and refresh on open instead.
+        if (!root.opened && force !== true) { root.dirty = true; return }
+        root.dirty = false
         var out = []
         var text = root.searchText.trim()
         var limit = root.maxResults()
@@ -237,6 +285,7 @@ QtObject {
     }
 
     function scheduleAsync() {
+        if (!root.opened) return
         if (root.mode === "files") {
             if (root.searchText.trim().length === 0) {
                 root.fileRows = []
@@ -268,7 +317,7 @@ QtObject {
 
     function appResults(text, limit) {
         if (!root.providerEnabled("apps")) return []
-        var ranked = Score.rank(root.appEntries, text, root.usage, root.pinnedApps(), root.hiddenApps())
+        var ranked = Score.rank(root.appIndex, text, root.usage, root.appPins, root.appHides, limit)
         var rows = []
         for (var i = 0; i < ranked.length && rows.length < limit; i++)
             rows.push(root.appRow(ranked[i].entry))
@@ -285,7 +334,7 @@ QtObject {
             section: "Apps",
             title: entry.name || entry.id || "Application",
             subtitle: subtitle,
-            iconName: root.data("launcher_icons", true) === false || root.data("launcher_style", "desktop") === "minimal" ? "" : (entry.icon || ""),
+            iconSource: root.iconsEnabled ? root.iconPath(entry.icon || "") : "",
             glyph: "\uf0c9",
             entry: entry,
             actions: root.appActions(entry)
@@ -293,6 +342,7 @@ QtObject {
     }
 
     function appActions(entry) {
+        if (root.actionCache[entry.id]) return root.actionCache[entry.id]
         var pin = root.pinnedApps().indexOf(entry.id) >= 0
         var actions = [{ id: "launch", name: "Launch", glyph: "\uf04b" }]
         if (!entry.runInTerminal)
@@ -310,6 +360,7 @@ QtObject {
                 desktopAction: action
             })
         }
+        root.actionCache[entry.id] = actions
         return actions
     }
 
@@ -367,7 +418,12 @@ QtObject {
         for (var i = 0; i < root.fileRows.length && rows.length < limit; i++) {
             var path = root.fileRows[i]
             seen[path] = true
-            rows.push(root.fileRow(path, "Files", ""))
+            rows.push(root.fileRow(path, "Files", "", false))
+        }
+        for (var d = 0; d < root.dirRows.length && rows.length < limit; d++) {
+            var folder = root.dirRows[d]
+            seen[folder] = true
+            rows.push(root.fileRow(folder, "Folders", "", true))
         }
         for (var j = 0; j < root.recentFiles.length && rows.length < limit; j++) {
             var file = root.recentFiles[j]
@@ -378,9 +434,11 @@ QtObject {
         return rows
     }
 
-    function fileRow(path, section, title) {
+    function fileRow(path, section, title, directory) {
         var clean = String(path || "").replace(/\/+$/, "")
-        var isDir = String(path || "").slice(-1) === "/"
+        // fd reports folders without a trailing slash, so the type comes from
+        // the second search pass rather than a string heuristic.
+        var isDir = directory === true || (directory === undefined && String(path || "").slice(-1) === "/")
         var name = title && title.length > 0 ? title : (Score.baseName(clean) || clean)
         return {
             key: "file:" + path,
@@ -406,7 +464,7 @@ QtObject {
         for (var i = 0; i < SettingsIndex.pages.length && rows.length < limit; i++) {
             var page = SettingsIndex.pages[i]
             var haystack = (page.label + " " + (page.keywords || "")).toLowerCase()
-            if (q.length > 0 && Score.matchScore(haystack, q) >= 4) continue
+            if (q.length > 0 && Score.matchScore(haystack, q) >= 99) continue
             var design = page.design === true
             var pageId = design ? page.id.slice(7) : page.id
             rows.push({
@@ -431,7 +489,7 @@ QtObject {
             var tool = tools[j]
             if (seenTitles[String(tool.title).toLowerCase()]) continue
             var hay = (tool.title + " " + tool.keywords).toLowerCase()
-            if (q.length > 0 && Score.matchScore(hay, q) >= 4) continue
+            if (q.length > 0 && Score.matchScore(hay, q) >= 99) continue
             rows.push({
                 key: "tool:" + tool.id,
                 kind: "settings",
@@ -450,13 +508,12 @@ QtObject {
         return rows
     }
 
-    function systemTools() {
-        return [
-            { id: "bluetooth", title: "Bluetooth devices", keywords: "pair headset mouse keyboard adapter", glyph: "\uf293", command: ["blueman-manager"] },
-            { id: "network", title: "Network connections", keywords: "wifi ethernet vpn proxy", glyph: "\uf1eb", command: ["nm-connection-editor"] },
-            { id: "audio", title: "Audio mixer", keywords: "volume microphone output input routes", glyph: "\uf028", command: ["pavucontrol"] }
-        ]
-    }
+    readonly property var systemToolRows: [
+        { id: "bluetooth", title: "Bluetooth devices", keywords: "pair headset mouse keyboard adapter", glyph: "\uf293", command: ["blueman-manager"] },
+        { id: "network", title: "Network connections", keywords: "wifi ethernet vpn proxy", glyph: "\uf1eb", command: ["nm-connection-editor"] },
+        { id: "audio", title: "Audio mixer", keywords: "volume microphone output input routes", glyph: "\uf028", command: ["pavucontrol"] }
+    ]
+    function systemTools() { return root.systemToolRows }
 
     function actionResults(text, limit) {
         if (!root.providerEnabled("actions")) return []
@@ -489,13 +546,13 @@ QtObject {
         { id: "design", title: "Desktop design", subtitle: "Wallpaper, colours, bar, launcher", glyph: "\uf1fc", keywords: "theme stage appearance", command: ["qs", "-p", root.shellPath, "ipc", "call", "rice", "stage"] },
         { id: "wallpapers", title: "Wallpapers", subtitle: "Open the wallpaper gallery", glyph: "\uf03e", keywords: "background image", command: ["qs", "-p", root.shellPath, "ipc", "call", "rice", "wallpapers"] },
         { id: "launcher-settings", title: "Launcher settings", subtitle: "Runner appearance and providers", glyph: "\uf085", keywords: "runner search providers", command: ["qs", "-p", root.shellPath, "ipc", "call", "rice", "design", "launcher"] },
-        { id: "lock", title: "Lock screen", subtitle: "Lock the session", glyph: "\uf023", keywords: "security lock", command: [root.home + "/.local/bin/rice-lock", "lock"] },
+        { id: "lock", title: "Lock screen", subtitle: "Lock the session", glyph: "\uf023", keywords: "security lock", command: [Paths.helper("rice-lock"), "lock"] },
         { id: "sleep", title: "Sleep", subtitle: "Suspend the machine", glyph: "\uf186", keywords: "suspend hibernate", command: ["systemctl", "suspend"] },
         { id: "logout", title: "Log out", subtitle: "End the session", glyph: "\uf2f5", keywords: "exit session", command: ["hyprctl", "dispatch", "hl.dsp.exit()"] },
         { id: "reboot", title: "Restart", subtitle: "Reboot the machine", glyph: "\uf021", keywords: "reboot power", command: ["systemctl", "reboot"] },
         { id: "poweroff", title: "Shut down", subtitle: "Power off the machine", glyph: "\uf011", keywords: "power off shutdown", command: ["systemctl", "poweroff"] },
-        { id: "screenshot-region", title: "Screenshot region", subtitle: "Capture an area", glyph: "\uf03c", keywords: "capture image area", command: [root.home + "/.local/bin/rice-screenshot", "region"] },
-        { id: "screenshot-full", title: "Screenshot full screen", subtitle: "Capture the whole display", glyph: "\uf108", keywords: "capture image screen", command: [root.home + "/.local/bin/rice-screenshot", "full"] },
+        { id: "screenshot-region", title: "Screenshot region", subtitle: "Capture an area", glyph: "\uf03c", keywords: "capture image area", command: [Paths.helper("rice-screenshot"), "region"] },
+        { id: "screenshot-full", title: "Screenshot full screen", subtitle: "Capture the whole display", glyph: "\uf108", keywords: "capture image screen", command: [Paths.helper("rice-screenshot"), "full"] },
         { id: "dnd", title: "Toggle Do Not Disturb", subtitle: "Silence notifications", glyph: "\uf1f7", keywords: "notifications quiet mute", command: ["swaync-client", "-d"] },
         { id: "reload-hypr", title: "Reload Hyprland", subtitle: "Re-read the compositor config", glyph: "\uf01e", keywords: "compositor refresh", command: ["hyprctl", "reload"] },
         { id: "config", title: "Open rice config", subtitle: "Quickshell configuration folder", glyph: "\uf07b", keywords: "files quickshell qml", command: ["xdg-open", root.shellPath] }
@@ -585,6 +642,16 @@ QtObject {
         return rows
     }
 
+    readonly property var commandHistory: {
+        var out = [];
+        var keys = Object.keys(root.usage || {});
+        for (var i = 0; i < keys.length; i++) {
+            if (keys[i].indexOf("cmd:") === 0) out.push(keys[i].slice(4));
+        }
+        out.sort(function (a, b) { return (root.usage["cmd:" + b] || 0) - (root.usage["cmd:" + a] || 0); });
+        return out;
+    }
+
     function commandResults(text, limit) {
         if (!root.providerEnabled("commands")) return []
         var command = text.trim()
@@ -608,14 +675,12 @@ QtObject {
             })
         }
         var history = []
-        var keys = Object.keys(root.usage || {})
-        for (var i = 0; i < keys.length; i++) {
-            if (keys[i].indexOf("cmd:") !== 0) continue
-            var value = keys[i].slice(4)
+        var cached = root.commandHistory
+        for (var i = 0; i < cached.length; i++) {
+            var value = cached[i]
             if (command.length > 0 && value !== command && value.toLowerCase().indexOf(command.toLowerCase()) < 0) continue
             history.push(value)
         }
-        history.sort(function (a, b) { return (root.usage["cmd:" + b] || 0) - (root.usage["cmd:" + a] || 0) })
         for (var j = 0; j < history.length && rows.length < limit; j++) {
             if (history[j] === command) continue
             rows.push({
@@ -817,7 +882,6 @@ QtObject {
         if (index >= 0) list.splice(index, 1)
         else list.push(entry.id)
         root.settings.change("launcher_pinned_apps", list)
-        root.refresh()
     }
 
     function hideApp(entry) {
@@ -825,7 +889,6 @@ QtObject {
         var list = root.hiddenApps().slice()
         if (list.indexOf(entry.id) < 0) list.push(entry.id)
         root.settings.change("launcher_hidden_apps", list)
-        root.refresh()
     }
 
     function parseRecent(raw) {
@@ -865,34 +928,33 @@ QtObject {
 
     function startFileSearch(text) {
         if (text.length === 0 || root.mode !== "files") return
+        if (fdProcess.running) { root.pendingFileText = text; return }
         root.fileGeneration++
-        var generation = root.fileGeneration
         root.filesLoading = true
+        root.pendingFileText = ""
         var args = ["fd", "--color", "never", "--hidden",
             "--exclude", ".git", "--exclude", "node_modules", "--exclude", ".cache",
             "--exclude", "Trash", "--max-results", String(root.maxFiles()), text, root.home]
-        fdProcess.requestGeneration = generation
-        if (fdProcess.running) {
-            fdProcess.running = false
-            Qt.callLater(function () {
-                if (generation !== root.fileGeneration) return
-                fdProcess.command = args
-                fdProcess.running = true
-            })
-        } else {
-            fdProcess.command = args
-            fdProcess.running = true
-        }
+        // One process, one marker, one run at a time: the old mutable
+        // generation field let a late result overwrite a newer search.
+        fdProcess.command = ["/bin/sh", "-c",
+            'fd "$@" --type f; printf "\\036"; fd "$@" --type d', "fd"].concat(args)
+        fdProcess.running = true
     }
 
-    function finishFileSearch(generation) {
-        if (generation !== root.fileGeneration) return
+    function finishFileSearch() {
         root.filesLoading = false
-        root.refresh()
+        if (root.pendingFileText.length > 0) {
+            var next = root.pendingFileText
+            root.pendingFileText = ""
+            root.startFileSearch(next)
+            return
+        }
+        if (root.opened) root.refresh(true)
     }
 
     function loadClipboard() {
-        if (clipboardProcess.running) return
+        if (!root.opened || clipboardProcess.running) return
         root.clipboardLoading = true
         clipboardProcess.running = true
     }
@@ -914,7 +976,6 @@ QtObject {
             })
         }
         root.clipboardRows = rows
-        root.refresh()
     }
 
     function calcTimerDone() {
@@ -924,22 +985,28 @@ QtObject {
             root.calcExternal = ""
             root.calcExternalExpr = ""
             root.calcLoading = false
-            root.refresh()
+            root.refresh(true)
             return
         }
         if (root.calcExternalExpr === expression && root.calcExternal.length > 0) return
+        if (calcProcess.running) { root.pendingCalc = expression; return }
+        root.startCalc(expression)
+    }
+
+    function startCalc(expression) {
+        root.runningCalc = expression
+        root.pendingCalc = ""
         root.calcLoading = true
-        root.refresh()
-        calcProcess.expression = expression
-        if (calcProcess.running) {
-            calcProcess.running = false
-            Qt.callLater(function () {
-                if (calcProcess.expression === root.searchText.trim() && root.mode === "calc")
-                    calcProcess.running = true
-            })
-        } else {
-            calcProcess.running = true
-        }
+        root.refresh(true)
+        calcProcess.runningExpression = expression
+        calcProcess.command = ["qalc", "-t", expression]
+        calcProcess.running = true
+    }
+
+    property Timer queryDebounce: Timer {
+        interval: 45
+        repeat: false
+        onTriggered: root.refresh(true)
     }
 
     property Timer fileDebounce: Timer {
@@ -967,23 +1034,29 @@ QtObject {
     }
 
     property Process fdProcess: Process {
-        property int requestGeneration: 0
         stdout: StdioCollector {
             waitForEnd: true
             onStreamFinished: {
-                if (fdProcess.requestGeneration !== root.fileGeneration) return
-                var lines = String(text || "").split("\n")
-                var rows = []
-                for (var i = 0; i < lines.length; i++) {
-                    var line = lines[i].trim()
-                    if (line.length > 0) rows.push(line)
+                if (root.mode !== "files" || root.searchText.trim().length === 0) {
+                    root.fileRows = []; root.dirRows = [];
+                    return
                 }
-                root.fileRows = rows
-                root.refresh()
+                var parts = String(text || "").split("\x1e")
+                function lines(value) {
+                    var out = []
+                    var rows = String(value || "").split("\n")
+                    for (var i = 0; i < rows.length; i++) {
+                        var line = rows[i].trim()
+                        if (line.length > 0) out.push(line)
+                    }
+                    return out
+                }
+                root.fileRows = lines(parts[0])
+                root.dirRows = lines(parts.length > 1 ? parts[1] : "")
             }
         }
         stderr: StdioCollector { waitForEnd: true }
-        onExited: (code, status) => root.finishFileSearch(fdProcess.requestGeneration)
+        onExited: (code, status) => root.finishFileSearch()
     }
 
     property Process clipboardProcess: Process {
@@ -996,28 +1069,27 @@ QtObject {
         onExited: (code, status) => {
             root.clipboardLoading = false
             root.clipboardLoaded = true
-            root.refresh()
+            if (root.opened) root.refresh(true)
         }
     }
 
     property Process calcProcess: Process {
-        property string expression: ""
-        command: ["qalc", "-t", expression]
+        property string runningExpression: ""
         stdout: StdioCollector {
             waitForEnd: true
             onStreamFinished: {
-                if (calcProcess.expression !== root.searchText.trim() || root.mode !== "calc") return
+                if (calcProcess.runningExpression !== root.searchText.trim() || root.mode !== "calc") return
                 root.calcExternal = Calc.parseQalc(text) || ""
-                root.calcExternalExpr = root.calcExternal.length > 0 ? calcProcess.expression : ""
+                root.calcExternalExpr = root.calcExternal.length > 0 ? calcProcess.runningExpression : ""
                 root.calcLoading = false
-                root.refresh()
+                root.refresh(true)
             }
         }
         stderr: StdioCollector { waitForEnd: true }
         onExited: (code, status) => {
-            if (calcProcess.expression !== root.searchText.trim()) return
             root.calcLoading = false
-            root.refresh()
+            if (root.pendingCalc.length > 0) { root.calcTimerDone(); return }
+            if (root.opened && root.mode === "calc") root.refresh(true)
         }
     }
 
@@ -1033,6 +1105,8 @@ QtObject {
             } catch (error) {
                 root.usage = ({})
             }
+            root.usageLoaded = true
+            if (root.opened) root.refresh(true)
         }
     }
 
@@ -1051,7 +1125,8 @@ QtObject {
         ignoreUnknownSignals: true
         function onApplicationsChanged() {
             root.refreshApps()
-            root.refresh()
+            root.refreshSets()
+            if (root.opened) root.refresh(true)
         }
     }
 
@@ -1059,7 +1134,11 @@ QtObject {
         target: root.settings
         ignoreUnknownSignals: true
         function onDataChanged() {
-            root.refresh()
+            // Hidden-prewarmed launchers must not re-run the whole search for
+            // every unrelated settings edit.
+            root.refreshSets()
+            if (!root.opened) { root.dirty = true; return }
+            root.refresh(true)
             root.scheduleAsync()
         }
     }
@@ -1068,12 +1147,13 @@ QtObject {
         target: DesktopState
         ignoreUnknownSignals: true
         function onClientsChanged() {
-            if (root.mode === "windows" || root.mode === "all") root.refresh()
+            if (root.opened && (root.mode === "windows" || root.mode === "all")) root.refresh(true)
         }
     }
 
     Component.onCompleted: {
         root.refreshApps()
+        root.refreshSets()
         root.refresh()
     }
 }

@@ -142,7 +142,7 @@ Card {
                 onEditingFinished: {
                     root.setOption("location", text.trim());
                     WeatherState.locationOverride = text.trim();
-                    WeatherState.refresh();
+                    WeatherState.refresh(true);
                 }
             }
             Row {
@@ -159,7 +159,7 @@ Card {
                     id: autoButton
                     text: "Use auto location"
                     tooltip: "Use automatic IP-based location"
-                    onClicked: { root.setOption("location", ""); locationField.text = ""; WeatherState.locationOverride = ""; WeatherState.refresh(); }
+                    onClicked: { root.setOption("location", ""); locationField.text = ""; WeatherState.locationOverride = ""; WeatherState.refresh(true); }
                 }
                 Item { width: Math.max(0, parent.width - unitChoice.width - autoButton.width - parent.spacing * 2) }
             }
@@ -168,7 +168,7 @@ Card {
         Flow {
             width: parent.width
             spacing: 10
-            ActionButton { text: "Refresh"; symbol: "restart"; tooltip: "Refresh weather"; onClicked: WeatherState.refresh() }
+            ActionButton { text: "Refresh"; symbol: "restart"; tooltip: "Refresh weather"; onClicked: WeatherState.refresh(true) }
             ActionButton { text: "Send as notification"; tooltip: "Show the full forecast as a notification"; onClicked: WeatherState.notify() }
             ActionButton { text: "Configure weather button…"; symbol: "settings"; onClicked: root.ui.configureModule("weather") }
         }

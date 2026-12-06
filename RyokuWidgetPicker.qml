@@ -9,7 +9,7 @@ Column {
     property string selectedId: ""
     property string previewId: ""
     onSelectedIdChanged: { previewId = ""; previewDelay.restart(); }
-    onVisibleChanged: { previewId = ""; if (visible) previewDelay.restart(); else previewDelay.stop(); }
+    onVisibleChanged: { previewId = ""; if (visible) { WidgetCatalogue.refresh(); previewDelay.restart(); } else previewDelay.stop(); }
     Timer { id: previewDelay; interval: 250; onTriggered: if (root.visible) root.previewId = root.selectedId; }
     readonly property var selected: WidgetCatalogue.find(selectedId)
     readonly property var filtered: WidgetCatalogue.entries.filter(e =>

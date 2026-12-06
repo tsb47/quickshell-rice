@@ -19,9 +19,9 @@ function subsequence(haystack, needle) {
     return (last - first) - needle.length + (first * 0.01)
 }
 
-function matchScore(haystack, query) {
-    var h = text(haystack)
-    var q = text(query)
+// Both arguments must already be lower-case; avoids re-allocating strings for
+// every entry on every keystroke.
+function scoreLower(h, q) {
     if (q.length === 0) return 0
     if (h === q) return 0
     if (h.indexOf(q) === 0) return 1
@@ -35,6 +35,10 @@ function matchScore(haystack, query) {
     return 99
 }
 
+function matchScore(haystack, query) {
+    return scoreLower(text(haystack), text(query))
+}
+
 function appHaystack(entry) {
     var parts = [entry.name || "", entry.genericName || "", entry.comment || ""]
     if (entry.keywords) parts = parts.concat(Array.isArray(entry.keywords) ? entry.keywords : [entry.keywords])
@@ -42,43 +46,60 @@ function appHaystack(entry) {
     return parts.join(" ")
 }
 
+// Build the cached, lower-cased index once per application list change.
+function index(entries) {
+    var out = []
+    for (var i = 0; i < entries.length; i++) {
+        var entry = entries[i]
+        if (!entry || entry.noDisplay || !entry.name) continue
+        out.push({
+            entry: entry,
+            nameLower: text(entry.name),
+            hayLower: text(appHaystack(entry))
+        })
+    }
+    return out
+}
+
 function usageCount(usage, key) {
     var value = usage ? usage[key] : 0
     return typeof value === "number" && isFinite(value) ? value : 0
 }
 
-function rank(entries, query, usage, pinned, hidden) {
+function better(a, b) {
+    if (a.score !== b.score) return a.score < b.score
+    return a.nameLower < b.nameLower
+}
+
+// Top-k selection instead of sorting every application on every keystroke.
+function rank(indexed, query, usage, pins, hides, limit) {
     var q = text(query).trim()
-    var pins = pinned || []
-    var hides = hidden || []
+    var cap = Math.max(1, Number(limit) || 1000)
     var rows = []
-    for (var i = 0; i < entries.length; i++) {
-        var entry = entries[i]
-        if (!entry || entry.noDisplay || !entry.name) continue
-        if (hides.indexOf(entry.id) >= 0) continue
-        var nameScore = matchScore(entry.name, q)
-        var fullScore = matchScore(appHaystack(entry), q)
-        var score = Math.min(nameScore, fullScore)
-        if (q.length > 0 && score >= 99) continue
-        var isPinned = pins.indexOf(entry.id) >= 0
+    for (var i = 0; i < indexed.length; i++) {
+        var item = indexed[i]
+        var entry = item.entry
+        if (hides && hides[entry.id]) continue
+        var score = 0
+        if (q.length > 0) {
+            score = Math.min(scoreLower(item.nameLower, q), scoreLower(item.hayLower, q))
+            if (score >= 99) continue
+        }
+        var isPinned = !!(pins && pins[entry.id])
         var count = usageCount(usage, "app:" + entry.id)
         if (q.length === 0) {
-            score = (isPinned ? -1000 : 0) - Math.min(30, Math.log(1 + count) * 4) + (entry.name || "").length * 0.0001
+            score = (isPinned ? -1000 : 0) - Math.min(30, Math.log(1 + count) * 4) + item.nameLower.length * 0.0001
         } else {
             if (isPinned) score -= 50
             score -= Math.min(20, Math.log(1 + count) * 4)
         }
-        rows.push({ entry: entry, score: score, pinned: isPinned, usage: count })
+        var row = { entry: entry, score: score, pinned: isPinned, usage: count, nameLower: item.nameLower }
+        var at = rows.length
+        while (at > 0 && better(row, rows[at - 1])) at--
+        rows.splice(at, 0, row)
+        if (rows.length > cap) rows.pop()
     }
-    rows.sort(function (a, b) {
-        if (a.score !== b.score) return a.score - b.score
-        return text(a.entry.name).localeCompare(text(b.entry.name))
-    })
     return rows
-}
-
-function matches(value, query) {
-    return matchScore(value, query) < 99
 }
 
 function shortPath(path, home) {

@@ -14,6 +14,6 @@ Card {
         SectionLabel {text:"Storage · "+(root.stats.values.diskUsed||0)+" / "+(root.stats.values.diskTotal||0)+" GiB"}
         SectionLabel {text:root.stats.values.temperature===null?"Temperature unavailable":"Temperature · "+root.stats.values.temperature+" °C"}
         SectionLabel {text:"Updates every "+root.stats.interval+" seconds while a monitor widget is in use.";width:parent.width;wrapMode:Text.WordWrap}
-        ActionButton{text:"Open full system monitor";symbol:"system";onClicked:Quickshell.execDetached(["/home/tom/.local/bin/kitty","--title","System monitor","-e","btop"])}
+        ActionButton{text:"Open full system monitor";symbol:"system";onClicked:Quickshell.execDetached([Paths.helper("kitty"),"--title","System monitor","-e","btop"])}
     }
 }

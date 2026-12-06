@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "SettingsIndex.js" as SettingsIndex
 
 Singleton {
     id:root
@@ -39,7 +40,7 @@ Singleton {
         system:[{label:"Icon only",value:"icon"},{label:"CPU",value:"cpu"},{label:"Memory",value:"memory"},{label:"CPU and memory",value:"both"}],
         agent:[{label:"Icon only",value:"icon"},{label:"Today's cost",value:"cost"}]
     })[id]||[];}
-    function page(id){return ({audio:"sound",battery:"power",power:"power",network:"network",bluetooth:"bluetooth",notifications:"notifications",dictation:"dictation",terminal:"terminal",system:"about",display:"display",help:"shortcuts",settings:"display",stage:"display",agent:"agents"})[id]||"";}
+    function page(id){return SettingsIndex.pageForModule(id);}
     function clockFormat(o){return o.style==="analog"?"analog":o.style==="stacked"?"stacked":o.showDate?"date":o.format24===false?"12":"24";}
     function clockPatch(o,format){return Object.assign({},o,{style:format==="stacked"||format==="analog"?format:"digital",format24:format!=="12",showDate:format==="date"||format==="stacked"});}
     function setClockFormat(settings,format){const all=JSON.parse(JSON.stringify(settings.data.bar_widget_settings));all.clock=clockPatch(options("clock",all),format);settings.change("bar_widget_settings",all);}

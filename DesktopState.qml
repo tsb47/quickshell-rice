@@ -43,8 +43,7 @@ Singleton {
     function requestClients(){needClients=true;settle.restart();}
     function requestMonitors(){needMonitors=true;settle.restart();}
     function refresh(){needClients=true;needMonitors=true;settle.restart();}
-    Component.onCompleted:{Hyprland.refreshToplevels();Hyprland.refreshMonitors();}
-    Timer{id:settle;interval:80;onTriggered:{if(root.needClients)Hyprland.refreshToplevels();if(root.needMonitors)Hyprland.refreshMonitors();root.needClients=false;root.needMonitors=false;}}
+    Timer{id:settle;interval:150;onTriggered:{if(root.needClients)Hyprland.refreshToplevels();if(root.needMonitors)Hyprland.refreshMonitors();root.needClients=false;root.needMonitors=false;}}
     Connections{
         target:Hyprland
         ignoreUnknownSignals:true
@@ -52,7 +51,7 @@ Singleton {
             const name=event.name;
             if(["monitoradded","monitorremoved","monitoraddedv2","monitorremovedv2"].indexOf(name)>=0){root.requestClients();root.requestMonitors();return;}
             if(["workspace","workspacev2","activespecial","moveworkspacev2"].indexOf(name)>=0){root.requestMonitors();return;}
-            if(["openwindow","closewindow","fullscreen","activewindowv2","movewindowv2","windowtitlev2","changefloatingmode"].indexOf(name)>=0)root.requestClients();
+            if(["openwindow","closewindow","fullscreen","activewindowv2","movewindowv2","changefloatingmode"].indexOf(name)>=0)root.requestClients();
         }
     }
 }

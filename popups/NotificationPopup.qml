@@ -60,7 +60,7 @@ Card {
             SectionHeader{text:"Per-application notifications"}
             Field{id:app;width:parent.width;placeholderText:"Exact application name, e.g. Firefox";Accessible.name:"Notification application name"}
             Choice{width:parent.width;value:root.policy;choices:[{label:"Quiet · keep in history",value:"muted"},{label:"Block entirely",value:"ignored"},{label:"Allow notifications",value:"enabled"}];onChosen:value=>root.policy=value}
-            ActionButton{text:"Save app preference";enabled:app.text.trim().length>0&&!rule.running;onClicked:{rule.command=["python3","/home/tom/.local/bin/rice-notifications","set",app.text,root.policy];rule.running=true;}}
+            ActionButton{text:"Save app preference";enabled:app.text.trim().length>0&&!rule.running;onClicked:{rule.command=["python3",Paths.helper("rice-notifications"),"set",app.text,root.policy];rule.running=true;}}
             BodyText{width:parent.width;wrapMode:Text.WordWrap;text:root.message}
         }
     }

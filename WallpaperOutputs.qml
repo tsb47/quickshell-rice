@@ -27,7 +27,7 @@ Item {
     }
     Process {
         id: worker
-        command: ["python3", Quickshell.env("RICE_WALLPAPER_SYNC_HELPER") || "/home/tom/.local/bin/rice-wallpaper-sync"]
+        command: ["python3", Quickshell.env("RICE_WALLPAPER_SYNC_HELPER") || Paths.helper("rice-wallpaper-sync")]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {

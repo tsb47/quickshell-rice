@@ -7,7 +7,7 @@ import "WeatherModel.js" as WM
 Singleton {
     id: root
 
-    property bool active: true
+    property bool active: false
     property string unitOverride: ""
     property string locationOverride: ""
     property int refreshMinutes: 15
@@ -15,6 +15,8 @@ Singleton {
     property bool loading: false
     property string error: ""
     property int retries: 0
+    property double lastSuccess: 0
+    property bool pending: false
 
     readonly property string query: {
         const raw = String(locationOverride || "").trim();
@@ -55,12 +57,18 @@ Singleton {
         return out;
     }
 
-    function refresh() {
-        if (!active) return;
-        if (forecastProc.running) return;
-        loading = true;
+    function fresh() {
+        return root.lastSuccess > 0 && Date.now() - root.lastSuccess < Math.max(1, root.refreshMinutes) * 60000 * 0.9;
+    }
+    function refresh(force) {
+        if (!root.active) return;
+        if (forecastProc.running) { root.pending = true; return; }
+        if (force !== true && root.fresh()) return;
+        root.pending = false;
+        root.loading = true;
+        root.error = "";
         forecastProc.command = ["/usr/bin/python3",
-            (Quickshell.env("HOME") || "/home/tom") + "/.local/bin/rice-weather",
+            Paths.helper("rice-weather"),
             String(locationOverride || "")];
         forecastProc.running = true;
     }
@@ -81,26 +89,30 @@ Singleton {
         retryTimer.restart();
     }
 
+    onActiveChanged: {
+        if (root.active) {
+            retries = 0;
+            root.refresh(false);
+        } else {
+            retryTimer.stop();
+            root.pending = false;
+            if (forecastProc.running) forecastProc.running = false;
+        }
+    }
+
     property Timer retryTimer: Timer {
-        interval: 3000
-        onTriggered: root.refresh()
+        // Back off instead of hammering Python + curl every three seconds.
+        interval: root.retries <= 1 ? 3000 : root.retries === 2 ? 15000 : 60000
+        onTriggered: root.refresh(true)
     }
 
     property Timer refreshTimer: Timer {
         interval: Math.max(1, root.refreshMinutes) * 60000
-        running: true
+        running: root.active
         repeat: true
         triggeredOnStart: false
-        onTriggered: root.refresh()
+        onTriggered: root.refresh(false)
     }
-    property Timer firstRefresh: Timer {
-        interval: 2500
-        running: true
-        onTriggered: root.refresh()
-    }
-
-    onRefreshMinutesChanged: refreshTimer.restart()
-    onLocationOverrideChanged: refresh()
 
     property Process forecastProc: Process {
         stdout: StdioCollector {
@@ -108,20 +120,27 @@ Singleton {
             onStreamFinished: {
                 root.loading = false;
                 const raw = String(text || "").trim();
-                if (!raw) { root.scheduleRetry(); return; }
+                if (!raw) {
+                    if (root.active) { root.error = "Weather unavailable"; root.scheduleRetry(); }
+                    return;
+                }
                 try {
                     root.report = JSON.parse(raw);
                     root.error = "";
                     root.retries = 0;
+                    root.lastSuccess = Date.now();
                 } catch (e) {
-                    root.scheduleRetry();
+                    if (root.active) { root.error = "Weather unavailable"; root.scheduleRetry(); }
                 }
             }
         }
         onExited: function(code) {
-            if (code !== 0) { root.loading = false; root.scheduleRetry(); }
+            root.loading = false;
+            if (code !== 0) {
+                if (root.active) { root.error = "Weather unavailable"; root.scheduleRetry(); }
+                return;
+            }
+            if (root.pending && root.active) { root.pending = false; root.refresh(true); }
         }
     }
-
-    Component.onCompleted: refresh()
 }

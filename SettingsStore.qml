@@ -5,8 +5,8 @@ import "Schema.js" as Schema
 
 QtObject {
     id: root
-    readonly property string path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/rice/look.json"
-    readonly property string helper: Quickshell.env("RICE_STAGE_HELPER") || "/home/tom/.local/bin/rice-stage"
+    readonly property string path: Paths.config + "/rice/look.json"
+    readonly property string helper: Quickshell.env("RICE_STAGE_HELPER") || Paths.helper("rice-stage")
     readonly property var defaults: Schema.clone(Schema.defaults)
     property var data: Schema.normalize({})
     property var persisted: Schema.normalize({})
@@ -19,6 +19,7 @@ QtObject {
     Component.onCompleted: Qt.callLater(function(){ root.ready=true; })
     property string message: error || (busy ? "Saving…" : "Saved")
     readonly property bool busy: writer.running || Object.keys(pending).length > 0
+    readonly property bool dirty: busy || Object.keys(pending).length > 0 || Object.keys(gestureBefore).length > 0
     readonly property bool canUndo: undoStack.length > 0 || Object.keys(gestureBefore).length>0
     function change(key,value) { patch({[key]:value}); }
     function reload() { if (!writer.running) reader.reload(); }
@@ -119,6 +120,7 @@ QtObject {
         change("desktop_widgets", next);
     }
     function fitWidgets() {
+        WidgetCatalogue.refresh();
         const canvas = desktopCanvas();
         const next = (Array.isArray(data.desktop_widgets) ? data.desktop_widgets : []).map(w => {
             let width = w.width, height = w.height;
@@ -136,12 +138,18 @@ QtObject {
     }
     function patch(values) {
         const next=Object.assign({},pending),before=Object.assign({},gestureBefore);
+        let changed=false;
         Object.keys(values).forEach(k=>{
             if(JSON.stringify(data[k])===JSON.stringify(values[k]))return;
             if(!(k in before))before[k]=Schema.clone(data[k]);
-            next[k]=values[k];
+            next[k]=values[k];changed=true;
         });
-        gestureBefore=before;pending=next;data=Schema.normalize(Object.assign({},data,values));error="";
+        if(!changed)return;
+        gestureBefore=before;pending=next;
+        // Shallow merge only: normalise() deep-clones the whole defaults object,
+        // which made every slider pixel cost ~170 us and invalidated every
+        // settings.data binding in the shell. rice-stage validates on apply.
+        data=Object.assign({},data,values);error="";
         debounce.restart();gesture.restart();
     }
     function finishGesture() {
@@ -150,7 +158,7 @@ QtObject {
     function undo() {
         finishGesture();if(!undoStack.length)return;
         const last=undoStack[undoStack.length-1];undoStack=undoStack.slice(0,-1);
-        pending=Object.assign({},pending,last);data=Schema.normalize(Object.assign({},data,last));debounce.restart();
+        pending=Object.assign({},pending,last);data=Object.assign({},data,last);debounce.restart();
     }
     function flush() {
         if(writer.running||!Object.keys(pending).length)return;
@@ -165,7 +173,7 @@ QtObject {
         stdout:StdioCollector{onStreamFinished:{try{root.writer.result=JSON.parse(text);}catch(e){}}}
         onExited:(code,status)=>{
             const value=result;
-            if(value&&value.settings){root.persisted=Schema.normalize(value.settings);root.data=Schema.normalize(Object.assign({},root.persisted,root.pending));}
+            if(value&&value.settings){root.persisted=Schema.normalize(value.settings);root.data=Object.assign({},root.persisted,root.pending);}
             if(code!==0||!value||!value.ok){root.error=value?value.message:"Could not save changes. Retry.";if(!value||!value.saved)root.data=Schema.normalize(Object.assign({},root.persisted,root.pending));}
             else root.error="";
             if(Object.keys(root.pending).length)root.debounce.restart();

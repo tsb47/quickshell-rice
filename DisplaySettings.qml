@@ -27,7 +27,7 @@ Flickable {
     readonly property var monitor: monitors.find(m => m.name === output) || null
     readonly property var extent: Layout.bounds(layout)
     readonly property bool busy: operation.running || listing.running || profileProcess.running
-    readonly property string helper: Quickshell.env("RICE_DISPLAY_HELPER") || "/home/tom/.local/bin/rice-display"
+    readonly property string helper: Quickshell.env("RICE_DISPLAY_HELPER") || Paths.helper("rice-display")
     clip: true; contentHeight: body.implicitHeight
     boundsBehavior: Flickable.StopAtBounds
     Controls.ScrollBar.vertical: Controls.ScrollBar { active: true }
@@ -168,8 +168,20 @@ Flickable {
             SectionLabel { text: "Position · X / Y in logical pixels" }
             Row {
                 spacing: 8
-                Field { width: 100; text: root.selected ? String(root.selected.x) : "0"; validator: IntValidator { bottom: -32000; top: 32000 } Accessible.name: "Display X position"; onEditingFinished: if (acceptableInput) root.patch({x: Number(text)}) }
-                Field { width: 100; text: root.selected ? String(root.selected.y) : "0"; validator: IntValidator { bottom: -32000; top: 32000 } Accessible.name: "Display Y position"; onEditingFinished: if (acceptableInput) root.patch({y: Number(text)}) }
+                Field {
+                    id: fieldX; width: 100; validator: IntValidator { bottom: -32000; top: 32000 } Accessible.name: "Display X position"
+                    text: root.selected ? String(root.selected.x) : "0"
+                    onEditingFinished: { if (acceptableInput) root.patch({x: Number(text)}); fieldX.text = root.selected ? String(root.selected.x) : "0"; }
+                    onActiveFocusChanged: if (!activeFocus) fieldX.text = root.selected ? String(root.selected.x) : "0"
+                    Connections { target: root; function onSelectedChanged() { if (!fieldX.activeFocus) fieldX.text = root.selected ? String(root.selected.x) : "0"; } }
+                }
+                Field {
+                    id: fieldY; width: 100; validator: IntValidator { bottom: -32000; top: 32000 } Accessible.name: "Display Y position"
+                    text: root.selected ? String(root.selected.y) : "0"
+                    onEditingFinished: { if (acceptableInput) root.patch({y: Number(text)}); fieldY.text = root.selected ? String(root.selected.y) : "0"; }
+                    onActiveFocusChanged: if (!activeFocus) fieldY.text = root.selected ? String(root.selected.y) : "0"
+                    Connections { target: root; function onSelectedChanged() { if (!fieldY.activeFocus) fieldY.text = root.selected ? String(root.selected.y) : "0"; } }
+                }
             }
             Choice { visible: root.layout.length > 1; width: parent.width; value: root.referenceOutput; choices: root.layout.filter(s => s.output !== root.output).map(s => ({label: "Place relative to " + s.output, value: s.output})); onChosen: value => root.referenceOutput = value }
             Flow { visible: root.layout.length > 1; width: parent.width; spacing: 6; Repeater { model: ["left", "right", "above", "below"]; ActionButton { required property string modelData; text: modelData.charAt(0).toUpperCase() + modelData.slice(1); enabled: root.referenceOutput !== root.output; onClicked: root.position(modelData) } } }

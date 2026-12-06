@@ -2,41 +2,280 @@
 var barTypes = ["workspaces", "title", "clock", "audio", "dictation", "network", "bluetooth", "battery", "weather", "display", "notifications", "media", "system", "terminal", "help", "settings", "stage", "power", "agent"];
 var desktopTypes = ["clock", "calendar", "system", "battery", "media", "note", "ryoku"];
 var names = {workspaces:"Workspaces", title:"Window title", clock:"Clock", audio:"Sound", dictation:"Dictation", network:"Network", bluetooth:"Bluetooth", battery:"Battery", weather:"Weather", display:"Display", notifications:"Notifications", media:"Now playing", system:"System monitor", terminal:"Drop-down terminal", help:"Shortcut help", settings:"Settings", stage:"Stage & settings", power:"Power", agent:"Agents", calendar:"Calendar", note:"Note"};
+// Generated from rice_settings.py by tools/gen_schema.py. Do not edit by hand.
 var defaults = {
-    wallpaper:"", gaps_in:6, gaps_out:12, border_size:2, rounding:10, opacity:1, inactive_opacity:0.96,
-    blur:false, shadows:true, blur_size:4, blur_passes:1,
-    bar_visible:true, bar_density:"comfortable", bar_title:true,
-    bar_modules:["audio","network","bluetooth","battery","notifications","power"],
-    bar_style:"floating", bar_position:"top", bar_height:38, bar_radius:12,
-    bar_margin_x:12, bar_margin_y:8, bar_opacity:1, bar_background:"#1f2335", bar_accent:"#7aa2f7",
-    panel_opacity:0.82, edge_drawers:true, glass_blur:true,
-    edge_drawer_delay:220, edge_drawer_motion:1.0,
-    edge_drawer_handles:true, edge_drawer_settings:true, edge_drawer_media:true, edge_drawer_power:true,
-    bar_font_size:13, bar_icon_size:18, bar_spacing:2,
-    bar_layout:{left:["stage","workspaces","title"],center:["clock","weather"],right:["audio","dictation","network","bluetooth","display","battery","notifications","agent","terminal","help","power"]},
-    bar_widget_settings:{workspaces:{base:4,style:"minimal"},clock:{format24:false,showDate:false,seconds:false,zone:"local",style:"digital",weekNumbers:false},audio:{percentage:true,step:5},network:{name:true},battery:{percentage:true},bluetooth:{count:true},system:{metric:"both"},media:{artist:false},weather:{unit:"",location:"",refreshMinutes:15,showTemperature:true},display:{},agent:{display:"icon"}},
-    desktop_visible:true, desktop_widgets:[], desktop_grid:false, desktop_grid_size:40, monitor_interval:3,
-    animations_enabled:true, animation_duration:160, animation_curve:"quick", window_animation:"popin", workspace_animation:"slidefade",
-    animate_windows:true, animate_workspaces:true, animate_layers:true, animate_fade:true, animate_ui:true, wallpaper_animation:"fade",
-    dropdown_width:85, dropdown_height:50, dropdown_edge:"top", dropdown_opacity:0.95,
-    fetch_enabled:true, fetch_compact:true, lock_minutes:15, dpms_minutes:5, suspend_minutes:30,
-    agent_default:"opencode", agent_refresh_minutes:15, agent_workdir:"$HOME", agent_show_local_models:true, agent_local_model:"llama3.2:3b",
-    theme_auto:true, theme_mode:"auto", theme_variant:"tonal", theme_source:0, theme_bar_override:false,
-    theme_font_override:false, ui_font_family:"Noto Sans", ui_font_size:11, mono_font_family:"JetBrainsMono Nerd Font",
-    launcher_style:"comfortable", launcher_theme:"wallpaper", launcher_position:"center", launcher_font:"mono",
-    launcher_backend:"native", launcher_scope:"all",
-    launcher_providers:{apps:true,windows:true,files:true,settings:true,actions:true,web:true,calc:true,clipboard:true,commands:true},
-    launcher_web_engine:"ddg", launcher_show_recent_files:true, launcher_max_results:10, launcher_max_files:24,
-    launcher_prewarm:true, launcher_command_confirm:false, launcher_history_limit:50, launcher_opacity:0.97,
-    launcher_hidden_apps:[], launcher_pinned_apps:[], launcher_show_hints:true,
-    calendar_style:"month", calendar_theme:"filled", calendar_week_start:"monday",
-    bar_padding:6,bar_group_gap:12,bar_border:1,bar_window_gap:4,
-    bar_link_windows:true,bar_all_monitors:true,bar_hide_fullscreen:true,
-    wallpaper_duration:600,wallpaper_favourites:[],wallpaper_recent:[],audio_auto_headphones:true,power_auto_low_battery:false,power_reduce_on_battery:true,
-    bar_island_mode:"groups",workspace_names:{},recent_colours:[],bar_clock_centered:true,
-    bar_autohide:false,bar_hide_delay:700,launcher_link_geometry:true,launcher_icons:true,launcher_counter:true,
-    launcher_match:"fzf",launcher_custom_size:false,launcher_width:48,launcher_rows:10,
-    wallpaper_thumbnail_size:200,wallpaper_sort:"name",wallpaper_apply_mode:"instant",wallpaper_fit:"crop"
+    "wallpaper": "",
+    "gaps_in": 6,
+    "gaps_out": 12,
+    "border_size": 2,
+    "rounding": 10,
+    "opacity": 1.0,
+    "inactive_opacity": 0.96,
+    "blur": false,
+    "bar_visible": true,
+    "bar_density": "comfortable",
+    "bar_title": true,
+    "bar_modules": [
+        "audio",
+        "network",
+        "bluetooth",
+        "battery",
+        "notifications",
+        "power"
+    ],
+    "shadows": true,
+    "blur_size": 4,
+    "blur_passes": 1,
+    "bar_style": "floating",
+    "bar_position": "top",
+    "bar_height": 38,
+    "bar_radius": 12,
+    "bar_margin_x": 12,
+    "bar_margin_y": 8,
+    "bar_opacity": 1,
+    "bar_background": "#1f2335",
+    "bar_accent": "#7aa2f7",
+    "panel_opacity": 0.82,
+    "edge_drawers": true,
+    "glass_blur": true,
+    "edge_drawer_delay": 220,
+    "edge_drawer_motion": 1.0,
+    "edge_drawer_handles": true,
+    "edge_drawer_settings": true,
+    "edge_drawer_media": true,
+    "edge_drawer_power": true,
+    "bar_font_size": 13,
+    "bar_icon_size": 18,
+    "bar_spacing": 2,
+    "bar_layout": {
+        "left": [
+            "stage",
+            "workspaces",
+            "title"
+        ],
+        "center": [
+            "clock",
+            "weather"
+        ],
+        "right": [
+            "audio",
+            "dictation",
+            "network",
+            "bluetooth",
+            "display",
+            "battery",
+            "notifications",
+            "agent",
+            "terminal",
+            "help",
+            "power"
+        ]
+    },
+    "desktop_visible": true,
+    "desktop_widgets": [],
+    "desktop_grid": false,
+    "desktop_grid_size": 40,
+    "monitor_interval": 3,
+    "animations_enabled": true,
+    "animation_duration": 160,
+    "animation_curve": "quick",
+    "window_animation": "popin",
+    "workspace_animation": "slidefade",
+    "animate_windows": true,
+    "animate_workspaces": true,
+    "animate_layers": true,
+    "animate_fade": true,
+    "animate_ui": true,
+    "wallpaper_animation": "fade",
+    "dropdown_width": 85,
+    "dropdown_height": 50,
+    "dropdown_edge": "top",
+    "dropdown_opacity": 0.95,
+    "fetch_enabled": true,
+    "fetch_compact": true,
+    "lock_minutes": 15,
+    "dpms_minutes": 5,
+    "suspend_minutes": 30,
+    "lock_style": "quiet-glass",
+    "agent_default": "opencode",
+    "agent_refresh_minutes": 15,
+    "agent_workdir": "$HOME",
+    "agent_show_local_models": true,
+    "agent_local_model": "llama3.2:3b",
+    "theme_auto": true,
+    "theme_mode": "auto",
+    "theme_variant": "tonal",
+    "theme_source": 0,
+    "theme_bar_override": false,
+    "theme_font_override": false,
+    "ui_font_family": "Noto Sans",
+    "ui_font_size": 11,
+    "mono_font_family": "JetBrainsMono Nerd Font",
+    "launcher_style": "comfortable",
+    "launcher_theme": "wallpaper",
+    "launcher_position": "center",
+    "launcher_font": "mono",
+    "calendar_style": "month",
+    "calendar_theme": "filled",
+    "calendar_week_start": "monday",
+    "bar_padding": 6,
+    "bar_group_gap": 12,
+    "bar_border": 1,
+    "bar_window_gap": 4,
+    "bar_link_windows": true,
+    "bar_all_monitors": true,
+    "bar_hide_fullscreen": true,
+    "wallpaper_duration": 600,
+    "wallpaper_favourites": [],
+    "wallpaper_recent": [],
+    "audio_auto_headphones": true,
+    "power_auto_low_battery": false,
+    "power_reduce_on_battery": true,
+    "bar_island_mode": "groups",
+    "workspace_names": {},
+    "recent_colours": [],
+    "bar_clock_centered": true,
+    "bar_autohide": false,
+    "bar_hide_delay": 700,
+    "launcher_link_geometry": true,
+    "launcher_icons": true,
+    "launcher_counter": true,
+    "launcher_match": "fzf",
+    "launcher_custom_size": false,
+    "launcher_width": 48,
+    "launcher_rows": 10,
+    "launcher_backend": "native",
+    "launcher_scope": "all",
+    "launcher_providers": {
+        "apps": true,
+        "windows": true,
+        "files": true,
+        "settings": true,
+        "actions": true,
+        "web": true,
+        "calc": true,
+        "clipboard": true,
+        "commands": true
+    },
+    "launcher_web_engine": "ddg",
+    "launcher_show_recent_files": true,
+    "launcher_max_results": 10,
+    "launcher_max_files": 24,
+    "launcher_prewarm": true,
+    "launcher_command_confirm": false,
+    "launcher_history_limit": 50,
+    "launcher_opacity": 0.97,
+    "launcher_hidden_apps": [],
+    "launcher_pinned_apps": [],
+    "launcher_show_hints": true,
+    "wallpaper_thumbnail_size": 200,
+    "wallpaper_sort": "name",
+    "wallpaper_apply_mode": "instant",
+    "wallpaper_fit": "crop",
+    "bar_widget_settings": {
+        "workspaces": {
+            "priority": 90,
+            "visibility": "keep",
+            "style": "minimal",
+            "base": 4
+        },
+        "clock": {
+            "priority": 100,
+            "visibility": "keep",
+            "style": "digital",
+            "format24": false,
+            "showDate": false,
+            "seconds": false,
+            "zone": "local",
+            "weekNumbers": false
+        },
+        "audio": {
+            "priority": 80,
+            "percentage": true,
+            "step": 5,
+            "maxWidth": 120
+        },
+        "battery": {
+            "priority": 75,
+            "percentage": true,
+            "remaining": false,
+            "maxWidth": 160
+        },
+        "dictation": {
+            "priority": 70,
+            "maxWidth": 120
+        },
+        "power": {
+            "priority": 65
+        },
+        "notifications": {
+            "priority": 60,
+            "maxWidth": 120
+        },
+        "agent": {
+            "priority": 35,
+            "visibility": "auto",
+            "display": "icon",
+            "maxWidth": 160
+        },
+        "network": {
+            "priority": 50,
+            "name": true,
+            "maxWidth": 120
+        },
+        "bluetooth": {
+            "priority": 45,
+            "count": true,
+            "maxWidth": 120
+        },
+        "system": {
+            "priority": 25,
+            "metric": "both",
+            "maxWidth": 120
+        },
+        "weather": {
+            "priority": 55,
+            "unit": "",
+            "location": "",
+            "refreshMinutes": 15,
+            "showTemperature": true,
+            "maxWidth": 120
+        },
+        "display": {
+            "priority": 50,
+            "visibility": "keep"
+        },
+        "terminal": {
+            "priority": 20
+        },
+        "media": {
+            "priority": 15,
+            "artist": false,
+            "maxWidth": 120
+        },
+        "title": {
+            "priority": 10,
+            "maxWidth": 180,
+            "titleMode": "title",
+            "sortMode": "workspace",
+            "groupWorkspaces": true,
+            "includeSpecial": false,
+            "showApp": true,
+            "showWorkspace": true,
+            "showClose": true,
+            "showActive": true,
+            "scope": "all"
+        },
+        "stage": {
+            "priority": 95
+        },
+        "settings": {
+            "priority": 5
+        },
+        "help": {
+            "priority": 0
+        }
+    }
 };
 names.ryoku = "Ryoku widget";
 function clone(value) { return JSON.parse(JSON.stringify(value)); }

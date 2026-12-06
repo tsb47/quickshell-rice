@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
 import "."
+import "WallpaperModel.js" as WallpaperModel
 
 PanelWindow {
     id: root
@@ -36,12 +37,12 @@ PanelWindow {
     property string palettePath: ""
     property bool palettePending: false
 
-    readonly property string helper: Quickshell.env("RICE_STAGE_HELPER") || "/home/tom/.local/bin/rice-stage"
-    readonly property string themeHelper: Quickshell.env("RICE_THEME_HELPER") || "/home/tom/.local/bin/rice-theme"
+    readonly property string helper: Quickshell.env("RICE_STAGE_HELPER") || Paths.helper("rice-stage")
+    readonly property string themeHelper: Quickshell.env("RICE_THEME_HELPER") || Paths.helper("rice-theme")
     readonly property string currentPath: settings.data.wallpaper || ""
-    readonly property string cacheRoot: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/rice"
+    readonly property string cacheRoot: Paths.cache + "/rice"
     readonly property string catalogueCachePath: cacheRoot + "/wallpapers.json"
-    readonly property var folders: Array.from(new Set(walls.map(w => w.folder))).sort()
+    readonly property var folders: WallpaperModel.folders(walls)
     readonly property real cardWidth: Math.min(560, width * 0.35)
     readonly property real cardHeight: cardWidth * 9 / 16
     readonly property real stepAngle: 18
@@ -49,34 +50,9 @@ PanelWindow {
     readonly property int ringHalf: 10
     readonly property real carouselRadius: Math.max(780, width * 0.56)
     readonly property real backdropScale: 0.45
-    readonly property var filteredWalls: {
-        const q = query.toLowerCase();
-        const group = collection;
-        const prefs = settings.data;
-        const favourites = prefs.wallpaper_favourites || [];
-        const recent = prefs.wallpaper_recent || [];
-        const list = walls.filter(w => {
-            const matches = (w.name + " " + w.filename + " " + w.folder).toLowerCase().indexOf(q) >= 0;
-            const grouped = group === "all"
-                || (group === "favourites" && favourites.indexOf(w.path) >= 0)
-                || (group === "recent" && recent.indexOf(w.path) >= 0)
-                || (group.startsWith("folder:") && w.folder === group.slice(7));
-            return matches && grouped;
-        });
-        const rank = path => {
-            const index = recent.indexOf(path);
-            return path === currentPath ? -1 : index < 0 ? 100000 : index;
-        };
-        list.sort((a, b) => prefs.wallpaper_sort === "newest"
-            ? b.modified - a.modified || a.name.localeCompare(b.name)
-            : prefs.wallpaper_sort === "recent"
-                ? rank(a.path) - rank(b.path) || a.name.localeCompare(b.name)
-                : a.name.localeCompare(b.name));
-        return list;
-    }
-
-    function isFavourite(path) { return (settings.data.wallpaper_favourites || []).indexOf(path) >= 0; }
-    function url(path) { return path ? "file://" + path.split("/").map(encodeURIComponent).join("/") : ""; }
+    readonly property var filteredWalls: WallpaperModel.filter(walls, query, collection, settings.data, currentPath)
+    function isFavourite(path) { return WallpaperModel.favourite(settings.data, path); }
+    function url(path) { return WallpaperModel.url(path); }
     property double lastCue: 0
     function cue() {
         const now = Date.now();

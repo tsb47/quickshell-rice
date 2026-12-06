@@ -15,7 +15,7 @@ Controls.AbstractButton {
     readonly property color hairline: Theme.hairline
 
     implicitWidth: content.implicitWidth + (text ? 20 : 16)
-    implicitHeight: 31
+    implicitHeight: Theme.controlHeight
     padding: 8
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus

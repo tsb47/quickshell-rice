@@ -15,7 +15,7 @@ Flickable {
     function option(name,key,value){const data=JSON.parse(JSON.stringify(editor.draft.bar_widget_settings));data[name]=Object.assign({},data[name]||{},{[key]:value});editor.setValue("bar_widget_settings",data);}
     Process {
         running:root.visible&&!root.fontsLoaded
-        command:["/usr/bin/python3",Quickshell.env("RICE_THEME_HELPER")||"/home/tom/.local/bin/rice-theme","fonts"]
+        command:["/usr/bin/python3",Quickshell.env("RICE_THEME_HELPER")||Paths.helper("rice-theme"),"fonts"]
         stdout:StdioCollector{onStreamFinished:{try{const list=JSON.parse(text);if(list.length)root.fonts=list;}catch(e){}root.fontsLoaded=true;}}
         onExited:root.fontsLoaded=true
     }
