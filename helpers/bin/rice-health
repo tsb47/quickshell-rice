@@ -1,0 +1,72 @@
+#!/usr/bin/python3
+"""On-demand desktop diagnostics; no background polling or automatic repairs."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+sys.path.insert(0, os.environ.get("RICE_SETTINGS_LIB", str(Path.home() / ".local/share/rice")))
+from rice_config import look as read_look
+
+SERVICES = ['rice-power-policy.service', 'rice-audio-route.service', 'rice-theme-watch.service', 'rice-browser-standby.service', 'voxtype.service', 'hypridle.service', 'pipewire.service', 'wireplumber.service']
+RESTARTABLE = set(SERVICES[:3])
+
+
+def run(args):
+    result = subprocess.run(args, capture_output=True, text=True, timeout=8)
+    if result.returncode:
+        raise RuntimeError(result.stderr.strip() or result.stdout.strip() or 'Command failed')
+    return result.stdout.strip()
+
+
+def status():
+    raw = run(['systemctl', '--user', 'show', *SERVICES, '-p', 'Id', '-p', 'ActiveState', '-p', 'SubState', '-p', 'NRestarts', '-p', 'MemoryCurrent'])
+    services = []
+    for block in raw.split('\n\n'):
+        values = dict(line.split('=', 1) for line in block.splitlines() if '=' in line)
+        if values.get('Id'):
+            services.append(dict(id=values['Id'], state=values.get('ActiveState', 'unknown'), substate=values.get('SubState', ''), restarts=values.get('NRestarts', '0'), memory=round(int(values['MemoryCurrent']) / 1048576, 1) if values.get('MemoryCurrent', '').isdigit() else None, restartable=values['Id'] in RESTARTABLE))
+    policy = {}
+    try:
+        policy = json.loads((Path.home() / '.local/state/rice/power-policy.json').read_text())
+    except (OSError, ValueError):
+        pass
+    try:
+        enabled = read_look().get('power_auto_low_battery') is True
+    except (OSError, ValueError):
+        enabled = None
+    power = next((s for s in services if s['id'] == 'rice-power-policy.service'), {})
+    message = 'Power policy service unavailable' if power.get('state') != 'active' else 'Automatic power saver is off' if enabled is False else 'Reading power policy' if not policy else 'Waiting for profile confirmation' if policy.get('pending') else 'Automatic power saver active; will restore ' + str(policy.get('previous')) if policy.get('automatic') else 'Manual profile override until battery recovery' if policy.get('episode') else 'Monitoring battery; activates at 15%, restores at 20% or on AC'
+    if power.get('state') == 'active':
+        try:
+            performance = json.loads((Path.home() / '.local/state/rice/power-performance.json').read_text())
+        except (OSError, ValueError):
+            performance = {}
+        if performance.get('pending'):
+            performance_message = 'AC performance: waiting for profile confirmation'
+        elif performance.get('automatic'):
+            performance_message = 'Automatic AC performance active; restores ' + str(performance.get('previous')) + ' when unplugged or below 75%'
+        elif performance.get('episode'):
+            performance_message = 'AC performance: manual choice retained until unplugged or below 75%'
+        else:
+            performance_message = 'Automatic performance when plugged in with battery at 75% or higher'
+        message += '. ' + performance_message
+    return dict(ok=True, services=services, power=message, compositorErrors=run(['hyprctl', 'configerrors']))
+
+
+def main():
+    action = sys.argv[1] if len(sys.argv) > 1 else 'status'
+    if action == 'status':
+        return status()
+    if action == 'restart' and len(sys.argv) == 3 and sys.argv[2] in RESTARTABLE:
+        run(['systemctl', '--user', 'restart', sys.argv[2]])
+        return dict(ok=True, message='Restarted ' + sys.argv[2])
+    raise ValueError('Unknown health action or unsupported service')
+
+
+if __name__ == '__main__':
+    try:
+        print(json.dumps(main()))
+    except Exception as error:
+        print(json.dumps(dict(ok=False, message=str(error))))
+        sys.exit(1)

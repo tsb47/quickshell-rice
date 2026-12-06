@@ -1,0 +1,25 @@
+#!/usr/bin/python3
+"""Pick a wallpaper through Stage so the saved selection and colours stay in sync."""
+import json
+import os
+from pathlib import Path
+import random
+import subprocess
+import sys
+sys.path.insert(0, os.environ.get("RICE_SETTINGS_LIB", str(Path.home() / ".local/share/rice")))
+from rice_config import look as read_look
+
+root=Path.home()
+helper=Path(os.environ.get('RICE_STAGE_HELPER',root/'.local/bin/rice-stage'))
+catalog=json.loads(subprocess.check_output(['/usr/bin/python3',str(helper),'wallpapers'],text=True))
+if not catalog:sys.exit(0)
+look=Path(os.environ.get('XDG_CONFIG_HOME',root/'.config'))/'rice/look.json'
+current=read_look().get('wallpaper','')
+choices=[row for row in catalog if row['path']!=current] or catalog
+wall=random.choice(choices)
+result=subprocess.run(['/usr/bin/python3',str(helper),'apply',json.dumps({'wallpaper':wall['path']})],capture_output=True,text=True)
+if result.returncode:
+    print(result.stdout+result.stderr,file=sys.stderr)
+    subprocess.run(['notify-send','-a','rice','Wallpaper','Could not finish applying the wallpaper or colours.'],check=False)
+else:subprocess.run(['notify-send','-a','rice','Wallpaper',wall['filename']],check=False)
+sys.exit(result.returncode)

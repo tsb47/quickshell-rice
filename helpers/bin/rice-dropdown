@@ -1,0 +1,130 @@
+#!/usr/bin/python3
+"""Animate the terminal itself vertically; use a special workspace only for storage."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import time
+sys.path.insert(0, os.environ.get("RICE_SETTINGS_LIB", str(Path.home() / ".local/share/rice")))
+from rice_config import look as read_look
+
+CONFIG=Path(os.environ.get('XDG_CONFIG_HOME',Path.home()/'.config'))/'rice/look.json'
+RUNTIME=Path(os.environ.get('XDG_RUNTIME_DIR',f'/run/user/{os.getuid()}'))
+
+def ctl(*args):
+    p=subprocess.run(['hyprctl',*args],capture_output=True,text=True,timeout=5)
+    if p.returncode or 'error:' in p.stdout.lower():raise RuntimeError(p.stderr or p.stdout)
+    return p.stdout
+
+def evaluate(*commands):
+    # hl.dsp factories return dispatcher objects rather than performing actions.
+    return ctl('eval','do\n'+'\n'.join('hl.dispatch('+c+')' if c.startswith('hl.dsp.') else c for c in commands)+'\nend')
+def clients():return json.loads(ctl('clients','-j'))
+def logo_signal(sig):
+    try:
+        pid=int((RUNTIME/'rice-dropdown-logo.pid').read_text().strip())
+        cmdline=(Path('/proc')/str(pid)/'cmdline').read_bytes()
+        if b'fetch_art.py' not in cmdline or b'--persist' not in cmdline:return
+        os.kill(pid,sig)
+    except (OSError,ValueError):
+        pass
+def motion_rule(disable):
+    evaluate('hl.window_rule({name="rice-dropdown-motion",match={class="^rice-dropdown$"},no_anim=true,enabled='+('true' if disable else 'false')+'})')
+    # Rule effects are refreshed on the next compositor frame, not synchronously.
+    time.sleep(.025)
+
+def geometry(monitor,config):
+    width,height=monitor['width']/monitor['scale'],monitor['height']/monitor['scale']
+    if monitor.get('transform',0)%2:width,height=height,width
+    left,top,right,bottom=monitor.get('reserved',[0,0,0,0])
+    w=round((width-left-right)*max(40,min(100,config.get('dropdown_width',85)))/100)
+    h=round((height-top-bottom)*max(25,min(90,config.get('dropdown_height',50)))/100)
+    x=round(monitor['x']+left+(width-left-right-w)/2)
+    y=round(monitor['y']+top+8 if config.get('dropdown_edge','top')=='top' else monitor['y']+height-bottom-h-8)
+    outside=round(monitor['y']-h-16 if config.get('dropdown_edge','top')=='top' else monitor['y']+height+16)
+    return x,y,w,h,outside
+
+def move(target,x,y):return f'hl.dsp.window.move({{x={x},y={y},window={target}}})'
+def workspace(target,name):return 'hl.dsp.window.move({workspace='+json.dumps(name)+',follow=false,window='+target+'})'
+
+def motion_duration(config):
+    if not config.get('animations_enabled',True) or not config.get('animate_windows',True):return 0
+    tree={entry['name']:entry for entry in json.loads(ctl('animations','-j'))[0]}
+    for name in ('windowsMove','windows','global'):
+        value=tree.get(name,{})
+        if value.get('overridden'):
+            return max(0,min(10,float(value.get('speed',0))/10)) if value.get('enabled') else 0
+    return max(.06,min(.5,float(config.get('animation_duration',130))/1000))
+
+def main():
+    config=read_look()
+    with (RUNTIME/'rice-dropdown.lock').open('w') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        monitors=json.loads(ctl('monitors','-j'))
+        monitor=next((m for m in monitors if m.get('focused')),monitors[0])
+        window=next((w for w in clients() if w.get('class')=='rice-dropdown'),None)
+        syncing='--sync' in sys.argv
+        legacy=monitor.get('specialWorkspace',{}).get('name')=='special:dropdown'
+        window_workspace=window.get('workspace',{}) if window else {}
+        shown=bool(window and window['monitor']==monitor['id'] and (window_workspace.get('id')==monitor['activeWorkspace']['id'] or legacy))
+        statefile=RUNTIME/'rice-dropdown-focus.json'
+        if syncing and not window:return
+        if not syncing and not shown:
+            active=json.loads(ctl('activewindow','-j'))
+            if active.get('class')!='rice-dropdown':statefile.write_text(json.dumps({'address':active.get('address','')}))
+        if not window:
+            opacity=max(.5,min(1,float(config.get('dropdown_opacity',.95))))
+            env=os.environ.copy();env['RICE_DROPDOWN']='1'
+            subprocess.Popen(['/home/tom/.local/bin/kitty','--class','rice-dropdown','--title','Drop-down terminal','--start-as','normal','--listen-on','unix:'+str(RUNTIME/'rice-dropdown.sock'),'--override','allow_remote_control=socket-only','--override','dynamic_background_opacity=yes','--override',f'background_opacity={opacity}'],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True,env=env)
+            deadline=time.monotonic()+8
+            while time.monotonic()<deadline:
+                window=next((w for w in clients() if w.get('class')=='rice-dropdown'),None)
+                if window:break
+                time.sleep(.1)
+            if not window:raise RuntimeError('Terminal did not open')
+        target=json.dumps('address:'+window['address'])
+        x,y,w,h,outside=geometry(monitor,config)
+        normal=str(monitor['activeWorkspace']['id'])
+        duration=motion_duration(config)
+        animate=duration>0
+        try:
+            if not shown or syncing or legacy:motion_rule(True)
+            if window.get('fullscreen',0):
+                mode='maximized' if window['fullscreen']==1 else 'fullscreen'
+                evaluate(f'hl.dsp.window.fullscreen({{mode="{mode}",window={target}}})')
+            if not window.get('floating'):evaluate(f'hl.dsp.window.float({{action="toggle",window={target}}})')
+            if legacy:
+                evaluate(workspace(target,normal))
+                current=next(m for m in json.loads(ctl('monitors','-j')) if m['id']==monitor['id'])
+                if current.get('specialWorkspace',{}).get('name')=='special:dropdown':evaluate('hl.dsp.workspace.toggle_special("dropdown")')
+            if shown and not syncing:
+                # Only this window moves; neighbouring windows and workspace offsets stay put.
+                logo_signal(signal.SIGUSR1)
+                if animate:motion_rule(False)
+                evaluate(move(target,window['at'][0],outside))
+                if animate:time.sleep(duration+.08)
+                motion_rule(True)
+                evaluate(workspace(target,'special:dropdown'),move(target,x,y))
+                try:
+                    previous=json.loads(statefile.read_text())['address']
+                    active=json.loads(ctl('activewindow','-j'))
+                    if (not active or active.get('class')=='rice-dropdown') and any(w['address']==previous for w in clients()):evaluate('hl.dsp.focus({window='+json.dumps('address:'+previous)+'})')
+                except (OSError,ValueError,KeyError):pass
+            else:
+                evaluate(f'hl.dsp.window.resize({{x={w},y={h},exact=true,window={target}}})')
+                if not syncing:
+                    evaluate(workspace(target,normal),move(target,x,outside if animate else y))
+                if animate:motion_rule(False)
+                evaluate(move(target,x,y))
+                if not syncing:evaluate('hl.dsp.focus({window='+target+'})')
+                logo_signal(signal.SIGUSR2)
+                if (RUNTIME/'rice-dropdown.sock').exists():
+                    subprocess.run(['/home/tom/.local/bin/kitty','@','--to','unix:'+str(RUNTIME/'rice-dropdown.sock'),'set-background-opacity',str(config.get('dropdown_opacity',.95))],capture_output=True,timeout=3)
+        finally:motion_rule(False)
+
+if __name__=='__main__':
+    try:main()
+    except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as e:print('rice-dropdown:',e,file=sys.stderr);sys.exit(1)

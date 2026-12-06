@@ -1,0 +1,603 @@
+#!/usr/bin/python3
+"""Fast terminal greeting using selected local Fastfetch modules.
+
+The logo is a small software-rendered 3D model that rotates in place while the
+system information sits to its right. Two characters are included:
+
+    ubuntu  - a 3D "circle of friends" (default)
+    chicken - a 3D chicken that spins, bobs and flaps
+
+Examples:
+    rice-fetch                 # animated logo (default)
+    rice-fetch --chicken       # use the alternative chicken character
+    rice-fetch --no-anim       # plain Fastfetch with the built-in logo
+    rice-fetch --foreground    # block until the animation finishes
+    rice-fetch --list          # list available characters
+
+Settings are read from ~/.config/rice/fetch.json:
+    character   "ubuntu" | "chicken"
+    animation   true | false
+    seconds     float (default 2.2)
+    fps         int   (default 20)
+    gap         int   (columns between logo and text)
+    background  bool  (default true; keep animating after the prompt returns)
+    header_rows int   (default 12; fixed header height in the drop-down)
+
+The same options are also accepted as fetch_* keys in look.json.
+"""
+
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+sys.path.insert(0, os.environ.get("RICE_SETTINGS_LIB", str(Path.home() / ".local/share/rice")))
+from rice_config import look as read_look
+
+HOME = Path.home()
+CONFIG_HOME = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
+RICE = CONFIG_HOME / "rice"
+ART_LIB = HOME / ".local" / "lib" / "rice"
+
+ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+
+
+def load_settings():
+    settings = {}
+    try:
+        settings = read_look()
+    except (OSError, ValueError):
+        pass
+    if not isinstance(settings, dict):
+        settings = {}
+    try:
+        extra = json.loads((RICE / "fetch.json").read_text())
+    except (OSError, ValueError):
+        extra = None
+    if isinstance(extra, dict):
+        settings.update(extra)
+    return settings
+
+
+def parse_args(argv):
+    opts = {
+        "startup": False,
+        "anim": None,
+        "character": None,
+        "frames": None,
+        "fps": None,
+        "seconds": None,
+        "gap": None,
+        "background": None,
+        "header": False,
+        "rows": None,
+        "state": None,
+        "config": None,
+        "list": False,
+        "help": False,
+    }
+    i = 0
+    while i < len(argv):
+        arg = argv[i]
+        if arg == "--startup":
+            opts["startup"] = True
+        elif arg in ("--no-anim", "--no-animation", "--no-animate", "--static"):
+            opts["anim"] = False
+        elif arg in ("--anim", "--animate"):
+            opts["anim"] = True
+        elif arg == "--chicken":
+            opts["character"] = "chicken"
+        elif arg == "--ubuntu":
+            opts["character"] = "ubuntu"
+        elif arg == "--list":
+            opts["list"] = True
+        elif arg in ("-h", "--help"):
+            opts["help"] = True
+        elif arg.startswith("--character="):
+            opts["character"] = arg.split("=", 1)[1]
+        elif arg == "--character" and i + 1 < len(argv):
+            i += 1
+            opts["character"] = argv[i]
+        elif arg.startswith("--frames="):
+            opts["frames"] = arg.split("=", 1)[1]
+        elif arg == "--frames" and i + 1 < len(argv):
+            i += 1
+            opts["frames"] = argv[i]
+        elif arg.startswith("--fps="):
+            opts["fps"] = arg.split("=", 1)[1]
+        elif arg == "--fps" and i + 1 < len(argv):
+            i += 1
+            opts["fps"] = argv[i]
+        elif arg.startswith("--seconds="):
+            opts["seconds"] = arg.split("=", 1)[1]
+        elif arg == "--seconds" and i + 1 < len(argv):
+            i += 1
+            opts["seconds"] = argv[i]
+        elif arg.startswith("--gap="):
+            opts["gap"] = arg.split("=", 1)[1]
+        elif arg == "--gap" and i + 1 < len(argv):
+            i += 1
+            opts["gap"] = argv[i]
+        elif arg in ("--foreground", "--no-background", "--blocking"):
+            opts["background"] = False
+        elif arg in ("--background", "--async"):
+            opts["background"] = True
+        elif arg == "--header":
+            opts["header"] = True
+        elif arg.startswith("--rows="):
+            opts["rows"] = arg.split("=", 1)[1]
+        elif arg == "--rows" and i + 1 < len(argv):
+            i += 1
+            opts["rows"] = argv[i]
+        elif arg.startswith("--state="):
+            opts["state"] = arg.split("=", 1)[1]
+        elif arg == "--state" and i + 1 < len(argv):
+            i += 1
+            opts["state"] = argv[i]
+        elif arg == "--full":
+            opts["config"] = str(CONFIG_HOME / "fastfetch" / "config.jsonc")
+        elif arg.startswith("--config="):
+            opts["config"] = arg.split("=", 1)[1]
+        elif arg == "--config" and i + 1 < len(argv):
+            i += 1
+            opts["config"] = argv[i]
+        i += 1
+    return opts
+
+
+def build_config(settings, animated):
+    compact = settings.get("fetch_compact", True)
+    modules = ["title", "separator", "os", "kernel", "uptime", "cpu", "memory",
+               {"type": "disk", "folders": "/"}, "wm", "terminal"]
+    if not compact:
+        modules += ["gpu", "display", "shell", "battery"]
+
+    display = {"separator": "  ", "pipe": False if animated else not sys.stdout.isatty()}
+    if animated:
+        logo = {"type": "none"}
+    else:
+        logo = {
+            "type": "builtin",
+            "source": "Ubuntu_small" if compact else "Ubuntu",
+            "padding": {"right": 3},
+        }
+    return {"logo": logo, "display": display, "modules": modules}
+
+
+def _fastfetch_env():
+    env = os.environ.copy()
+    env["RICE_FASTFETCH_REAL"] = "1"
+    return env
+
+
+def run_static(settings, config_path=None):
+    if not shutil.which("fastfetch"):
+        print("   .--.     " + os.uname().nodename + " · " + os.uname().sysname)
+        print("  |o_o |    Kernel " + os.uname().release)
+        print("  |:_/ |    Run rice-system for current system statistics.")
+        print(" //   \\ \\")
+        return 0
+    if config_path:
+        result = subprocess.run(
+            ["fastfetch", "--config", config_path],
+            check=False, env=_fastfetch_env(),
+        )
+        return result.returncode
+    config = build_config(settings, animated=False)
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".json",
+                                     prefix="rice-fetch-") as file:
+        json.dump(config, file)
+        file.flush()
+        result = subprocess.run(["fastfetch", "--config", file.name], check=False,
+                                env=_fastfetch_env())
+    return result.returncode
+
+
+def capture_info(settings, config_path=None):
+    """Run Fastfetch with no logo and return its coloured output lines."""
+    if not shutil.which("fastfetch"):
+        return []
+    if config_path:
+        if not Path(config_path).expanduser().is_file():
+            return []
+        cmd = ["fastfetch", "--config", str(Path(config_path).expanduser()),
+               "--logo-type", "none", "--pipe", "false"]
+        result = subprocess.run(cmd, capture_output=True, text=True, check=False,
+                                env=_fastfetch_env())
+    else:
+        config = build_config(settings, animated=True)
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json",
+                                         prefix="rice-fetch-") as file:
+            json.dump(config, file)
+            file.flush()
+            result = subprocess.run(
+                ["fastfetch", "--config", file.name, "--pipe", "false"],
+                capture_output=True, text=True, check=False,
+                env=_fastfetch_env(),
+            )
+    if result.returncode != 0 and not result.stdout:
+        return []
+    lines = result.stdout.splitlines()
+    while lines and not ANSI_RE.sub("", lines[-1]).strip():
+        lines.pop()
+    return lines
+
+
+def cursor_position(timeout=0.12):
+    """Read the terminal cursor row/column without stealing pending input."""
+    import select
+    import termios
+    import tty
+
+    try:
+        fd = sys.stdin.fileno()
+        if not os.isatty(fd):
+            return None
+        if select.select([fd], [], [], 0)[0]:
+            return None
+    except (OSError, ValueError):
+        return None
+    try:
+        saved = termios.tcgetattr(fd)
+    except (OSError, termios.error):
+        return None
+    try:
+        tty.setcbreak(fd, termios.TCSADRAIN)
+        os.write(fd, b"\x1b[6n")
+        data = b""
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            ready, _, _ = select.select([fd], [], [], remaining)
+            if not ready:
+                break
+            try:
+                chunk = os.read(fd, 64)
+            except OSError:
+                break
+            if not chunk:
+                break
+            data += chunk
+            match = re.search(rb"\x1b\[(\d+);(\d+)R", data)
+            if match:
+                return int(match.group(1)), int(match.group(2))
+    finally:
+        try:
+            termios.tcsetattr(fd, termios.TCSADRAIN, saved)
+        except (OSError, termios.error):
+            pass
+    return None
+
+
+def visible_len(text):
+    return len(ANSI_RE.sub("", text))
+
+
+def animate(character, info, seconds, fps, gap, min_rows=14, art_rows=None, background=False, top_row=None):
+    import importlib
+
+    if str(ART_LIB) not in sys.path:
+        sys.path.insert(0, str(ART_LIB))
+    try:
+        art = importlib.import_module("fetch_art")
+    except Exception:
+        return False
+
+    if character not in art.BUILDERS:
+        character = "ubuntu"
+
+    count = len(info)
+    if count < 3:
+        return False
+
+    term_w, term_h = shutil.get_terminal_size((80, 24))
+    info_w = max((visible_len(line) for line in info), default=0)
+    available = term_w - info_w - gap - 2
+    if available < 12:
+        return False
+    max_art_rows = max(3, available // 2)
+
+    if art_rows is None:
+        art_rows = min(max(count, min_rows), max_art_rows)
+        block_rows = max(count, art_rows)
+    else:
+        art_rows = max(3, min(int(art_rows), max_art_rows))
+        block_rows = count
+
+    if block_rows > term_h - 2:
+        block_rows = count
+        if block_rows > term_h - 2:
+            return False
+    art_rows = max(3, min(art_rows, block_rows))
+    art_top = max(0, (block_rows - art_rows) // 2)
+
+    pad_top = max(0, (block_rows - count) // 2)
+    info_lines = ([""] * pad_top + info
+                  + [""] * max(0, block_rows - count - pad_top))
+
+    cols = max(6, 2 * art_rows)
+    frames = max(2, int(round(seconds * fps)))
+    frame_time = 1.0 / max(1.0, fps)
+    gap_text = " " * max(1, gap)
+    blank = " " * cols
+
+    if background and top_row is not None and sys.stdout.isatty():
+        first = art.render(character, 0.0, art_rows, cols)
+        out = sys.stdout
+        out.write("\r")
+        for row in range(block_rows):
+            if art_top <= row < art_top + art_rows:
+                left = first[row - art_top]
+            else:
+                left = blank
+            right = info_lines[row] if row < len(info_lines) else ""
+            out.write(left + gap_text + right + "\n")
+        out.flush()
+        term_h = shutil.get_terminal_size((80, 24)).lines
+        final_top = top_row if top_row + block_rows - 1 <= term_h else max(1, term_h - block_rows + 1)
+        state = {
+            "character": character,
+            "art_rows": art_rows,
+            "cols": cols,
+            "art_top": art_top,
+            "top_row": final_top,
+            "frames": frames,
+            "fps": fps,
+            "start_index": 1,
+            "pgrp": os.getpgid(os.getppid()) if hasattr(os, "getppid") else None,
+        }
+        descriptor, path = tempfile.mkstemp(prefix="rice-fetch-anim-", suffix=".json")
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            json.dump(state, handle)
+        try:
+            subprocess.Popen(
+                [sys.executable, str(ART_LIB / "fetch_art.py"), "--daemon", path],
+                stdin=subprocess.DEVNULL, stdout=None, stderr=subprocess.DEVNULL,
+            )
+        except OSError:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+        return True
+
+    out = sys.stdout
+    try:
+        out.write("\x1b[?25l")
+        out.write("\n" * block_rows)
+        out.write("\x1b[%dA" % block_rows)
+        out.flush()
+
+        next_at = time.monotonic()
+        for index in range(frames):
+            t = index / frames
+            frame = art.render(character, t, art_rows, cols)
+            for row in range(block_rows):
+                if art_top <= row < art_top + art_rows:
+                    left = frame[row - art_top]
+                else:
+                    left = blank
+                right = info_lines[row] if row < len(info_lines) else ""
+                out.write("\x1b[2K" + left + gap_text + right + "\n")
+            out.flush()
+
+            if index != frames - 1:
+                out.write("\x1b[%dA" % block_rows)
+                out.flush()
+                next_at += frame_time
+                delay = next_at - time.monotonic()
+                if delay > 0:
+                    time.sleep(delay)
+                elif delay < -frame_time:
+                    next_at = time.monotonic()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        out.write("\x1b[0m\x1b[?25h")
+        out.flush()
+    return True
+
+
+def run_header(settings, character, seconds, gap, opts):
+    """Set up a fixed, animated fetch header for the drop-down terminal."""
+    if not sys.stdout.isatty():
+        return run_static(settings)
+    header_settings = dict(settings)
+    header_settings["fetch_compact"] = True
+    info = capture_info(header_settings, None)
+    if not info:
+        return run_static(settings)
+
+    term_w, term_h = shutil.get_terminal_size((80, 24))
+    try:
+        requested = int(opts.get("rows") or settings.get("header_rows", 12))
+    except (TypeError, ValueError):
+        requested = 12
+    header_rows = max(requested, len(info))
+    header_rows = min(header_rows, max(6, term_h - 3))
+    if header_rows < 4:
+        return run_static(settings)
+    if len(info) > header_rows:
+        info = info[:header_rows]
+
+    pad_top = max(0, (header_rows - len(info)) // 2)
+    info_lines = ([""] * pad_top + info
+                  + [""] * max(0, header_rows - len(info) - pad_top))
+    info_w = max((visible_len(line) for line in info_lines), default=0)
+    available = term_w - info_w - gap - 2
+    if available < 12:
+        return run_static(settings)
+
+    art_rows = min(header_rows, max(3, available // 2))
+    cols = max(6, 2 * art_rows)
+    art_top = max(0, (header_rows - art_rows) // 2)
+    total_w = cols + gap + info_w
+    left_pad = max(0, (term_w - total_w) // 2)
+
+    import importlib
+    if str(ART_LIB) not in sys.path:
+        sys.path.insert(0, str(ART_LIB))
+    try:
+        art = importlib.import_module("fetch_art")
+    except Exception:
+        return run_static(settings)
+    if character not in art.BUILDERS:
+        character = "ubuntu"
+
+    out = sys.stdout
+    out.write("\x1b[2J\x1b[H")
+    out.write("\x1b[%d;%dr" % (header_rows + 1, term_h))
+    first = art.render(character, 0.0, art_rows, cols)
+    for row in range(header_rows):
+        if art_top <= row < art_top + art_rows:
+            left = first[row - art_top]
+        else:
+            left = " " * cols
+        info_line = info_lines[row] if row < len(info_lines) else ""
+        out.write("\x1b[%d;1H" % (row + 1))
+        out.write(" " * left_pad + left + " " * max(1, gap) + info_line)
+    out.write("\x1b[%d;1H" % (header_rows + 1))
+    out.flush()
+
+    runtime = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp"))
+    pid_path = runtime / "rice-dropdown-logo.pid"
+    state = {
+        "character": character,
+        "art_rows": art_rows,
+        "cols": cols,
+        "art_top": art_top,
+        "header_rows": header_rows,
+        "term_h": term_h,
+        "term_w": term_w,
+        "gap": max(1, gap),
+        "left_pad": left_pad,
+        "info_lines": info_lines,
+        "fps": 12,
+        "period": seconds,
+        "shell_pgrp": os.getpgid(os.getppid()),
+        "pid_path": str(pid_path),
+    }
+
+    state_path = opts.get("state")
+    if state_path:
+        state_path = Path(state_path).expanduser()
+        try:
+            state_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(state_path, "w", encoding="utf-8") as handle:
+                json.dump(state, handle)
+        except OSError:
+            return 0
+    else:
+        descriptor, path = tempfile.mkstemp(prefix="rice-header-", suffix=".json")
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            json.dump(state, handle)
+        state_path = Path(path)
+
+    try:
+        Path(str(state_path) + ".rows").write_text(str(header_rows), encoding="utf-8")
+    except OSError:
+        pass
+    try:
+        subprocess.Popen(
+            [sys.executable, str(ART_LIB / "fetch_art.py"), "--persist", str(state_path)],
+            stdin=subprocess.DEVNULL, stdout=None, stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        try:
+            state_path.unlink()
+        except OSError:
+            pass
+    return 0
+
+
+def main(argv):
+    settings = load_settings()
+    opts = parse_args(argv)
+
+    if opts["help"]:
+        print(__doc__.strip())
+        return 0
+
+    character = (opts["character"] or os.environ.get("RICE_FETCH_CHARACTER")
+                 or settings.get("character")
+                 or settings.get("fetch_character", "ubuntu"))
+    if character not in ("ubuntu", "chicken"):
+        character = "ubuntu"
+
+    if opts["list"]:
+        print("ubuntu\nchicken")
+        return 0
+
+    if opts["startup"] and (not settings.get("fetch_enabled", True)
+                            or not sys.stdout.isatty()):
+        return 0
+
+    anim = opts["anim"]
+    if anim is None:
+        anim = settings.get("animation", settings.get("fetch_animation", True))
+    if os.environ.get("RICE_FETCH_ANIM", "").lower() in ("0", "false", "no", "off"):
+        anim = False
+
+    background = opts["background"]
+    if background is None:
+        background = settings.get("background", settings.get("fetch_background", True))
+    if os.environ.get("RICE_FETCH_BACKGROUND", "").lower() in ("0", "false", "no", "off"):
+        background = False
+
+    config_path = opts["config"]
+    if config_path and not Path(config_path).expanduser().is_file():
+        config_path = None
+    interactive = sys.stdout.isatty() and os.environ.get("TERM", "dumb") != "dumb"
+    if not interactive:
+        return run_static(settings, config_path)
+
+    try:
+        seconds = float(opts["seconds"]
+                        or settings.get("seconds")
+                        or settings.get("fetch_animation_seconds", 2.2))
+    except (TypeError, ValueError):
+        seconds = 2.2
+    try:
+        fps = int(opts["fps"] or settings.get("fps")
+                  or settings.get("fetch_animation_fps", 20))
+    except (TypeError, ValueError):
+        fps = 20
+    try:
+        gap = int(opts["gap"] if opts["gap"] is not None
+                  else (settings.get("gap") or settings.get("fetch_gap", 3)))
+    except (TypeError, ValueError):
+        gap = 3
+    seconds = max(0.2, min(15.0, seconds))
+    fps = max(4, min(60, fps))
+    if opts["header"]:
+        return run_header(settings, character, seconds, gap, opts)
+    if not anim:
+        return run_static(settings, config_path)
+    if opts["frames"]:
+        try:
+            seconds = max(2, int(opts["frames"])) / fps
+        except (TypeError, ValueError):
+            pass
+
+    top_row = None
+    if background:
+        position = cursor_position()
+        if position is not None:
+            top_row = position[0]
+
+    info = capture_info(settings, config_path)
+    if info:
+        art_rows = 14 if config_path else None
+        if animate(character, info, seconds, fps, gap, art_rows=art_rows, background=background, top_row=top_row):
+            return 0
+    return run_static(settings, config_path)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

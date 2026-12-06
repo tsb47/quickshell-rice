@@ -1,0 +1,243 @@
+#!/usr/bin/python3
+"""Battery-aware effect reduction: shadows off and 60 Hz cap while unplugged.
+
+Small, idempotent loop. Reads look.json, watches AC/battery from sysfs, and
+applies Hyprland runtime keywords. Restores the exact pre-battery mode on AC.
+Never touches anything while on AC.
+"""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+sys.path.insert(0, os.environ.get("RICE_SETTINGS_LIB", str(Path.home() / ".local/share/rice")))
+from rice_config import look as read_look
+
+HOME = Path.home()
+LOOK = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config")) / "rice/look.json"
+STATE = Path(os.environ.get("XDG_STATE_HOME", HOME / ".local/state")) / "rice/battery-effects.json"
+LOG = STATE.with_name("battery-effects.log")
+RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"))
+INTERVAL = 15
+HIGH_REFRESH = 61.0
+
+
+def log(message):
+    try:
+        STATE.parent.mkdir(parents=True, exist_ok=True)
+        if LOG.exists() and LOG.stat().st_size > 65536:
+            LOG.write_text("")
+        with LOG.open("a") as stream:
+            stream.write(time.strftime("%Y-%m-%d %H:%M:%S ") + message + "\n")
+    except OSError:
+        pass
+
+
+def signature():
+    value = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
+    if value:
+        return value
+    try:
+        for entry in (RUNTIME / "hypr").iterdir():
+            if (entry / ".socket.sock").exists() or (entry / ".socket2.sock").exists():
+                return entry.name
+    except OSError:
+        pass
+    return ""
+
+
+def ctl(*args):
+    env = os.environ.copy()
+    sig = signature()
+    if sig:
+        env["HYPRLAND_INSTANCE_SIGNATURE"] = sig
+    result = subprocess.run(["hyprctl", *args], capture_output=True, text=True,
+                            timeout=8, env=env)
+    if result.returncode:
+        raise RuntimeError((result.stderr or result.stdout).strip() or "hyprctl failed")
+    return result.stdout.strip()
+
+
+def read_json(path, fallback):
+    try:
+        value = json.loads(path.read_text())
+        return value if isinstance(value, dict) else fallback
+    except (OSError, ValueError):
+        return fallback
+
+
+def write_state(state):
+    try:
+        STATE.parent.mkdir(parents=True, exist_ok=True)
+        temp = STATE.with_name(STATE.name + ".tmp")
+        temp.write_text(json.dumps(state, indent=2) + "\n")
+        os.replace(temp, STATE)
+    except OSError:
+        pass
+
+
+def on_battery():
+    # True only when a known AC supply exists and none is online.
+    supplies = Path("/sys/class/power_supply")
+    found = False
+    try:
+        for entry in supplies.iterdir():
+            try:
+                kind = (entry / "type").read_text().strip().lower()
+            except OSError:
+                continue
+            if kind in ("mains", "usb_pd"):
+                found = True
+                try:
+                    if int((entry / "online").read_text().strip()) > 0:
+                        return False
+                except (OSError, ValueError):
+                    continue
+    except OSError:
+        return False
+    return found
+
+
+def settings():
+    look = read_look()
+    reduce_effects = look.get("power_reduce_on_battery", True) is not False
+    shadows = look.get("shadows", True) is not False
+    return reduce_effects, shadows
+
+
+def shadow_enabled():
+    try:
+        out = ctl("getoption", "decoration:shadow:enabled")
+        return "bool: true" in out
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        return None
+
+
+def set_shadow(enabled):
+    ctl("keyword", "decoration:shadow:enabled", "true" if enabled else "false")
+
+
+def parse_mode(mode):
+    try:
+        head = mode.split("Hz")[0]
+        size, rate = head.split("@")
+        width, height = size.split("x")
+        return int(width), int(height), float(rate)
+    except (ValueError, AttributeError):
+        return None
+
+
+def choose_mode(monitor):
+    width, height = monitor.get("width"), monitor.get("height")
+    rates = []
+    for mode in monitor.get("availableModes") or []:
+        parsed = parse_mode(mode)
+        if parsed and parsed[0] == width and parsed[1] == height:
+            rates.append(parsed[2])
+    candidates = [rate for rate in rates if rate <= 60.5]
+    if not candidates:
+        return None
+    rate = max(candidates)
+    return f"{width}x{height}@{rate:.2f}"
+
+
+def apply_refresh(reduced):
+    state = read_json(STATE, {})
+    try:
+        monitors = json.loads(ctl("monitors", "all", "-j"))
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+        return None
+    changed = False
+    for monitor in monitors if isinstance(monitors, list) else []:
+        name = str(monitor.get("name", ""))
+        if not name.lower().startswith("edp"):
+            continue
+        if reduced:
+            if monitor.get("refreshRate", 0) <= HIGH_REFRESH:
+                continue
+            mode = choose_mode(monitor)
+            if not mode:
+                continue
+            original = state.get("original") or {}
+            original.setdefault(name, {
+                "width": monitor["width"], "height": monitor["height"],
+                "refresh": monitor["refreshRate"], "x": monitor["x"],
+                "y": monitor["y"], "scale": monitor["scale"],
+            })
+            state["original"] = original
+            capped = state.setdefault("capped", {})
+            capped[name] = mode
+            position = f"{monitor['x']}x{monitor['y']}"
+            ctl("keyword", "monitor", f"{name},{mode},{position},{monitor['scale']}")
+            changed = True
+            log(f"capped {name} to {mode} while on battery")
+        else:
+            capped = (state.get("capped") or {}).get(name)
+            original = (state.get("original") or {}).get(name)
+            if not capped or not original:
+                continue
+            current = parse_mode(f"{monitor.get('width')}x{monitor.get('height')}@{monitor.get('refreshRate', 0):.2f}")
+            wanted = parse_mode(capped)
+            # Only undo our own change; never clobber a manual mode choice.
+            if not current or not wanted or abs(current[2] - wanted[2]) > 0.5:
+                continue
+            mode = f"{original['width']}x{original['height']}@{original['refresh']:.2f}"
+            position = f"{original['x']}x{original['y']}"
+            ctl("keyword", "monitor", f"{name},{mode},{position},{original['scale']}")
+            changed = True
+            log(f"restored {name} to {mode} on AC")
+    if not reduced:
+        state.pop("original", None)
+        state.pop("capped", None)
+    write_state(state)
+    return changed
+
+
+def step(force=False):
+    reduce_effects, shadows = settings()
+    battery = on_battery()
+    reduced = reduce_effects and battery
+    desired_shadow = (not reduced) and shadows
+    current = shadow_enabled()
+    if force or current is None or current != desired_shadow:
+        try:
+            set_shadow(desired_shadow)
+            log(f"shadows {'off' if reduced else 'on'} (battery={battery} "
+                f"enabled={reduce_effects})")
+        except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+            log(f"shadow update failed: {error}")
+    try:
+        apply_refresh(reduced)
+    except (OSError, RuntimeError, subprocess.SubprocessError, ValueError) as error:
+        log(f"refresh update failed: {error}")
+    return {"battery": battery, "reduce": reduce_effects,
+            "effectsActive": reduced, "shadows": desired_shadow}
+
+
+def main():
+    verb = sys.argv[1] if len(sys.argv) > 1 else "watch"
+    if verb == "status":
+        print(json.dumps(step(force=False)))
+        return 0
+    if verb == "once":
+        print(json.dumps(step(force=True)))
+        return 0
+    if verb != "watch":
+        print(json.dumps({"ok": False, "message": "usage: rice-battery-effects [watch|once|status]"}))
+        return 2
+    step(force=True)
+    while True:
+        time.sleep(INTERVAL)
+        try:
+            step(force=False)
+        except Exception as error:  # never die on a transient compositor state
+            log(f"loop error: {error}")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit(0)

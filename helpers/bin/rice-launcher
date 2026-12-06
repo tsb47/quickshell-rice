@@ -1,0 +1,157 @@
+#!/usr/bin/python3
+"""Toggle the rice runner. Native Quickshell first; fuzzel only as a fallback."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import time
+
+HOME = Path.home()
+CONFIG = Path(os.environ.get('XDG_CONFIG_HOME', HOME / '.config'))
+RUNTIME = Path(os.environ.get('XDG_RUNTIME_DIR', f'/run/user/{os.getuid()}'))
+STATE = RUNTIME / 'rice-launcher.json'
+LIVE_CONFIG = RUNTIME / 'rice-launcher.ini'
+SHELL = Path(os.environ.get('RICE_LAUNCHER_SHELL', HOME / '.config/quickshell/rice'))
+
+sys.path.insert(0, os.environ.get('RICE_LAUNCHER_LIB', str(HOME / '.local/share/rice')))
+from rice_launcher import render_launcher
+sys.path.insert(0, os.environ.get("RICE_SETTINGS_LIB", str(Path.home() / ".local/share/rice")))
+from rice_config import look as read_look
+
+
+def start_time(pid):
+    return Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[19]
+
+
+def owned():
+    try:
+        state = json.loads(STATE.read_text())
+        pid = state['pid']
+        process = Path(f'/proc/{pid}')
+        return state if state['boot'] == Path('/proc/sys/kernel/random/boot_id').read_text().strip() and process.stat().st_uid == os.getuid() and start_time(pid) == state['start'] and (process / 'cmdline').read_bytes().split(b'\0')[:3] == [b'/usr/bin/fuzzel', b'--config', str(LIVE_CONFIG).encode()] else None
+    except (OSError, ValueError, KeyError, IndexError):
+        return None
+
+
+def prefs():
+    return read_look()
+
+
+def render(values, target):
+    original = CONFIG / 'fuzzel/fuzzel.ini'
+    palette = json.loads((CONFIG / 'rice/theme/palette.json').read_text())
+    text = render_launcher(original.read_text() if original.exists() else '[main]\n', palette, values)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_suffix('.tmp')
+    temporary.write_text(text)
+    p = subprocess.run(['/usr/bin/fuzzel', '--config', str(temporary), '--check-config'], capture_output=True, text=True, timeout=5)
+    if p.returncode:
+        temporary.unlink(missing_ok=True)
+        raise RuntimeError(p.stderr or p.stdout)
+    temporary.replace(target)
+
+
+def locked():
+    result = subprocess.run([str(HOME / '.local/bin/rice-lock'), 'status'], capture_output=True, text=True, timeout=5)
+    state = json.loads(result.stdout) if result.returncode == 0 else {}
+    return result.returncode != 0 or any(state.get(key, True) for key in ('active', 'secure', 'compositorLocked'))
+
+
+def native(action):
+    values = prefs()
+    if os.environ.get('RICE_LAUNCHER_BACKEND') == 'fuzzel' or values.get('launcher_backend') == 'fuzzel':
+        return None
+    if action in ('toggle', 'preview') and locked():
+        raise RuntimeError('Unlock normally before opening the launcher')
+    commands = {
+        'toggle': ['launcher'],
+        'preview': ['launcher'],
+        'close': ['launcherClose'],
+        'status': ['launcherStatus'],
+    }
+    command = commands.get(action)
+    if not command:
+        return None
+    try:
+        result = subprocess.run(['qs', '-p', str(SHELL), 'ipc', 'call', 'rice'] + command,
+                                capture_output=True, text=True, timeout=2)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if result.returncode != 0:
+        return None
+    if action == 'close':
+        return {'ok': True, 'active': False}
+    if action == 'status':
+        try:
+            value = json.loads(result.stdout)
+            return {'ok': True, 'active': bool(value.get('open')), 'mode': value.get('mode', ''), 'backend': 'native'}
+        except ValueError:
+            return {'ok': True, 'active': False, 'backend': 'native'}
+    # Read the real post-toggle state so callers get a useful answer.
+    try:
+        check = subprocess.run(['qs', '-p', str(SHELL), 'ipc', 'call', 'rice', 'launcherStatus'],
+                               capture_output=True, text=True, timeout=2)
+        value = json.loads(check.stdout) if check.returncode == 0 else {}
+        return {'ok': True, 'active': bool(value.get('open')), 'mode': value.get('mode', ''), 'backend': 'native'}
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return {'ok': True, 'active': None, 'backend': 'native'}
+
+
+def fuzzel(action):
+    if action == 'refresh':
+        render(prefs(), CONFIG / 'fuzzel/fuzzel.ini')
+        return {'ok': True}
+    with (RUNTIME / 'rice-launcher.lock').open('w') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        state = owned()
+        if action == 'status':
+            return {'ok': True, 'active': bool(state), 'pid': state['pid'] if state else None, 'backend': 'fuzzel'}
+        if state:
+            os.kill(state['pid'], signal.SIGTERM)
+            STATE.unlink(missing_ok=True)
+            if action != 'preview':
+                return {'ok': True, 'active': False, 'backend': 'fuzzel'}
+            for _ in range(30):
+                if not Path(f'/proc/{state["pid"]}').exists():
+                    break
+                time.sleep(.01)
+        if action == 'close':
+            return {'ok': True, 'active': False, 'backend': 'fuzzel'}
+        if os.environ.get('RICE_STAGE_PREVIEW') != '1' and locked():
+            raise RuntimeError('Unlock normally before opening the launcher')
+        values = json.loads(sys.argv[2]) if action == 'preview' and len(sys.argv) > 2 else prefs()
+        try:
+            p = subprocess.run(['qs', '-p', str(SHELL), 'ipc', 'call', 'rice', 'launcherSettings'], capture_output=True, text=True, timeout=2)
+            if action != 'preview' and p.returncode == 0:
+                values = json.loads(p.stdout)
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            pass
+        render(values, LIVE_CONFIG)
+        folder = Path(os.environ.get('XDG_STATE_HOME', HOME / '.local/state')) / 'rice'
+        folder.mkdir(parents=True, exist_ok=True)
+        with (folder / 'launcher.log').open('a') as log:
+            process = subprocess.Popen(['/usr/bin/fuzzel', '--config', str(LIVE_CONFIG)], stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
+        time.sleep(.08)
+        if process.poll() is not None:
+            raise RuntimeError('Launcher exited; see ' + str(folder / 'launcher.log'))
+        STATE.write_text(json.dumps({'pid': process.pid, 'start': start_time(process.pid), 'boot': Path('/proc/sys/kernel/random/boot_id').read_text().strip()}))
+        return {'ok': True, 'active': True, 'pid': process.pid, 'backend': 'fuzzel'}
+
+
+def main():
+    action = sys.argv[1] if len(sys.argv) > 1 else 'toggle'
+    result = native(action)
+    if result is not None:
+        return result
+    return fuzzel(action)
+
+
+if __name__ == '__main__':
+    try:
+        print(json.dumps(main()))
+    except Exception as e:
+        print(json.dumps({'ok': False, 'message': str(e)}))
+        sys.exit(1)

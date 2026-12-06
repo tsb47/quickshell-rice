@@ -1,0 +1,56 @@
+#!/usr/bin/python3
+"""Fill newly connected outputs with the current Stage wallpaper."""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+sys.path.insert(0, os.environ.get("RICE_SETTINGS_LIB", str(Path.home() / ".local/share/rice")))
+from rice_config import look as read_look
+
+
+def run(*args):
+    result = subprocess.run(args, capture_output=True, text=True, timeout=12)
+    if result.returncode:
+        raise RuntimeError((result.stderr or result.stdout).strip() or 'Wallpaper command failed')
+    return result.stdout
+
+
+def plan(monitors, query, wallpaper):
+    outputs = {}
+    for line in query.splitlines():
+        match = re.match(r'^\s*:?\s*([^:]+):.*?currently displaying: (.*)$', line)
+        if match:
+            outputs[match[1].strip()] = match[2].strip()
+    active = [m['name'] for m in monitors if not m.get('disabled')]
+    missing = [name for name in active if name not in outputs]
+    targets = [name for name in active if name in outputs and outputs[name] != 'image: ' + wallpaper]
+    return targets, missing
+
+
+def main():
+    home = Path.home()
+    lock = json.loads(run(str(home / '.local/bin/rice-lock'), 'status'))
+    if any(lock.get(key, True) for key in ('active', 'secure', 'compositorLocked')):
+        return dict(ok=True, retry=True, delay=10000, message='Wallpaper sync deferred until normal unlock')
+    prefs = read_look()
+    wallpaper = prefs.get('wallpaper', '')
+    if not wallpaper or not Path(wallpaper).is_file():
+        return dict(ok=False, retry=False, message='The selected wallpaper is unavailable')
+    targets, missing = plan(json.loads(run('hyprctl', 'monitors', '-j')), run('awww', 'query'), wallpaper)
+    if targets:
+        fit = prefs.get('wallpaper_fit', 'crop')
+        if fit not in ('crop', 'fit', 'stretch'):
+            fit = 'crop'
+        # Scope the write to mismatched/new outputs; leave existing screens alone.
+        run('awww', 'img', wallpaper, '--outputs', ','.join(targets), '--resize', fit, '--transition-type', 'none')
+    return dict(ok=True, retry=bool(missing), delay=800, updated=targets, waiting=missing)
+
+
+if __name__ == '__main__':
+    try:
+        print(json.dumps(main()))
+    except Exception as error:
+        print(json.dumps(dict(ok=False, retry=True, delay=1500, message=str(error))))
+        sys.exit(1)

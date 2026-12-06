@@ -1,0 +1,318 @@
+#!/usr/bin/python3
+"""Rice's small Omarchy-inspired agent launcher and usage surface.
+
+OpenCode is the only supported harness on this machine. Configuration lives in
+~/.config/rice/look.json so the existing Settings/Stage save path stays the one
+source of truth. Usage records live under ~/.local/state/rice/agents/usage/ and
+never contain prompts or credentials.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import time
+sys.path.insert(0, os.environ.get("RICE_SETTINGS_LIB", str(Path.home() / ".local/share/rice")))
+from rice_config import look as read_look
+
+HOME = Path.home()
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config")) / "rice/look.json"
+STATE = Path(os.environ.get("XDG_STATE_HOME", HOME / ".local/state")) / "rice/agents"
+USAGE_DIR = STATE / "usage"
+USAGE_PATH = USAGE_DIR / "opencode.json"
+CRASH_FILE = Path("/run/rice-agent/crashes.json")
+RICE_STAGE = HOME / ".local/bin/rice-stage"
+RICE_TERMINAL = HOME / ".local/bin/rice-terminal"
+OPENCODE = HOME / ".local/bin/opencode"
+AGENTS = HOME / ".agents"
+SKILL = AGENTS / "skills/diagnose-crash/SKILL.md"
+OMARCHY_SKILL = HOME / ".local/share/omarchy/default/agents/skills/diagnose-crash/SKILL.md"
+QS = shutil.which("qs") or "qs"
+
+
+def read_json(path, fallback=None):
+    try:
+        value = json.loads(Path(path).read_text())
+        return value if isinstance(value, (dict, list)) else fallback
+    except (OSError, ValueError):
+        return fallback
+
+
+def atomic_write(path, text):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(path.name + ".tmp")
+    temp.write_text(text)
+    os.chmod(temp, 0o600)
+    os.replace(temp, path)
+
+
+def config():
+    data = read_look() or {}
+    return {
+        "default": data.get("agent_default", "opencode"),
+        "refresh": int(data.get("agent_refresh_minutes", 15) or 15),
+        "workdir": data.get("agent_workdir", "$HOME") or "$HOME",
+        "show_local_models": data.get("agent_show_local_models", True) is True,
+        "local_model": data.get("agent_local_model", "llama3.2:3b") or "llama3.2:3b",
+    }
+
+
+def save_patch(patch):
+    if not RICE_STAGE.is_file():
+        raise RuntimeError("rice-stage is missing")
+    result = subprocess.run(
+        [str(RICE_STAGE), "apply", json.dumps(patch)],
+        capture_output=True, text=True, timeout=60,
+    )
+    if result.returncode:
+        raise RuntimeError((result.stderr or result.stdout).strip() or "could not save settings")
+    return result.stdout
+
+
+def installed():
+    return ["opencode"] if OPENCODE.is_file() else []
+
+
+def usage():
+    return read_json(USAGE_PATH, {}) or {}
+
+
+def local_models():
+    try:
+        result = subprocess.run(
+            ["ollama", "list"], capture_output=True, text=True, timeout=8,
+        )
+        if result.returncode:
+            return []
+        rows = []
+        for line in result.stdout.splitlines()[1:]:
+            parts = line.split()
+            if not parts:
+                continue
+            rows.append({"name": parts[0], "size": " ".join(parts[2:4])})
+        return rows
+    except (OSError, subprocess.SubprocessError):
+        return []
+
+
+def recent_crashes():
+    data = read_json(CRASH_FILE, [])
+    return data if isinstance(data, list) else []
+
+
+def workdir():
+    raw = config()["workdir"]
+    expanded = os.path.expanduser(os.path.expandvars(raw))
+    return expanded if Path(expanded).is_dir() else str(HOME)
+
+
+def command_for(prompt=None, session=None, continue_last=False, model=None):
+    command = [str(OPENCODE)]
+    if prompt:
+        command += ["--prompt", prompt]
+    if continue_last:
+        command.append("--continue")
+    if session:
+        command += ["--session", session]
+    if model:
+        command += ["--model", model]
+    return command
+
+
+def launch(prompt=None, session=None, continue_last=False, model=None, inline=False, dry_run=False):
+    if not OPENCODE.is_file():
+        raise RuntimeError("OpenCode is not installed")
+    command = command_for(prompt, session, continue_last, model)
+    title = "Agent · OpenCode"
+    full = [str(RICE_TERMINAL), "--title", title, *command] if not inline else command
+    cwd = workdir()
+    if dry_run:
+        print(json.dumps({"command": full, "cwd": cwd}, indent=2))
+        return 0
+    if inline:
+        os.chdir(cwd)
+        os.execvpe(command[0], command, os.environ)
+    subprocess.Popen(
+        full, cwd=cwd, stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    return 0
+
+
+def status():
+    record = usage()
+    return {
+        "default": config()["default"],
+        "installed": installed(),
+        "hasUsage": record.get("hasUsage") is True,
+        "usage": record,
+        "limits": record.get("limits", []),
+        "goRequired": record.get("goRequired") is True,
+        "limitsStatus": record.get("usageStatusText", ""),
+        "localModels": local_models() if config()["show_local_models"] else [],
+        "crashes": recent_crashes()[-5:],
+        "updatedAt": record.get("updatedAt", ""),
+    }
+
+
+def crash_prompt(pid):
+    entry = next((row for row in recent_crashes() if str(row.get("pid")) == str(pid)), None)
+    if not entry:
+        # A hand-run PID may predate the watcher; keep the prompt useful.
+        entry = {"pid": pid, "comm": "unknown", "exe": "unknown", "signal": "unknown", "time": "unknown"}
+    skill = str(SKILL)
+    return (
+        "A process crashed on this Ubuntu/Hyprland machine and I want to know why.\n\n"
+        f"process:  {entry.get('comm', 'unknown')}\n"
+        f"PID:      {pid}\n"
+        f"binary:   {entry.get('exe', 'unknown')}\n"
+        f"signal:   {entry.get('signal', 'unknown')}\n"
+        f"time:     {entry.get('time', 'unknown')}\n\n"
+        "Use the diagnose-crash skill. Read it directly if your harness has no skill mechanism:\n"
+        f"  {skill}\n\n"
+        "Establish the facts from coredumpctl/journal evidence, rule out resource exhaustion, "
+        "and report only what is supported. Do not invent a backtrace."
+    )
+
+
+def instructions(edit=False):
+    AGENTS.mkdir(parents=True, exist_ok=True)
+    target = AGENTS / "AGENTS.md"
+    body = """# Agent instructions for this machine
+
+This machine runs Ubuntu 26.04 with Hyprland and a custom Quickshell rice.
+OpenCode is the default coding agent.
+
+- The rice's settings source of truth is `~/.config/rice/look.json`; change it
+  through `rice-stage apply`, not by hand.
+- QML lives in `~/.config/quickshell/rice`; back up touched files before edits.
+- For crashes, read `~/.agents/skills/diagnose-crash/SKILL.md` and use
+  `rice-agent crash <pid>`.
+- Prefer evidence over guesses. Keep secrets and prompt text out of logs.
+"""
+    if not target.exists():
+        atomic_write(target, body)
+    opencode_agents = HOME / ".config/opencode/AGENTS.md"
+    opencode_agents.parent.mkdir(parents=True, exist_ok=True)
+    if opencode_agents.is_symlink() or not opencode_agents.exists():
+        if opencode_agents.exists() or opencode_agents.is_symlink():
+            opencode_agents.unlink()
+        opencode_agents.symlink_to(target)
+    if edit:
+        subprocess.Popen(["xdg-open", str(target)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    print(json.dumps({"ok": True, "instructions": str(target), "opencode": str(opencode_agents)}))
+
+
+def skills():
+    AGENTS.mkdir(parents=True, exist_ok=True)
+    skills_dir = AGENTS / "skills"
+    skills_dir.mkdir(parents=True, exist_ok=True)
+    link = skills_dir / "diagnose-crash"
+    source = OMARCHY_SKILL.parent if OMARCHY_SKILL.is_file() else None
+    if source:
+        if link.is_symlink() or not link.exists():
+            if link.exists() or link.is_symlink():
+                link.unlink()
+            link.symlink_to(source)
+        elif link.is_dir() and not (link / "SKILL.md").is_file():
+            shutil.copytree(source, link, dirs_exist_ok=True)
+    print(json.dumps({"ok": bool(source), "skill": str(link), "source": str(source) if source else ""}))
+    if not source:
+        raise RuntimeError("diagnose-crash skill is not installed")
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="rice-agent")
+    sub = parser.add_subparsers(dest="command")
+
+    p = sub.add_parser("status")
+    p.add_argument("--json", action="store_true")
+
+    p = sub.add_parser("default")
+    p.add_argument("agent", nargs="?")
+
+    p = sub.add_parser("launch")
+    p.add_argument("--prompt")
+    p.add_argument("--session")
+    p.add_argument("--continue", dest="continue_last", action="store_true")
+    p.add_argument("--local-model", nargs="?", const="__configured__")
+    p.add_argument("--model")
+    p.add_argument("--inline", action="store_true")
+    p.add_argument("--dry-run", action="store_true")
+
+    p = sub.add_parser("prompt")
+    p.add_argument("text", nargs="+")
+
+    p = sub.add_parser("usage")
+    p.add_argument("--force", action="store_true")
+
+    sub.add_parser("open")
+    p = sub.add_parser("instructions")
+    p.add_argument("--edit", action="store_true")
+    sub.add_parser("skills")
+
+    p = sub.add_parser("crash")
+    p.add_argument("pid")
+    p.add_argument("--dry-run", action="store_true")
+
+    p = sub.add_parser("models")
+    p.add_argument("--json", action="store_true")
+
+    args = parser.parse_args()
+    try:
+        if args.command == "status":
+            print(json.dumps(status(), indent=2))
+        elif args.command == "default":
+            if args.agent:
+                if args.agent not in installed():
+                    raise RuntimeError(f"{args.agent} is not installed")
+                save_patch({"agent_default": args.agent})
+                print(json.dumps({"ok": True, "default": args.agent}))
+            else:
+                print(config()["default"])
+        elif args.command == "launch":
+            model = args.model
+            if args.local_model is not None:
+                chosen = config()["local_model"] if args.local_model == "__configured__" else args.local_model
+                model = f"ollama/{chosen}"
+            launch(args.prompt, args.session, args.continue_last, model, args.inline, args.dry_run)
+        elif args.command == "prompt":
+            launch(prompt=" ".join(args.text))
+        elif args.command == "usage":
+            collector = HOME / ".local/bin/rice-agent-usage-opencode"
+            command = [str(collector)] + (["--force"] if args.force else [])
+            result = subprocess.run(command, capture_output=True, text=True, timeout=120)
+            if result.returncode:
+                raise RuntimeError((result.stderr or result.stdout).strip() or "usage collector failed")
+            print(result.stdout.strip() or json.dumps(usage()))
+        elif args.command == "open":
+            subprocess.run([QS, "-p", str(HOME / ".config/quickshell/rice"), "ipc", "call", "rice", "open", "agent"], check=True)
+        elif args.command == "instructions":
+            instructions(args.edit)
+        elif args.command == "skills":
+            skills()
+        elif args.command == "crash":
+            prompt = crash_prompt(args.pid)
+            if args.dry_run:
+                print(prompt)
+            else:
+                launch(prompt=prompt)
+        elif args.command == "models":
+            value = local_models()
+            print(json.dumps(value, indent=2) if args.json else "\n".join(row["name"] for row in value))
+        else:
+            parser.print_help()
+    except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+        print(f"rice-agent: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
