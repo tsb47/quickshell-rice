@@ -32,9 +32,18 @@ Rectangle {
         bottomLeftRadius: root.bottomLeftRadius
         bottomRightRadius: root.bottomRightRadius
         gradient: Gradient {
-            GradientStop { position: 0; color: Qt.rgba(1, 1, 1, Theme.isLight ? 0.20 : 0.07) }
-            GradientStop { position: 0.30; color: "transparent" }
-            GradientStop { position: 1; color: Qt.rgba(0, 0, 0, Theme.isLight ? 0.02 : 0.12) }
+            GradientStop {
+                position: 0
+                color: Qt.rgba(1, 1, 1, Theme.isLight ? 0.20 : 0.07)
+            }
+            GradientStop {
+                position: 0.30
+                color: "transparent"
+            }
+            GradientStop {
+                position: 1
+                color: Qt.rgba(0, 0, 0, Theme.isLight ? 0.02 : 0.12)
+            }
         }
     }
 

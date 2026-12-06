@@ -73,37 +73,62 @@ Singleton {
     function ensureContrast(foreground, background, ratio) {
         const target = luminance(background) > 0.5 ? Qt.rgba(0, 0, 0, 1) : Qt.rgba(1, 1, 1, 1);
         let result = foreground;
-        for (let i = 0; i < 30 && contrastRatio(result, background) < ratio; i++) result = mix(result, target, 0.08);
+        for (let i = 0; i < 30 && contrastRatio(result, background) < ratio; i++)
+            result = mix(result, target, 0.08);
         return result;
     }
     // Wallpaper-tinted bar ink that keeps a readable contrast against the bar surface.
-    function barText(background) { return ensureContrast(mix(text, accent, 0.10), background, 4.5); }
-    function barSubtext(background) { return ensureContrast(mix(subtext, accent, 0.14), background, 3.0); }
-    function barAccent(background) { return ensureContrast(highlight, background, 3.0); }
-    function barBorder(background) { return ensureContrast(mix(border, accent, 0.12), background, 1.25); }
+    function barText(background) {
+        return ensureContrast(mix(text, accent, 0.10), background, 4.5);
+    }
+    function barSubtext(background) {
+        return ensureContrast(mix(subtext, accent, 0.14), background, 3.0);
+    }
+    function barAccent(background) {
+        return ensureContrast(highlight, background, 3.0);
+    }
+    function barBorder(background) {
+        return ensureContrast(mix(border, accent, 0.12), background, 1.25);
+    }
     // Coarse wallpaper luminance sampling (0..1) emitted by rice-theme.
     function lumaAt(nx, ny) {
-        if (!luma || !luma.grid || !luma.w || !luma.h) return -1;
+        if (!luma || !luma.grid || !luma.w || !luma.h)
+            return -1;
         const x = Math.max(0, Math.min(luma.w - 1, Math.floor(nx * luma.w)));
         const y = Math.max(0, Math.min(luma.h - 1, Math.floor(ny * luma.h)));
         return luma.grid[y * luma.w + x] / 255;
     }
     function lumaRegion(nx, ny, nw, nh) {
-        if (!luma || !luma.grid || !luma.w || !luma.h) return -1;
+        if (!luma || !luma.grid || !luma.w || !luma.h)
+            return -1;
         const x0 = Math.max(0, Math.floor(nx * luma.w));
         const y0 = Math.max(0, Math.floor(ny * luma.h));
         const x1 = Math.min(luma.w, Math.max(x0 + 1, Math.ceil((nx + nw) * luma.w)));
         const y1 = Math.min(luma.h, Math.max(y0 + 1, Math.ceil((ny + nh) * luma.h)));
         let sum = 0, count = 0;
         for (let y = y0; y < y1; y++)
-            for (let x = x0; x < x1; x++) { sum += luma.grid[y * luma.w + x]; count++; }
+            for (let x = x0; x < x1; x++) {
+                sum += luma.grid[y * luma.w + x];
+                count++;
+            }
         return count ? sum / count / 255 : -1;
     }
-    function lumaBusy() { return luma && luma.busy !== undefined ? Number(luma.busy) : 0; }
+    function lumaBusy() {
+        return luma && luma.busy !== undefined ? Number(luma.busy) : 0;
+    }
     FileView {
-        path: root.configRoot+"/rice/theme/palette.json"
-        watchChanges:true;blockLoading:true;printErrors:false
-        onFileChanged:reload()
-        onLoaded:{try{const value=JSON.parse(text());root.colors=value.roles;root.isLight=value.mode==="light";root.luma=value.luma||null;}catch(e){}}
+        path: root.configRoot + "/rice/theme/palette.json"
+        watchChanges: true
+        blockLoading: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const value = JSON.parse(text());
+                root.colors = value.roles;
+                root.isLight = value.mode === "light";
+                root.luma = value.luma || null;
+            } catch (e) {}
+        }
     }
 }

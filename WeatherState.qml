@@ -20,8 +20,10 @@ Singleton {
 
     readonly property string query: {
         const raw = String(locationOverride || "").trim();
-        if (raw === "") return "";
-        if (/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(raw)) return raw.replace(/\s+/g, "");
+        if (raw === "")
+            return "";
+        if (/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(raw))
+            return raw.replace(/\s+/g, "");
         return encodeURIComponent(raw);
     }
 
@@ -38,8 +40,10 @@ Singleton {
     readonly property string condition: current && current.weatherDesc && current.weatherDesc[0] ? current.weatherDesc[0].value : ""
     readonly property string icon: current ? WM.currentIcon(current, "") : ""
     readonly property string locationName: {
-        if (String(locationOverride || "").trim() !== "") return String(locationOverride).trim();
-        if (area && area.areaName && area.areaName[0]) return area.areaName[0].value;
+        if (String(locationOverride || "").trim() !== "")
+            return String(locationOverride).trim();
+        if (area && area.areaName && area.areaName[0])
+            return area.areaName[0].value;
         return "";
     }
     readonly property var forecastDays: {
@@ -48,7 +52,9 @@ Singleton {
         for (let i = 0; i < days.length && out.length < 4; ++i) {
             out.push({
                 date: days[i].date,
-                label: WM.dayName(days[i].date, function(d) { return Qt.formatDate(d, "ddd"); }),
+                label: WM.dayName(days[i].date, function (d) {
+                    return Qt.formatDate(d, "ddd");
+                }),
                 max: WM.bareTempForDay(days[i], "max", useImperial),
                 min: WM.bareTempForDay(days[i], "min", useImperial),
                 icon: WM.dayIcon(days[i])
@@ -61,32 +67,37 @@ Singleton {
         return root.lastSuccess > 0 && Date.now() - root.lastSuccess < Math.max(1, root.refreshMinutes) * 60000 * 0.9;
     }
     function refresh(force) {
-        if (!root.active) return;
+        if (!root.active)
+            return;
         // The private preview shell must not hit the network.
-        if (Quickshell.env("RICE_STAGE_PREVIEW") === "1") { root.loading = false; return; }
-        if (forecastProc.running) { root.pending = true; return; }
-        if (force !== true && root.fresh()) return;
+        if (Quickshell.env("RICE_STAGE_PREVIEW") === "1") {
+            root.loading = false;
+            return;
+        }
+        if (forecastProc.running) {
+            root.pending = true;
+            return;
+        }
+        if (force !== true && root.fresh())
+            return;
         root.pending = false;
         root.loading = true;
         root.error = "";
-        forecastProc.command = ["/usr/bin/python3",
-            Paths.helper("rice-weather"),
-            String(locationOverride || "")];
+        forecastProc.command = ["/usr/bin/python3", Paths.helper("rice-weather"), String(locationOverride || "")];
         forecastProc.running = true;
     }
 
     function notify() {
-        if (!current) return;
+        if (!current)
+            return;
         const title = locationName ? "Weather · " + locationName : "Weather";
-        const body = temperatureLabel + (condition ? "  " + condition : "")
-            + (feels ? "\nFeels like " + feels : "")
-            + (wind ? "\nWind " + wind : "")
-            + (humidity ? "\nHumidity " + humidity : "");
+        const body = temperatureLabel + (condition ? "  " + condition : "") + (feels ? "\nFeels like " + feels : "") + (wind ? "\nWind " + wind : "") + (humidity ? "\nHumidity " + humidity : "");
         Quickshell.execDetached(["notify-send", "-a", "Weather", title, body]);
     }
 
     function scheduleRetry() {
-        if (retries >= 3) return;
+        if (retries >= 3)
+            return;
         retries++;
         retryTimer.restart();
     }
@@ -98,7 +109,8 @@ Singleton {
         } else {
             retryTimer.stop();
             root.pending = false;
-            if (forecastProc.running) forecastProc.running = false;
+            if (forecastProc.running)
+                forecastProc.running = false;
         }
     }
 
@@ -123,7 +135,10 @@ Singleton {
                 root.loading = false;
                 const raw = String(text || "").trim();
                 if (!raw) {
-                    if (root.active) { root.error = "Weather unavailable"; root.scheduleRetry(); }
+                    if (root.active) {
+                        root.error = "Weather unavailable";
+                        root.scheduleRetry();
+                    }
                     return;
                 }
                 try {
@@ -132,17 +147,26 @@ Singleton {
                     root.retries = 0;
                     root.lastSuccess = Date.now();
                 } catch (e) {
-                    if (root.active) { root.error = "Weather unavailable"; root.scheduleRetry(); }
+                    if (root.active) {
+                        root.error = "Weather unavailable";
+                        root.scheduleRetry();
+                    }
                 }
             }
         }
-        onExited: function(code) {
+        onExited: function (code) {
             root.loading = false;
             if (code !== 0) {
-                if (root.active) { root.error = "Weather unavailable"; root.scheduleRetry(); }
+                if (root.active) {
+                    root.error = "Weather unavailable";
+                    root.scheduleRetry();
+                }
                 return;
             }
-            if (root.pending && root.active) { root.pending = false; root.refresh(true); }
+            if (root.pending && root.active) {
+                root.pending = false;
+                root.refresh(true);
+            }
         }
     }
 }

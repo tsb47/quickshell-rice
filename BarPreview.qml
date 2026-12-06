@@ -18,7 +18,9 @@ Rectangle {
     border.width: draft.bar_style === "islands" ? 0 : draft.bar_border
     border.color: Theme.border
     Row {
-        anchors.fill: parent; anchors.margins: 5; spacing: 8
+        anchors.fill: parent
+        anchors.margins: 5
+        spacing: 8
         Repeater {
             model: ["left", "center", "right"]
             Item {
@@ -28,9 +30,12 @@ Rectangle {
                 Rectangle {
                     visible: root.draft.bar_style === "islands" && root.draft.bar_island_mode === "groups" && miniRow.implicitWidth > 0
                     anchors.centerIn: parent
-                    width: miniRow.implicitWidth + 24; height: parent.height
-                    radius: root.previewRadius; color: root.previewFill
-                    border.width: root.draft.bar_border; border.color: Theme.border
+                    width: miniRow.implicitWidth + 24
+                    height: parent.height
+                    radius: root.previewRadius
+                    color: root.previewFill
+                    border.width: root.draft.bar_border
+                    border.color: Theme.border
                 }
                 Row {
                     id: miniRow

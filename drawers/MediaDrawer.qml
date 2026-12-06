@@ -24,7 +24,8 @@ Item {
     readonly property bool muted: !!(sink && sink.audio && sink.audio.muted)
 
     function clock(seconds) {
-        if (!isFinite(seconds) || seconds <= 0) return "0:00";
+        if (!isFinite(seconds) || seconds <= 0)
+            return "0:00";
         const total = Math.floor(seconds);
         const h = Math.floor(total / 3600);
         const m = Math.floor(total % 3600 / 60);
@@ -36,7 +37,8 @@ Item {
         interval: 1000
         repeat: true
         running: root.drawerActive && root.playing
-        onTriggered: if (root.player) root.player.positionChanged()
+        onTriggered: if (root.player)
+            root.player.positionChanged()
     }
 
     Row {
@@ -66,15 +68,22 @@ Item {
                 anchors.centerIn: parent
                 visible: art.status !== Image.Ready
                 name: "media"
-                width: 46; height: 46
+                width: 46
+                height: 46
                 color: Theme.accent
             }
             Rectangle {
                 anchors.fill: parent
                 visible: art.status === Image.Ready
                 gradient: Gradient {
-                    GradientStop { position: 0; color: "transparent" }
-                    GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.38) }
+                    GradientStop {
+                        position: 0
+                        color: "transparent"
+                    }
+                    GradientStop {
+                        position: 1
+                        color: Qt.rgba(0, 0, 0, 0.38)
+                    }
                 }
             }
         }
@@ -92,7 +101,10 @@ Item {
                     text: "NOW PLAYING"
                     anchors.verticalCenter: parent.verticalCenter
                 }
-                Item { width: Math.max(0, parent.width - 180); height: 1 }
+                Item {
+                    width: Math.max(0, parent.width - 180)
+                    height: 1
+                }
                 ActionButton {
                     text: "Close"
                     symbol: "close"
@@ -142,7 +154,10 @@ Item {
                 elide: Text.ElideRight
             }
 
-            Item { width: 1; height: 3 }
+            Item {
+                width: 1
+                height: 3
+            }
 
             HSlider {
                 width: parent.width
@@ -152,7 +167,10 @@ Item {
                 enabled: root.canSeek
                 value: root.length > 0 ? Math.max(0, Math.min(1, root.position / root.length)) : 0
                 label: "Seek"
-                onMoved: value => { if (root.canSeek) root.player.position = value * root.length; }
+                onMoved: value => {
+                    if (root.canSeek)
+                        root.player.position = value * root.length;
+                }
             }
             Row {
                 width: parent.width
@@ -162,7 +180,10 @@ Item {
                     font.family: Theme.mono
                     font.pixelSize: 10
                 }
-                Item { width: parent.width - 90; height: 1 }
+                Item {
+                    width: parent.width - 90
+                    height: 1
+                }
                 Text {
                     text: root.clock(root.length)
                     color: Theme.faint
@@ -223,7 +244,8 @@ Item {
                     tooltip: root.muted ? "Unmute" : "Mute"
                     primary: root.muted
                     enabled: !!root.sink && !!root.sink.audio
-                    onClicked: if (root.sink && root.sink.audio) root.sink.audio.muted = !root.sink.audio.muted
+                    onClicked: if (root.sink && root.sink.audio)
+                        root.sink.audio.muted = !root.sink.audio.muted
                 }
             }
             HSlider {
@@ -231,7 +253,10 @@ Item {
                 value: root.sink && root.sink.audio ? root.sink.audio.volume : 0
                 label: "Output volume"
                 enabled: !!root.sink && !!root.sink.audio
-                onMoved: value => { if (root.sink && root.sink.audio) root.sink.audio.volume = value; }
+                onMoved: value => {
+                    if (root.sink && root.sink.audio)
+                        root.sink.audio.volume = value;
+                }
             }
             Text {
                 text: root.volume + "%"
@@ -239,7 +264,10 @@ Item {
                 font.family: Theme.mono
                 font.pixelSize: 11
             }
-            Item { width: 1; height: 2 }
+            Item {
+                width: 1
+                height: 2
+            }
             SectionLabel {
                 text: root.sink ? (root.sink.description || root.sink.name || "Audio output") : "No audio output"
                 width: parent.width

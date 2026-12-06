@@ -15,7 +15,9 @@ Card {
 
     function setOption(key, value) {
         const data = JSON.parse(JSON.stringify(settings.data.bar_widget_settings));
-        data.weather = Object.assign({}, data.weather || {}, {[key]: value});
+        data.weather = Object.assign({}, data.weather || {}, {
+            [key]: value
+        });
         settings.change("bar_widget_settings", data);
     }
     function applyState() {
@@ -28,11 +30,18 @@ Card {
 
     Column {
         id: body
-        x: root.pad; y: root.pad
+        x: root.pad
+        y: root.pad
         width: parent.width - root.pad * 2
         spacing: 14
 
-        DialogHeader { width: parent.width; glyph: WeatherState.icon || "☁"; title: "Weather"; meta: WeatherState.locationName; detail: WeatherState.condition }
+        DialogHeader {
+            width: parent.width
+            glyph: WeatherState.icon || "☁"
+            title: "Weather"
+            meta: WeatherState.locationName
+            detail: WeatherState.condition
+        }
 
         Row {
             visible: !!WeatherState.current
@@ -44,7 +53,8 @@ Card {
                 anchors.verticalCenter: parent.verticalCenter
                 text: WeatherState.icon || "—"
                 color: Theme.accent
-                font.family: Theme.mono; font.pixelSize: 46
+                font.family: Theme.mono
+                font.pixelSize: 46
             }
 
             Row {
@@ -53,12 +63,18 @@ Card {
                 spacing: 2
                 Text {
                     text: WeatherState.temperature === "" ? "—" : WeatherState.temperature
-                    color: Theme.text; font.family: Theme.mono; font.pixelSize: 38; font.bold: true
+                    color: Theme.text
+                    font.family: Theme.mono
+                    font.pixelSize: 38
+                    font.bold: true
                 }
                 Text {
                     text: WeatherState.current ? "°" + WeatherState.unitLetter : ""
-                    color: Theme.subtext; font.family: Theme.mono; font.pixelSize: 16
-                    anchors.top: parent.top; anchors.topMargin: 8
+                    color: Theme.subtext
+                    font.family: Theme.mono
+                    font.pixelSize: 16
+                    anchors.top: parent.top
+                    anchors.topMargin: 8
                 }
             }
 
@@ -68,28 +84,60 @@ Card {
                 width: Math.max(0, parent.width - currentIcon.implicitWidth - currentReading.implicitWidth - parent.spacing * 2)
                 Text {
                     text: WeatherState.condition || ""
-                    color: Theme.text; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.Medium
+                    color: Theme.text
+                    font.family: Theme.font
+                    font.pixelSize: 14
+                    font.weight: Font.Medium
                     width: parent.width
                     elide: Text.ElideRight
                 }
-                Text { text: "Feels like " + (WeatherState.feels || "—"); color: Theme.subtext; font.family: Theme.font; font.pixelSize: 12; width: parent.width; elide: Text.ElideRight }
-                Text { text: "Wind " + (WeatherState.wind || "—"); color: Theme.subtext; font.family: Theme.font; font.pixelSize: 12; width: parent.width; elide: Text.ElideRight }
-                Text { text: "Humidity " + (WeatherState.humidity || "—"); color: Theme.subtext; font.family: Theme.font; font.pixelSize: 12; width: parent.width; elide: Text.ElideRight }
+                Text {
+                    text: "Feels like " + (WeatherState.feels || "—")
+                    color: Theme.subtext
+                    font.family: Theme.font
+                    font.pixelSize: 12
+                    width: parent.width
+                    elide: Text.ElideRight
+                }
+                Text {
+                    text: "Wind " + (WeatherState.wind || "—")
+                    color: Theme.subtext
+                    font.family: Theme.font
+                    font.pixelSize: 12
+                    width: parent.width
+                    elide: Text.ElideRight
+                }
+                Text {
+                    text: "Humidity " + (WeatherState.humidity || "—")
+                    color: Theme.subtext
+                    font.family: Theme.font
+                    font.pixelSize: 12
+                    width: parent.width
+                    elide: Text.ElideRight
+                }
             }
         }
 
         Text {
             visible: !WeatherState.current
             text: WeatherState.loading ? "Fetching forecast…" : "Weather unavailable" + (WeatherState.error ? " · " + WeatherState.error : "")
-            color: Theme.subtext; font.family: Theme.font; font.pixelSize: 12; font.italic: true
+            color: Theme.subtext
+            font.family: Theme.font
+            font.pixelSize: 12
+            font.italic: true
         }
 
         Rectangle {
             visible: WeatherState.forecastDays.length > 0
-            width: parent.width; height: 1; color: Theme.border
+            width: parent.width
+            height: 1
+            color: Theme.border
         }
 
-        SectionLabel { visible: WeatherState.forecastDays.length > 0; text: "Forecast" }
+        SectionLabel {
+            visible: WeatherState.forecastDays.length > 0
+            text: "Forecast"
+        }
 
         Grid {
             id: forecastGrid
@@ -110,26 +158,47 @@ Card {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: modelData.icon || "—"
-                        color: Theme.accent; font.family: Theme.mono; font.pixelSize: 22
+                        color: Theme.accent
+                        font.family: Theme.mono
+                        font.pixelSize: 22
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: String(modelData.label || "").toUpperCase()
-                        color: Theme.subtext; font.family: Theme.font; font.pixelSize: 11; font.letterSpacing: 1
+                        color: Theme.subtext
+                        font.family: Theme.font
+                        font.pixelSize: 11
+                        font.letterSpacing: 1
                     }
                     Row {
                         anchors.horizontalCenter: parent.horizontalCenter
                         spacing: 8
-                        Text { text: modelData.max; color: Theme.text; font.family: Theme.mono; font.pixelSize: 13 }
-                        Text { text: modelData.min; color: Theme.faint; font.family: Theme.mono; font.pixelSize: 13 }
+                        Text {
+                            text: modelData.max
+                            color: Theme.text
+                            font.family: Theme.mono
+                            font.pixelSize: 13
+                        }
+                        Text {
+                            text: modelData.min
+                            color: Theme.faint
+                            font.family: Theme.mono
+                            font.pixelSize: 13
+                        }
                     }
                 }
             }
         }
 
-        Rectangle { width: parent.width; height: 1; color: Theme.border }
+        Rectangle {
+            width: parent.width
+            height: 1
+            color: Theme.border
+        }
 
-        SectionLabel { text: "Location & units" }
+        SectionLabel {
+            text: "Location & units"
+        }
 
         Column {
             width: parent.width
@@ -152,25 +221,61 @@ Card {
                     id: unitChoice
                     width: 200
                     value: root.options.unit || ""
-                    choices: [{label: "Automatic units", value: ""}, {label: "Metric (°C)", value: "metric"}, {label: "Imperial (°F)", value: "imperial"}]
-                    onChosen: value => { root.setOption("unit", value); WeatherState.unitOverride = value; }
+                    choices: [
+                        {
+                            label: "Automatic units",
+                            value: ""
+                        },
+                        {
+                            label: "Metric (°C)",
+                            value: "metric"
+                        },
+                        {
+                            label: "Imperial (°F)",
+                            value: "imperial"
+                        }
+                    ]
+                    onChosen: value => {
+                        root.setOption("unit", value);
+                        WeatherState.unitOverride = value;
+                    }
                 }
                 ActionButton {
                     id: autoButton
                     text: "Use auto location"
                     tooltip: "Use automatic IP-based location"
-                    onClicked: { root.setOption("location", ""); locationField.text = ""; WeatherState.locationOverride = ""; WeatherState.refresh(true); }
+                    onClicked: {
+                        root.setOption("location", "");
+                        locationField.text = "";
+                        WeatherState.locationOverride = "";
+                        WeatherState.refresh(true);
+                    }
                 }
-                Item { width: Math.max(0, parent.width - unitChoice.width - autoButton.width - parent.spacing * 2) }
+                Item {
+                    width: Math.max(0, parent.width - unitChoice.width - autoButton.width - parent.spacing * 2)
+                }
             }
         }
 
         Flow {
             width: parent.width
             spacing: 10
-            ActionButton { text: "Refresh"; symbol: "restart"; tooltip: "Refresh weather"; onClicked: WeatherState.refresh(true) }
-            ActionButton { text: "Send as notification"; tooltip: "Show the full forecast as a notification"; onClicked: WeatherState.notify() }
-            ActionButton { text: "Configure weather button…"; symbol: "settings"; onClicked: root.ui.configureModule("weather") }
+            ActionButton {
+                text: "Refresh"
+                symbol: "restart"
+                tooltip: "Refresh weather"
+                onClicked: WeatherState.refresh(true)
+            }
+            ActionButton {
+                text: "Send as notification"
+                tooltip: "Show the full forecast as a notification"
+                onClicked: WeatherState.notify()
+            }
+            ActionButton {
+                text: "Configure weather button…"
+                symbol: "settings"
+                onClicked: root.ui.configureModule("weather")
+            }
         }
     }
 }

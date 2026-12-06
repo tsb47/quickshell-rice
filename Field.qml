@@ -16,9 +16,7 @@ Controls.TextField {
     selectByMouse: true
     background: Rectangle {
         radius: Theme.smallRadius
-        color: root.activeFocus ? Theme.controlActive
-            : root.hovered ? Theme.controlHover
-            : Theme.control
+        color: root.activeFocus ? Theme.controlActive : root.hovered ? Theme.controlHover : Theme.control
         border.width: 1
         border.color: root.activeFocus ? Theme.accent : Theme.hairline
     }

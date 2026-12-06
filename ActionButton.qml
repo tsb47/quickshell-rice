@@ -22,18 +22,22 @@ Controls.AbstractButton {
     palette.toolTipBase: Theme.surface
     palette.toolTipText: Theme.text
     Accessible.name: text || tooltip
-    Hint { visible: root.hovered && root.tooltip.length > 0; text: root.tooltip }
+    Hint {
+        visible: root.hovered && root.tooltip.length > 0
+        text: root.tooltip
+    }
     opacity: enabled ? 1 : 0.45
 
     background: Rectangle {
         radius: Theme.smallRadius
-        color: root.down ? root.pressFill
-            : root.primary ? (root.danger ? Theme.red : Theme.accent)
-            : root.hovered ? root.hoverFill
-            : root.restFill
+        color: root.down ? root.pressFill : root.primary ? (root.danger ? Theme.red : Theme.accent) : root.hovered ? root.hoverFill : root.restFill
         border.width: root.activeFocus ? 1 : 0
         border.color: Theme.accent
-        Behavior on color { ColorAnimation { duration: Motion.duration(65) } }
+        Behavior on color {
+            ColorAnimation {
+                duration: Motion.duration(65)
+            }
+        }
     }
 
     contentItem: Row {

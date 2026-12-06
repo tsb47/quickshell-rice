@@ -63,7 +63,8 @@ Item {
     }
 
     function scheduleClose() {
-        if (!root.open || root.cardHovered) return;
+        if (!root.open || root.cardHovered)
+            return;
         closeTimer.restart();
     }
 
@@ -116,8 +117,10 @@ Item {
                 id: cardHover
                 onHoveredChanged: {
                     root.cardHovered = hovered;
-                    if (hovered) closeTimer.stop();
-                    else root.scheduleClose();
+                    if (hovered)
+                        closeTimer.stop();
+                    else
+                        root.scheduleClose();
                 }
             }
 
@@ -133,13 +136,16 @@ Item {
 
     // The edge strip and pop-out handle ------------------------------------
     function enterEdge() {
-        if (!root.drawerEnabled) return;
-        if (root.ui && root.ui.stage) return;
+        if (!root.drawerEnabled)
+            return;
+        if (root.ui && root.ui.stage)
+            return;
         near = true;
         openTimer.restart();
     }
     function leaveEdge() {
-        if (sensorHover.hovered || handleHover.hovered) return;
+        if (sensorHover.hovered || handleHover.hovered)
+            return;
         near = false;
         openTimer.stop();
     }
@@ -164,7 +170,10 @@ Item {
             left: root.atLeft || root.atBottom
             right: root.atRight || root.atBottom
         }
-        margins.top: 0; margins.bottom: 0; margins.left: 0; margins.right: 0
+        margins.top: 0
+        margins.bottom: 0
+        margins.left: 0
+        margins.right: 0
         implicitWidth: root.atBottom ? 800 : root.edgeThickness
         implicitHeight: root.atBottom ? root.edgeThickness : 520
 
@@ -172,11 +181,15 @@ Item {
             anchors.fill: parent
             HoverHandler {
                 id: sensorHover
-                onHoveredChanged: if (hovered) root.enterEdge(); else root.leaveEdge()
+                onHoveredChanged: if (hovered)
+                    root.enterEdge()
+                else
+                    root.leaveEdge()
             }
             TapHandler {
                 acceptedButtons: Qt.LeftButton
-                onTapped: if (root.ui) root.ui.toggleDrawer(root.drawerId, root.screenName)
+                onTapped: if (root.ui)
+                    root.ui.toggleDrawer(root.drawerId, root.screenName)
             }
         }
     }
@@ -232,11 +245,15 @@ Item {
             anchors.fill: parent
             HoverHandler {
                 id: handleHover
-                onHoveredChanged: if (hovered) root.enterEdge(); else root.leaveEdge()
+                onHoveredChanged: if (hovered)
+                    root.enterEdge()
+                else
+                    root.leaveEdge()
             }
             TapHandler {
                 acceptedButtons: Qt.LeftButton
-                onTapped: if (root.ui) root.ui.toggleDrawer(root.drawerId, root.screenName)
+                onTapped: if (root.ui)
+                    root.ui.toggleDrawer(root.drawerId, root.screenName)
             }
 
             Rectangle {
@@ -256,7 +273,8 @@ Item {
                     spacing: 7
                     Icon {
                         name: root.handleSymbol
-                        width: 15; height: 15
+                        width: 15
+                        height: 15
                         color: Theme.accent
                         anchors.verticalCenter: parent.verticalCenter
                     }
@@ -273,12 +291,15 @@ Item {
                     visible: !root.atBottom
                     anchors.centerIn: parent
                     name: root.handleSymbol
-                    width: 17; height: 17
+                    width: 17
+                    height: 17
                     color: Theme.accent
                 }
                 Rectangle {
                     visible: !root.atBottom
-                    width: 2; height: 18; radius: 1
+                    width: 2
+                    height: 18
+                    radius: 1
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 9
@@ -291,12 +312,14 @@ Item {
     Timer {
         id: openTimer
         interval: root.openDelay
-        onTriggered: if (root.near && root.ui && !root.open) root.ui.openDrawer(root.drawerId, root.screenName)
+        onTriggered: if (root.near && root.ui && !root.open)
+            root.ui.openDrawer(root.drawerId, root.screenName)
     }
 
     Timer {
         id: closeTimer
         interval: 560
-        onTriggered: if (!root.cardHovered && root.ui && root.open) root.ui.closeDrawer()
+        onTriggered: if (!root.cardHovered && root.ui && root.open)
+            root.ui.closeDrawer()
     }
 }

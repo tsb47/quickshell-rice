@@ -9,31 +9,55 @@ import "SettingsIndex.js" as SettingsIndex
 ShellRoot {
     id: root
 
-    UiState { id: uiState }
+    UiState {
+        id: uiState
+    }
     WallpaperOutputs {}
     // Low-battery profile ownership is maintained by rice-power-policy.service.
-    property bool stageCached:false
-    Connections{target:uiState;function onStageChanged(){if(uiState.stage){root.stageCached=true;stageCacheTimer.stop();}else stageCacheTimer.restart();}}
-    Timer{id:stageCacheTimer;interval:20000;onTriggered:root.stageCached=false}
-    readonly property bool statsWanted: (SettingsStore.data.bar_visible && ModuleSettings.options("system",SettingsStore.data.bar_widget_settings).visibility!=="overflow" && SettingsStore.data.bar_layout.left.concat(SettingsStore.data.bar_layout.center,SettingsStore.data.bar_layout.right).indexOf("system")>=0)
-            || (SettingsStore.data.desktop_visible && SettingsStore.data.desktop_widgets.some(w=>w.type==="system"))
-            || uiState.active==="system" || (uiState.stage && uiState.stageTab==="system" && uiState.settingsPage==="about")
-            || uiState.drawer==="power"
-            || (uiState.stage && uiState.stageEditor && uiState.stageEditor.draft.desktop_widgets.some(w=>w.type==="system"))
-    Binding { target: SessionActivity; property: "enabled"; value: root.statsWanted || (SettingsStore.data.desktop_visible && SettingsStore.data.desktop_widgets.length > 0) || uiState.stage }
+    property bool stageCached: false
+    Connections {
+        target: uiState
+        function onStageChanged() {
+            if (uiState.stage) {
+                root.stageCached = true;
+                stageCacheTimer.stop();
+            } else
+                stageCacheTimer.restart();
+        }
+    }
+    Timer {
+        id: stageCacheTimer
+        interval: 20000
+        onTriggered: root.stageCached = false
+    }
+    readonly property bool statsWanted: (SettingsStore.data.bar_visible && ModuleSettings.options("system", SettingsStore.data.bar_widget_settings).visibility !== "overflow" && SettingsStore.data.bar_layout.left.concat(SettingsStore.data.bar_layout.center, SettingsStore.data.bar_layout.right).indexOf("system") >= 0) || (SettingsStore.data.desktop_visible && SettingsStore.data.desktop_widgets.some(w => w.type === "system")) || uiState.active === "system" || (uiState.stage && uiState.stageTab === "system" && uiState.settingsPage === "about") || uiState.drawer === "power" || (uiState.stage && uiState.stageEditor && uiState.stageEditor.draft.desktop_widgets.some(w => w.type === "system"))
+    Binding {
+        target: SessionActivity
+        property: "enabled"
+        value: root.statsWanted || (SettingsStore.data.desktop_visible && SettingsStore.data.desktop_widgets.length > 0) || uiState.stage
+    }
     readonly property bool weatherWanted: SettingsStore.data.bar_layout.left.concat(SettingsStore.data.bar_layout.center, SettingsStore.data.bar_layout.right).indexOf("weather") >= 0 || uiState.active === "weather"
-    Binding { target: WeatherState; property: "active"; value: root.weatherWanted }
+    Binding {
+        target: WeatherState
+        property: "active"
+        value: root.weatherWanted
+    }
     SystemStats {
         id: systemStats
         interval: SettingsStore.data.monitor_interval
         active: root.statsWanted && SessionActivity.active
     }
     function updateMotion() {
-        Motion.enabled=SettingsStore.data.animations_enabled && SettingsStore.data.animate_ui;
-        Motion.scale=SettingsStore.data.animation_duration/160;
+        Motion.enabled = SettingsStore.data.animations_enabled && SettingsStore.data.animate_ui;
+        Motion.scale = SettingsStore.data.animation_duration / 160;
     }
-    Component.onCompleted:updateMotion()
-    Connections {target:SettingsStore;function onDataChanged(){root.updateMotion();}}
+    Component.onCompleted: updateMotion()
+    Connections {
+        target: SettingsStore
+        function onDataChanged() {
+            root.updateMotion();
+        }
+    }
 
     Bar {
         id: mainBar
@@ -43,15 +67,19 @@ ShellRoot {
         stats: systemStats
     }
     Variants {
-        model:SettingsStore.data.bar_all_monitors?Quickshell.screens.slice(1):[]
-        Bar{required property var modelData;screenInfo:modelData;ui:uiState;settings:SettingsStore;stats:systemStats}
+        model: SettingsStore.data.bar_all_monitors ? Quickshell.screens.slice(1) : []
+        Bar {
+            required property var modelData
+            screenInfo: modelData
+            ui: uiState
+            settings: SettingsStore
+            stats: systemStats
+        }
     }
 
     readonly property var primaryScreen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
-    readonly property real barTopSpace: SettingsStore.data.bar_visible && SettingsStore.data.bar_position !== "bottom"
-        ? mainBar.height + mainBar.margins.top + 8 : 10
-    readonly property real barBottomSpace: SettingsStore.data.bar_visible && SettingsStore.data.bar_position === "bottom"
-        ? mainBar.height + mainBar.margins.bottom + 8 : 8
+    readonly property real barTopSpace: SettingsStore.data.bar_visible && SettingsStore.data.bar_position !== "bottom" ? mainBar.height + mainBar.margins.top + 8 : 10
+    readonly property real barBottomSpace: SettingsStore.data.bar_visible && SettingsStore.data.bar_position === "bottom" ? mainBar.height + mainBar.margins.bottom + 8 : 8
 
     EdgeDrawer {
         id: settingsDrawer
@@ -105,36 +133,90 @@ ShellRoot {
         content: powerDrawerContent
     }
 
-    Component { id: quickSettingsContent; QuickSettingsDrawer { ui: uiState; settings: SettingsStore; bar: mainBar } }
-    Component { id: mediaDrawerContent; MediaDrawer { ui: uiState; settings: SettingsStore; player: mainBar.player; sink: mainBar.sink } }
-    Component { id: powerDrawerContent; PowerDrawer { ui: uiState; settings: SettingsStore; stats: systemStats } }
+    Component {
+        id: quickSettingsContent
+        QuickSettingsDrawer {
+            ui: uiState
+            settings: SettingsStore
+            bar: mainBar
+        }
+    }
+    Component {
+        id: mediaDrawerContent
+        MediaDrawer {
+            ui: uiState
+            settings: SettingsStore
+            player: mainBar.player
+            sink: mainBar.sink
+        }
+    }
+    Component {
+        id: powerDrawerContent
+        PowerDrawer {
+            ui: uiState
+            settings: SettingsStore
+            stats: systemStats
+        }
+    }
 
     LazyLoader {
         id: stageLoader
         active: uiState.stage || root.stageCached
         loading: uiState.stagePrewarm && !root.stageCached && !uiState.stage
-        component: StageEditor { ui: uiState; settings: SettingsStore; stats:systemStats; bar:mainBar }
+        component: StageEditor {
+            ui: uiState
+            settings: SettingsStore
+            stats: systemStats
+            bar: mainBar
+        }
     }
     LazyLoader {
         id: wallpaperChooserLoader
         active: uiState.wallpaperPickerOpen
-        component: WallpaperChooser { ui: uiState; settings: SettingsStore }
+        component: WallpaperChooser {
+            ui: uiState
+            settings: SettingsStore
+        }
     }
-    LazyLoader {active:SettingsStore.data.desktop_visible && SettingsStore.data.desktop_widgets.length>0;component:DesktopWidgets{settings:SettingsStore;stats:systemStats;bar:mainBar;ui:uiState}}
-    LazyLoader {active:uiState.desktopWidgetEditing.length>0;component:DesktopWidgetEditor{settings:SettingsStore;stats:systemStats;ui:uiState}}
-    LazyLoader {active:uiState.helpOpen;component:ShortcutsWindow{ui:uiState}}
+    LazyLoader {
+        active: SettingsStore.data.desktop_visible && SettingsStore.data.desktop_widgets.length > 0
+        component: DesktopWidgets {
+            settings: SettingsStore
+            stats: systemStats
+            bar: mainBar
+            ui: uiState
+        }
+    }
+    LazyLoader {
+        active: uiState.desktopWidgetEditing.length > 0
+        component: DesktopWidgetEditor {
+            settings: SettingsStore
+            stats: systemStats
+            ui: uiState
+        }
+    }
+    LazyLoader {
+        active: uiState.helpOpen
+        component: ShortcutsWindow {
+            ui: uiState
+        }
+    }
 
     property bool launcherPrewarm: false
     Timer {
         interval: 1800
         running: true
         repeat: false
-        onTriggered: if (SettingsStore.data.launcher_prewarm !== false && SettingsStore.data.launcher_backend !== "fuzzel") root.launcherPrewarm = true
+        onTriggered: if (SettingsStore.data.launcher_prewarm !== false && SettingsStore.data.launcher_backend !== "fuzzel")
+            root.launcherPrewarm = true
     }
     LazyLoader {
         id: launcherLoader
         active: uiState.launcherOpen || (root.launcherPrewarm && SettingsStore.data.launcher_backend !== "fuzzel")
-        component: Launcher { ui: uiState; settings: SettingsStore }
+        component: Launcher {
+            ui: uiState
+            settings: SettingsStore
+        }
     }
 
     function focusedScreen(): string {
@@ -167,16 +249,31 @@ ShellRoot {
             const screen = root.focusedScreen();
             uiState.open("bluetooth", screen);
         }
-        function shortcuts(): void { uiState.toggleHelp(); }
-        function notificationStatus(): string {
-            return JSON.stringify({ available: NotificationState.available, count: NotificationState.count, dnd: NotificationState.dnd, recent: NotificationState.recent });
+        function shortcuts(): void {
+            uiState.toggleHelp();
         }
-        function launcher(): void { uiState.toggleLauncher(""); }
-        function launcherMode(mode: string): void { uiState.toggleLauncher(mode); }
-        function launcherClose(): void { uiState.closeLauncher(); }
+        function notificationStatus(): string {
+            return JSON.stringify({
+                available: NotificationState.available,
+                count: NotificationState.count,
+                dnd: NotificationState.dnd,
+                recent: NotificationState.recent
+            });
+        }
+        function launcher(): void {
+            uiState.toggleLauncher("");
+        }
+        function launcherMode(mode: string): void {
+            uiState.toggleLauncher(mode);
+        }
+        function launcherClose(): void {
+            uiState.closeLauncher();
+        }
         function launcherClearHistory(): void {
-            if (launcherLoader.item) launcherLoader.item.clearHistory();
-            else Quickshell.execDetached(["rm", "-f", Paths.statePath("launcher-usage.json")]);
+            if (launcherLoader.item)
+                launcherLoader.item.clearHistory();
+            else
+                Quickshell.execDetached(["rm", "-f", Paths.statePath("launcher-usage.json")]);
         }
         function launcherStatus(): string {
             return JSON.stringify({
@@ -187,41 +284,117 @@ ShellRoot {
                 backend: SettingsStore.data.launcher_backend || "native"
             });
         }
-        function editWidget(id: string, arrange: bool): void { uiState.editWidget(id, arrange); }
-        function widget(id: string): void { uiState.editDesktopWidget(id, root.focusedScreen()); }
-        function widgetControls(id: string): void { uiState.toggleDesktopWidgetControls(id); }
-        function settings(): void { uiState.toggleSettings(); }
+        function editWidget(id: string, arrange: bool): void {
+            uiState.editWidget(id, arrange);
+        }
+        function widget(id: string): void {
+            uiState.editDesktopWidget(id, root.focusedScreen());
+        }
+        function widgetControls(id: string): void {
+            uiState.toggleDesktopWidgetControls(id);
+        }
+        function settings(): void {
+            uiState.toggleSettings();
+        }
         function drawer(id: string): void {
-            if (["settings", "media", "power"].indexOf(id) < 0) return;
+            if (["settings", "media", "power"].indexOf(id) < 0)
+                return;
             uiState.toggleDrawer(id, root.focusedScreen());
         }
-        function drawerClose(): void { uiState.closeDrawer(); }
-        function drawerStatus(): string {
-            function info(drawer) { return { open: drawer.open, screen: drawer.screenName, near: drawer.sensorNear, cardHovered: drawer.cardHovered, slide: Math.round(drawer.slide * 100) / 100, width: drawer.contentWidth, height: drawer.contentHeight }; }
-            return JSON.stringify({ drawer: uiState.drawer, screen: uiState.drawerScreen, drawerEnabled: SettingsStore.data.edge_drawers !== false, power: info(powerDrawer), settings: info(settingsDrawer), media: info(mediaDrawer) });
+        function drawerClose(): void {
+            uiState.closeDrawer();
         }
-        function reloadSettings(): void { SettingsStore.reload(); }
-        function launcherSettings():string{SettingsStore.flush();uiState.close();uiState.stage=false;uiState.helpOpen=false;return JSON.stringify(SettingsStore.data);}
-        function previewPatch(value:string):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")SettingsStore.patch(JSON.parse(value));}
-        function previewUndo():void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")SettingsStore.undo();}
-        function previewClock():void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1"&&mainBar.targetFor("clock"))mainBar.targetFor("clock").cycleClock();}
-        function previewSecondary(id:string):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1"&&mainBar.targetFor(id))mainBar.targetFor(id).secondary();}
-        function previewModule(id:string):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")uiState.configureModule(id);}
-        function previewEditor(section:string):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1"&&uiState.stageEditor)uiState.stageEditor.previewBar(section);}
-        function previewRemove(id:string):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1"&&uiState.stageEditor)uiState.stageEditor.removeBarModule(id);}
-        function previewWallpaper(path:string,apply:bool):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1"&&uiState.stageEditor)uiState.stageEditor.chooseWallpaper(path,apply);}
-        function previewLayout(value:string):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")SettingsStore.autoLayout(value);}
-        function previewAlign(value:string):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")SettingsStore.alignWidgets(value);}
-        function previewFit():void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")SettingsStore.fitWidgets();}
-        function previewAutoStyle(value:bool):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")SettingsStore.setWidgetAutoStyle(value);}
+        function drawerStatus(): string {
+            function info(drawer) {
+                return {
+                    open: drawer.open,
+                    screen: drawer.screenName,
+                    near: drawer.sensorNear,
+                    cardHovered: drawer.cardHovered,
+                    slide: Math.round(drawer.slide * 100) / 100,
+                    width: drawer.contentWidth,
+                    height: drawer.contentHeight
+                };
+            }
+            return JSON.stringify({
+                drawer: uiState.drawer,
+                screen: uiState.drawerScreen,
+                drawerEnabled: SettingsStore.data.edge_drawers !== false,
+                power: info(powerDrawer),
+                settings: info(settingsDrawer),
+                media: info(mediaDrawer)
+            });
+        }
+        function reloadSettings(): void {
+            SettingsStore.reload();
+        }
+        function launcherSettings(): string {
+            SettingsStore.flush();
+            uiState.close();
+            uiState.stage = false;
+            uiState.helpOpen = false;
+            return JSON.stringify(SettingsStore.data);
+        }
+        function previewPatch(value: string): void {
+            if (Quickshell.env("RICE_STAGE_PREVIEW") === "1")
+                SettingsStore.patch(JSON.parse(value));
+        }
+        function previewUndo(): void {
+            if (Quickshell.env("RICE_STAGE_PREVIEW") === "1")
+                SettingsStore.undo();
+        }
+        function previewClock(): void {
+            if (Quickshell.env("RICE_STAGE_PREVIEW") === "1" && mainBar.targetFor("clock"))
+                mainBar.targetFor("clock").cycleClock();
+        }
+        function previewSecondary(id: string): void {
+            if (Quickshell.env("RICE_STAGE_PREVIEW") === "1" && mainBar.targetFor(id))
+                mainBar.targetFor(id).secondary();
+        }
+        function previewModule(id: string): void {
+            if (Quickshell.env("RICE_STAGE_PREVIEW") === "1")
+                uiState.configureModule(id);
+        }
+        function previewEditor(section: string): void {
+            if (Quickshell.env("RICE_STAGE_PREVIEW") === "1" && uiState.stageEditor)
+                uiState.stageEditor.previewBar(section);
+        }
+        function previewRemove(id: string): void {
+            if (Quickshell.env("RICE_STAGE_PREVIEW") === "1" && uiState.stageEditor)
+                uiState.stageEditor.removeBarModule(id);
+        }
+        function previewWallpaper(path: string, apply: bool): void {
+            if (Quickshell.env("RICE_STAGE_PREVIEW") === "1" && uiState.stageEditor)
+                uiState.stageEditor.chooseWallpaper(path, apply);
+        }
+        function previewLayout(value: string): void {
+            if (Quickshell.env("RICE_STAGE_PREVIEW") === "1")
+                SettingsStore.autoLayout(value);
+        }
+        function previewAlign(value: string): void {
+            if (Quickshell.env("RICE_STAGE_PREVIEW") === "1")
+                SettingsStore.alignWidgets(value);
+        }
+        function previewFit(): void {
+            if (Quickshell.env("RICE_STAGE_PREVIEW") === "1")
+                SettingsStore.fitWidgets();
+        }
+        function previewAutoStyle(value: bool): void {
+            if (Quickshell.env("RICE_STAGE_PREVIEW") === "1")
+                SettingsStore.setWidgetAutoStyle(value);
+        }
         function design(page: string): void {
-            if (SettingsIndex.designIds().indexOf(page) < 0) return;
-            uiState.stageTab=page;
-            if (!uiState.stage) uiState.toggleStage();
-            else if(uiState.stageEditor) uiState.stageEditor.tab=page;
+            if (SettingsIndex.designIds().indexOf(page) < 0)
+                return;
+            uiState.stageTab = page;
+            if (!uiState.stage)
+                uiState.toggleStage();
+            else if (uiState.stageEditor)
+                uiState.stageEditor.tab = page;
         }
         function configure(page: string): void {
-            if (SettingsIndex.systemPageIds().indexOf(page) < 0) return;
+            if (SettingsIndex.systemPageIds().indexOf(page) < 0)
+                return;
             uiState.settingsTo(page);
         }
 
@@ -238,43 +411,107 @@ ShellRoot {
         }
 
         function status(): string {
-            const content=mainBar.popupContent;
-            return JSON.stringify({ popup: uiState.active, screen: uiState.screen, stage: uiState.stage, wallpaperPicker: uiState.wallpaperPickerOpen,
-                drawer: uiState.drawer, drawerScreen: uiState.drawerScreen,
-                launcher: { open: uiState.launcherOpen, screen: uiState.launcherScreen, mode: uiState.launcherMode, loaded: launcherLoader.item !== null, backend: SettingsStore.data.launcher_backend || "native" },
-                barVisible: mainBar.visible, battery: mainBar.batteryReady ? mainBar.batteryPct : null,
+            const content = mainBar.popupContent;
+            return JSON.stringify({
+                popup: uiState.active,
+                screen: uiState.screen,
+                stage: uiState.stage,
+                wallpaperPicker: uiState.wallpaperPickerOpen,
+                drawer: uiState.drawer,
+                drawerScreen: uiState.drawerScreen,
+                launcher: {
+                    open: uiState.launcherOpen,
+                    screen: uiState.launcherScreen,
+                    mode: uiState.launcherMode,
+                    loaded: launcherLoader.item !== null,
+                    backend: SettingsStore.data.launcher_backend || "native"
+                },
+                barVisible: mainBar.visible,
+                battery: mainBar.batteryReady ? mainBar.batteryPct : null,
                 modules: SettingsStore.data.bar_layout,
-                workspaces:mainBar.workspaceIds,
-                shortcuts:uiState.helpOpen, settings:(uiState.stage&&uiState.stageTab==="system"),
-                settingsPage:uiState.settingsPage,
-                settingsDirty:uiState.stageEditor ? uiState.stageEditor.dirty : false,
-                desktopWidgets:SettingsStore.data.desktop_widgets.length,
-                desktopWidgetEditing:uiState.desktopWidgetEditing,
-                desktopWidgetControls:uiState.desktopWidgetControls,
-                desktopGrid:{enabled:SettingsStore.data.desktop_grid,size:SettingsStore.data.desktop_grid_size},
-                systemSampler:systemStats.active,
-                sessionActivity:{ready:SessionActivity.ready,active:SessionActivity.active,locked:SessionActivity.locked,outputs:SessionActivity.outputs},
-                dictation:DictationState.state,
-                weather:{active:WeatherState.active,icon:WeatherState.icon,temp:WeatherState.temperature,unit:WeatherState.unitLetter,label:WeatherState.temperatureLabel,loading:WeatherState.loading,error:WeatherState.error,location:WeatherState.locationName,condition:WeatherState.condition,days:WeatherState.forecastDays.length},
-                saving:SettingsStore.busy,settingsError:SettingsStore.error,hiddenModules:mainBar.hiddenModules,
-                contextModule:uiState.contextModule,
-                barReady:SettingsStore.ready,barFullscreen:mainBar.fullscreen,barScreen:mainBar.screenName,
-                autohide:{enabled:mainBar.autoHide,revealed:mainBar.revealed,pinned:mainBar.pinned,edge:mainBar.revealSensorVisible},
-                popupDetails:content?{compact:content.compact===undefined?null:content.compact,browsing:content.browsing===undefined?null:content.browsing,outputsOpen:content.outputsOpen===undefined?null:content.outputsOpen,microphoneOpen:content.microphoneOpen===undefined?null:content.microphoneOpen}:null,
-                clockCenter:mainBar.targetFor("clock")?mainBar.targetFor("clock").mapToItem(mainBar.contentItem,mainBar.targetFor("clock").width/2,0).x:null,
-                barGeometry:{width:mainBar.width,height:mainBar.height,top:mainBar.margins.top,left:mainBar.margins.left,reserved:mainBar.exclusiveZone},
-                theme:{accent:Theme.accent.toString(),background:Theme.bg.toString(),font:Theme.font,calendar:Theme.calendarStyle},
+                workspaces: mainBar.workspaceIds,
+                shortcuts: uiState.helpOpen,
+                settings: (uiState.stage && uiState.stageTab === "system"),
+                settingsPage: uiState.settingsPage,
+                settingsDirty: uiState.stageEditor ? uiState.stageEditor.dirty : false,
+                desktopWidgets: SettingsStore.data.desktop_widgets.length,
+                desktopWidgetEditing: uiState.desktopWidgetEditing,
+                desktopWidgetControls: uiState.desktopWidgetControls,
+                desktopGrid: {
+                    enabled: SettingsStore.data.desktop_grid,
+                    size: SettingsStore.data.desktop_grid_size
+                },
+                systemSampler: systemStats.active,
+                sessionActivity: {
+                    ready: SessionActivity.ready,
+                    active: SessionActivity.active,
+                    locked: SessionActivity.locked,
+                    outputs: SessionActivity.outputs
+                },
+                dictation: DictationState.state,
+                weather: {
+                    active: WeatherState.active,
+                    icon: WeatherState.icon,
+                    temp: WeatherState.temperature,
+                    unit: WeatherState.unitLetter,
+                    label: WeatherState.temperatureLabel,
+                    loading: WeatherState.loading,
+                    error: WeatherState.error,
+                    location: WeatherState.locationName,
+                    condition: WeatherState.condition,
+                    days: WeatherState.forecastDays.length
+                },
+                saving: SettingsStore.busy,
+                settingsError: SettingsStore.error,
+                hiddenModules: mainBar.hiddenModules,
+                contextModule: uiState.contextModule,
+                barReady: SettingsStore.ready,
+                barFullscreen: mainBar.fullscreen,
+                barScreen: mainBar.screenName,
+                autohide: {
+                    enabled: mainBar.autoHide,
+                    revealed: mainBar.revealed,
+                    pinned: mainBar.pinned,
+                    edge: mainBar.revealSensorVisible
+                },
+                popupDetails: content ? {
+                    compact: content.compact === undefined ? null : content.compact,
+                    browsing: content.browsing === undefined ? null : content.browsing,
+                    outputsOpen: content.outputsOpen === undefined ? null : content.outputsOpen,
+                    microphoneOpen: content.microphoneOpen === undefined ? null : content.microphoneOpen
+                } : null,
+                clockCenter: mainBar.targetFor("clock") ? mainBar.targetFor("clock").mapToItem(mainBar.contentItem, mainBar.targetFor("clock").width / 2, 0).x : null,
+                barGeometry: {
+                    width: mainBar.width,
+                    height: mainBar.height,
+                    top: mainBar.margins.top,
+                    left: mainBar.margins.left,
+                    reserved: mainBar.exclusiveZone
+                },
+                theme: {
+                    accent: Theme.accent.toString(),
+                    background: Theme.bg.toString(),
+                    font: Theme.font,
+                    calendar: Theme.calendarStyle
+                },
                 editor: uiState.stage && stageLoader.item ? {
-                    tab: stageLoader.item.tab, dirty: stageLoader.item.dirty,
-                    selectedModule:stageLoader.item.currentBarModule,moduleSection:stageLoader.item.barSection,effectiveOptions:stageLoader.item.barOptions,
-                    selectedWallpaper:stageLoader.item.currentWallpaper,libraryError:stageLoader.item.libraryError,canUndo:SettingsStore.canUndo,
+                    tab: stageLoader.item.tab,
+                    dirty: stageLoader.item.dirty,
+                    selectedModule: stageLoader.item.currentBarModule,
+                    moduleSection: stageLoader.item.barSection,
+                    effectiveOptions: stageLoader.item.barOptions,
+                    selectedWallpaper: stageLoader.item.currentWallpaper,
+                    libraryError: stageLoader.item.libraryError,
+                    canUndo: SettingsStore.canUndo,
                     confirmClose: stageLoader.item.closePending,
-                    arranging:stageLoader.item.arranging,
-                    draft: stageLoader.item.draft, message: stageLoader.item.status,
+                    arranging: stageLoader.item.arranging,
+                    draft: stageLoader.item.draft,
+                    message: stageLoader.item.status,
                     wallpapers: stageLoader.item.walls.length,
                     thumbnailItems: stageLoader.item.thumbnailItems,
                     matches: stageLoader.item.filteredWalls.length
-                } : null });
+                } : null
+            });
         }
     }
 }

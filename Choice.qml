@@ -12,7 +12,8 @@ Controls.ComboBox {
     valueRole: "value"
     implicitHeight: Theme.rowHeight
     implicitWidth: 170
-    font.family: Theme.font; font.pixelSize: 13
+    font.family: Theme.font
+    font.pixelSize: 13
     palette.buttonText: Theme.text
     palette.text: Theme.text
     palette.window: Theme.panel
@@ -32,11 +33,17 @@ Controls.ComboBox {
     onActivated: chosen(currentValue)
     background: Rectangle {
         radius: Theme.smallRadius
-        color: root.activeFocus ? Theme.controlActive
-            : root.hovered ? Theme.controlHover
-            : Theme.control
+        color: root.activeFocus ? Theme.controlActive : root.hovered ? Theme.controlHover : Theme.control
         border.width: 1
         border.color: root.activeFocus ? Theme.accent : Theme.hairline
     }
-    contentItem: Text { leftPadding:12; rightPadding:28; text:root.displayText; elide:Text.ElideRight; verticalAlignment:Text.AlignVCenter; color:Theme.text; font:root.font }
+    contentItem: Text {
+        leftPadding: 12
+        rightPadding: 28
+        text: root.displayText
+        elide: Text.ElideRight
+        verticalAlignment: Text.AlignVCenter
+        color: Theme.text
+        font: root.font
+    }
 }

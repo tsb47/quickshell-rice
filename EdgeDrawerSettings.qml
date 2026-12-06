@@ -14,19 +14,24 @@ Flickable {
     clip: true
     contentHeight: body.implicitHeight + 24
     boundsBehavior: Flickable.StopAtBounds
-    Controls.ScrollBar.vertical: Controls.ScrollBar { active: true }
+    Controls.ScrollBar.vertical: Controls.ScrollBar {
+        active: true
+    }
 
     function setValue(key, value) {
-        if (editor) editor.setValue(key, value);
-        else if (settings) settings.change(key, value);
+        if (editor)
+            editor.setValue(key, value);
+        else if (settings)
+            settings.change(key, value);
     }
     function reset() {
-        if (!settings) return;
-        const keys = ["edge_drawers", "edge_drawer_settings", "edge_drawer_media", "edge_drawer_power",
-                      "edge_drawer_delay", "edge_drawer_motion", "edge_drawer_handles", "glass_blur"];
+        if (!settings)
+            return;
+        const keys = ["edge_drawers", "edge_drawer_settings", "edge_drawer_media", "edge_drawer_power", "edge_drawer_delay", "edge_drawer_motion", "edge_drawer_handles", "glass_blur"];
         const patch = {};
         keys.forEach(key => patch[key] = settings ? settings.defaults[key] : undefined);
-        if (editor && editor.settings) editor.settings.patch(patch);
+        if (editor && editor.settings)
+            editor.settings.patch(patch);
     }
 
     Column {
@@ -44,7 +49,10 @@ Flickable {
                 font.weight: Font.DemiBold
                 anchors.verticalCenter: parent.verticalCenter
             }
-            Item { width: Math.max(0, parent.width - 260); height: 1 }
+            Item {
+                width: Math.max(0, parent.width - 260)
+                height: 1
+            }
             ActionButton {
                 text: "Reset"
                 symbol: "restart"
@@ -59,7 +67,9 @@ Flickable {
             text: "Hover the outer few pixels of the left, right, or bottom edge. A tab pops out, then the glass sheet slides in. Click the tab or the edge strip to open immediately."
         }
 
-        SectionHeader { text: "General" }
+        SectionHeader {
+            text: "General"
+        }
         SettingToggle {
             width: parent.width
             label: "Enable edge drawers"
@@ -79,7 +89,9 @@ Flickable {
             onChanged: value => root.setValue("glass_blur", value)
         }
 
-        SectionHeader { text: "Feel" }
+        SectionHeader {
+            text: "Feel"
+        }
         SettingSlider {
             width: parent.width
             label: "Open after hover"
@@ -112,7 +124,9 @@ Flickable {
             text: "100% is the tuned default. Lower values are snappier; higher values let the sheet settle more slowly. The global animation switch still applies."
         }
 
-        SectionHeader { text: "Edges" }
+        SectionHeader {
+            text: "Edges"
+        }
         SettingToggle {
             width: parent.width
             label: "Left · quick settings"

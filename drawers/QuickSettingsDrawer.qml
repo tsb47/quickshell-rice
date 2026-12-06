@@ -23,7 +23,10 @@ Item {
     readonly property bool muted: !!(sink && sink.audio && sink.audio.muted)
     readonly property int connectedDevices: bar ? bar.bluetoothCount : 0
 
-    SystemClock { id: clock; precision: SystemClock.Minutes }
+    SystemClock {
+        id: clock
+        precision: SystemClock.Minutes
+    }
 
     Flickable {
         anchors.fill: parent
@@ -31,7 +34,7 @@ Item {
         clip: true
         contentHeight: body.implicitHeight
         boundsBehavior: Flickable.StopAtBounds
-        Controls.ScrollBar.vertical: Controls.ScrollBar { }
+        Controls.ScrollBar.vertical: Controls.ScrollBar {}
 
         Column {
             id: body
@@ -43,7 +46,9 @@ Item {
                 Column {
                     width: parent.width - 88
                     spacing: 2
-                    SectionLabel { text: "QUICK SETTINGS" }
+                    SectionLabel {
+                        text: "QUICK SETTINGS"
+                    }
                     Text {
                         text: Qt.formatDateTime(clock.date, "dddd d MMMM")
                         color: Theme.text
@@ -80,7 +85,8 @@ Item {
                     meta: root.adapter && root.adapter.enabled ? (root.connectedDevices > 0 ? root.connectedDevices + " linked" : "On") : "Off"
                     active: !!root.adapter && root.adapter.enabled
                     enabled: !!root.adapter
-                    onClicked: if (root.adapter) root.adapter.enabled = !root.adapter.enabled
+                    onClicked: if (root.adapter)
+                        root.adapter.enabled = !root.adapter.enabled
                 }
                 QuickTile {
                     width: (parent.width - 14) / 3
@@ -95,7 +101,9 @@ Item {
             }
 
             // Sound ----------------------------------------------------------
-            SectionHeader { text: "Sound" }
+            SectionHeader {
+                text: "Sound"
+            }
             Row {
                 width: parent.width
                 spacing: 8
@@ -104,14 +112,18 @@ Item {
                     tooltip: root.muted ? "Unmute" : "Mute"
                     primary: root.muted
                     enabled: !!root.sink && !!root.sink.audio
-                    onClicked: if (root.sink && root.sink.audio) root.sink.audio.muted = !root.sink.audio.muted
+                    onClicked: if (root.sink && root.sink.audio)
+                        root.sink.audio.muted = !root.sink.audio.muted
                 }
                 HSlider {
                     width: parent.width - 104
                     value: root.sink && root.sink.audio ? root.sink.audio.volume : 0
                     label: "Output volume"
                     enabled: !!root.sink && !!root.sink.audio
-                    onMoved: value => { if (root.sink && root.sink.audio) root.sink.audio.volume = value; }
+                    onMoved: value => {
+                        if (root.sink && root.sink.audio)
+                            root.sink.audio.volume = value;
+                    }
                 }
                 Text {
                     width: 40
@@ -134,7 +146,9 @@ Item {
             }
 
             // Display --------------------------------------------------------
-            SectionHeader { text: "Display" }
+            SectionHeader {
+                text: "Display"
+            }
             BrightnessControl {
                 width: parent.width
                 showTitle: false
@@ -143,22 +157,34 @@ Item {
             }
 
             // Appearance -----------------------------------------------------
-            SectionHeader { text: "Appearance" }
+            SectionHeader {
+                text: "Appearance"
+            }
             Row {
                 width: parent.width
                 spacing: 6
                 Repeater {
                     model: [
-                        { value: "auto", label: "Auto" },
-                        { value: "dark", label: "Dark" },
-                        { value: "light", label: "Light" }
+                        {
+                            value: "auto",
+                            label: "Auto"
+                        },
+                        {
+                            value: "dark",
+                            label: "Dark"
+                        },
+                        {
+                            value: "light",
+                            label: "Light"
+                        }
                     ]
                     ActionButton {
                         required property var modelData
                         width: (parent.width - 12) / 3
                         text: modelData.label
                         primary: root.settings && root.settings.data.theme_mode === modelData.value
-                        onClicked: if (root.settings) root.settings.change("theme_mode", modelData.value)
+                        onClicked: if (root.settings)
+                            root.settings.change("theme_mode", modelData.value)
                     }
                 }
             }
@@ -170,25 +196,39 @@ Item {
                 to: 0.95
                 step: 0.01
                 percent: true
-                onChanged: value => { if (root.settings) root.settings.change("panel_opacity", value); }
+                onChanged: value => {
+                    if (root.settings)
+                        root.settings.change("panel_opacity", value);
+                }
             }
             SettingToggle {
                 width: parent.width
                 label: "Animations"
                 value: root.settings ? root.settings.data.animations_enabled : true
-                onChanged: value => { if (root.settings) root.settings.change("animations_enabled", value); }
+                onChanged: value => {
+                    if (root.settings)
+                        root.settings.change("animations_enabled", value);
+                }
             }
             SettingToggle {
                 width: parent.width
                 label: "Edge drawers"
                 value: root.settings ? root.settings.data.edge_drawers !== false : true
-                onChanged: value => { if (root.settings) root.settings.change("edge_drawers", value); if (!value) root.ui.closeDrawer(); }
+                onChanged: value => {
+                    if (root.settings)
+                        root.settings.change("edge_drawers", value);
+                    if (!value)
+                        root.ui.closeDrawer();
+                }
             }
             SettingToggle {
                 width: parent.width
                 label: "Frosted glass"
                 value: root.settings ? root.settings.data.glass_blur !== false : true
-                onChanged: value => { if (root.settings) root.settings.change("glass_blur", value); }
+                onChanged: value => {
+                    if (root.settings)
+                        root.settings.change("glass_blur", value);
+                }
             }
             ActionButton {
                 width: parent.width
@@ -197,10 +237,16 @@ Item {
                 onClicked: root.ui.openDesign("drawers")
             }
 
-            Rectangle { width: parent.width; height: 1; color: Theme.hairline }
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: Theme.hairline
+            }
 
             // Design shortcuts ----------------------------------------------
-            SectionHeader { text: "Design" }
+            SectionHeader {
+                text: "Design"
+            }
             Grid {
                 id: designGrid
                 width: parent.width
@@ -208,15 +254,51 @@ Item {
                 spacing: 6
                 Repeater {
                     model: [
-                        { label: "Wallpaper", symbol: "screen", tab: "wallpaper" },
-                        { label: "Windows", symbol: "stage", tab: "look" },
-                        { label: "Bar", symbol: "workspaces", tab: "bar" },
-                        { label: "Drawers", symbol: "more", tab: "drawers" },
-                        { label: "Widgets", symbol: "system", tab: "widgets" },
-                        { label: "Motion", symbol: "clock", tab: "animations" },
-                        { label: "Launcher", symbol: "search", tab: "launcher" },
-                        { label: "Fonts & styles", symbol: "note", tab: "styles" },
-                        { label: "Wallpaper colours", symbol: "eye", tab: "colours" }
+                        {
+                            label: "Wallpaper",
+                            symbol: "screen",
+                            tab: "wallpaper"
+                        },
+                        {
+                            label: "Windows",
+                            symbol: "stage",
+                            tab: "look"
+                        },
+                        {
+                            label: "Bar",
+                            symbol: "workspaces",
+                            tab: "bar"
+                        },
+                        {
+                            label: "Drawers",
+                            symbol: "more",
+                            tab: "drawers"
+                        },
+                        {
+                            label: "Widgets",
+                            symbol: "system",
+                            tab: "widgets"
+                        },
+                        {
+                            label: "Motion",
+                            symbol: "clock",
+                            tab: "animations"
+                        },
+                        {
+                            label: "Launcher",
+                            symbol: "search",
+                            tab: "launcher"
+                        },
+                        {
+                            label: "Fonts & styles",
+                            symbol: "note",
+                            tab: "styles"
+                        },
+                        {
+                            label: "Wallpaper colours",
+                            symbol: "eye",
+                            tab: "colours"
+                        }
                     ]
                     MenuRow {
                         required property var modelData
@@ -230,7 +312,9 @@ Item {
             }
 
             // System shortcuts ----------------------------------------------
-            SectionHeader { text: "System" }
+            SectionHeader {
+                text: "System"
+            }
             Grid {
                 id: systemGrid
                 width: parent.width
@@ -238,16 +322,56 @@ Item {
                 spacing: 6
                 Repeater {
                     model: [
-                        { label: "Sound", symbol: "audio", page: "sound" },
-                        { label: "Network", symbol: "network", page: "network" },
-                        { label: "Bluetooth", symbol: "bluetooth", page: "bluetooth" },
-                        { label: "Power", symbol: "power", page: "power" },
-                        { label: "Displays", symbol: "screen", page: "display" },
-                        { label: "Notifications", symbol: "notifications", page: "notifications" },
-                        { label: "Lock & sleep", symbol: "lock", page: "lock" },
-                        { label: "Shortcuts", symbol: "help", page: "shortcuts" },
-                        { label: "Agents", symbol: "agent", page: "agents" },
-                        { label: "System monitor", symbol: "system", page: "about" }
+                        {
+                            label: "Sound",
+                            symbol: "audio",
+                            page: "sound"
+                        },
+                        {
+                            label: "Network",
+                            symbol: "network",
+                            page: "network"
+                        },
+                        {
+                            label: "Bluetooth",
+                            symbol: "bluetooth",
+                            page: "bluetooth"
+                        },
+                        {
+                            label: "Power",
+                            symbol: "power",
+                            page: "power"
+                        },
+                        {
+                            label: "Displays",
+                            symbol: "screen",
+                            page: "display"
+                        },
+                        {
+                            label: "Notifications",
+                            symbol: "notifications",
+                            page: "notifications"
+                        },
+                        {
+                            label: "Lock & sleep",
+                            symbol: "lock",
+                            page: "lock"
+                        },
+                        {
+                            label: "Shortcuts",
+                            symbol: "help",
+                            page: "shortcuts"
+                        },
+                        {
+                            label: "Agents",
+                            symbol: "agent",
+                            page: "agents"
+                        },
+                        {
+                            label: "System monitor",
+                            symbol: "system",
+                            page: "about"
+                        }
                     ]
                     MenuRow {
                         required property var modelData

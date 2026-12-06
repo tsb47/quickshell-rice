@@ -16,13 +16,14 @@ Controls.AbstractButton {
     Accessible.name: text + (subtext ? ", " + subtext : "")
     background: Rectangle {
         radius: Theme.smallRadius
-        color: root.active ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20)
-            : root.down ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.24)
-            : root.hovered ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
-            : "transparent"
+        color: root.active ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20) : root.down ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.24) : root.hovered ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12) : "transparent"
         border.width: root.activeFocus ? 1 : 0
         border.color: Theme.accent
-        Behavior on color { ColorAnimation { duration: Motion.duration(65) } }
+        Behavior on color {
+            ColorAnimation {
+                duration: Motion.duration(65)
+            }
+        }
     }
     contentItem: Item {
         Icon {

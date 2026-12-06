@@ -12,19 +12,24 @@ PanelWindow {
     property var ui
     property string screenName: ""
     property Component content
-    readonly property var loadedContent:loader.item
+    readonly property var loadedContent: loader.item
     property int contentWidth: 360
     property bool alignRight: true
     property real cardX: 12
     property bool pointerInside: false
-    readonly property bool targetHovered:!!target&&target.hovered===true
+    readonly property bool targetHovered: !!target && target.hovered === true
     readonly property bool shown: popupId.length > 0 && ui.active === popupId && ui.screen === screenName
     readonly property bool atBottom: !!host && host.atBottom
     readonly property real barBottom: host && host.visible ? (atBottom ? host.margins.bottom : host.margins.top) + host.height : 0
     readonly property int verticalGap: 14
-    readonly property real cardY: atBottom ? Math.max(verticalGap,height-frame.height-verticalGap) : verticalGap
+    readonly property real cardY: atBottom ? Math.max(verticalGap, height - frame.height - verticalGap) : verticalGap
     screen: host ? host.screen : null
-    anchors { top: true; bottom: true; left: true; right: true }
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
     margins.top: atBottom ? 0 : barBottom
     margins.bottom: atBottom ? barBottom : 0
     exclusionMode: ExclusionMode.Ignore
@@ -36,7 +41,8 @@ PanelWindow {
     HyprlandFocusGrab {
         windows: root.host && root.host.visible ? [root, root.host] : [root]
         active: root.shown
-        onCleared: if (root.shown) root.ui.close()
+        onCleared: if (root.shown)
+            root.ui.close()
     }
     // The surface starts below the bar, keeping module switching one-click.
 
@@ -48,31 +54,62 @@ PanelWindow {
             x = host.margins.left + point.x + (target.width - frame.width) / 2;
         }
         cardX = Math.max(12, Math.min(root.width - frame.width - 12, x));
-        if (shown) frame.forceActiveFocus();
+        if (shown)
+            frame.forceActiveFocus();
     }
     function updateAutoClose() {
-        if (!shown || !ui || ui.pinned) { autoClose.stop(); return; }
-        if (pointerInside || targetHovered) { autoClose.stop(); return; }
-        if (surfaceHover.hovered) { autoClose.restart(); return; }
+        if (!shown || !ui || ui.pinned) {
+            autoClose.stop();
+            return;
+        }
+        if (pointerInside || targetHovered) {
+            autoClose.stop();
+            return;
+        }
+        if (surfaceHover.hovered) {
+            autoClose.restart();
+            return;
+        }
         autoClose.stop();
     }
     onPointerInsideChanged: Qt.callLater(root.updateAutoClose)
     onTargetHoveredChanged: Qt.callLater(root.updateAutoClose)
-    onShownChanged: { root.updateAutoClose(); if (shown) Qt.callLater(positionCard); }
+    onShownChanged: {
+        root.updateAutoClose();
+        if (shown)
+            Qt.callLater(positionCard);
+    }
     Timer {
         id: autoClose
         interval: 260
-        onTriggered: if (root.shown && root.ui && !root.ui.pinned && !root.pointerInside && !root.targetHovered && surfaceHover.hovered) root.ui.close()
+        onTriggered: if (root.shown && root.ui && !root.ui.pinned && !root.pointerInside && !root.targetHovered && surfaceHover.hovered)
+            root.ui.close()
     }
-    onTargetChanged: if (shown) Qt.callLater(positionCard)
-    onPopupIdChanged: if (shown) Qt.callLater(positionCard)
-    onWidthChanged: if (shown) Qt.callLater(positionCard)
-    Connections{target:root.host;function onHeightChanged(){if(root.shown)Qt.callLater(root.positionCard);}function onWidthChanged(){if(root.shown)Qt.callLater(root.positionCard);}}
+    onTargetChanged: if (shown)
+        Qt.callLater(positionCard)
+    onPopupIdChanged: if (shown)
+        Qt.callLater(positionCard)
+    onWidthChanged: if (shown)
+        Qt.callLater(positionCard)
+    Connections {
+        target: root.host
+        function onHeightChanged() {
+            if (root.shown)
+                Qt.callLater(root.positionCard);
+        }
+        function onWidthChanged() {
+            if (root.shown)
+                Qt.callLater(root.positionCard);
+        }
+    }
 
     MouseArea {
         anchors.fill: parent
         onPressed: root.ui.close()
-        HoverHandler { id: surfaceHover; onHoveredChanged: root.updateAutoClose() }
+        HoverHandler {
+            id: surfaceHover
+            onHoveredChanged: root.updateAutoClose()
+        }
     }
     FocusScope {
         id: frame
@@ -84,23 +121,45 @@ PanelWindow {
         scale: root.shown ? 1 : 0.94
         transformOrigin: root.atBottom ? Item.Bottom : Item.Top
         focus: root.shown
-        Behavior on opacity { NumberAnimation { duration: Motion.duration(root.shown ? 140 : 90); easing.type: root.shown ? Easing.OutCubic : Easing.InCubic } }
-        Behavior on scale { NumberAnimation { duration: Motion.duration(root.shown ? 170 : 110); easing.type: root.shown ? Easing.OutBack : Easing.InCubic; easing.overshoot: 1.08 } }
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Motion.duration(root.shown ? 140 : 90)
+                easing.type: root.shown ? Easing.OutCubic : Easing.InCubic
+            }
+        }
+        Behavior on scale {
+            NumberAnimation {
+                duration: Motion.duration(root.shown ? 170 : 110)
+                easing.type: root.shown ? Easing.OutBack : Easing.InCubic
+                easing.overshoot: 1.08
+            }
+        }
         Keys.onEscapePressed: root.ui.close()
         Rectangle {
             anchors.fill: parent
             anchors.margins: -2
             y: 2
-            radius: Math.min(Theme.radius, 12) + 2
+            radius: Theme.windowRadius + 2
             color: "#1c000000"
         }
-        MouseArea { anchors.fill: parent; onPressed: event => { if(root.ui) root.ui.pinned = true; event.accepted = true } }
+        MouseArea {
+            anchors.fill: parent
+            onPressed: event => {
+                if (root.ui)
+                    root.ui.pinned = true;
+                event.accepted = true;
+            }
+        }
         TapHandler {
             acceptedButtons: Qt.AllButtons
             gesturePolicy: TapHandler.ReleaseWithinBounds
-            onPressedChanged: if (pressed && root.ui) root.ui.pinned = true
+            onPressedChanged: if (pressed && root.ui)
+                root.ui.pinned = true
         }
-        HoverHandler { id: contentHover; onHoveredChanged: root.pointerInside = hovered }
+        HoverHandler {
+            id: contentHover
+            onHoveredChanged: root.pointerInside = hovered
+        }
         Loader {
             id: loader
             anchors.fill: parent

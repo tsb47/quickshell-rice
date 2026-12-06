@@ -41,8 +41,12 @@ Card {
     // A Timer is destroyed with this popup; Qt.callLater closures survived
     // destruction and threw "invalid context" errors when switching popups.
     Timer {
-        interval: 0; running: true
-        onTriggered: { root.ensureSelection(true); search.forceActiveFocus(); }
+        interval: 0
+        running: true
+        onTriggered: {
+            root.ensureSelection(true);
+            search.forceActiveFocus();
+        }
     }
 
     function isSpecial(client) {
@@ -50,15 +54,18 @@ Card {
         return !workspace.id || workspace.id <= 0 || workspace.type === "special";
     }
     function workspaceKey(client) {
-        if (isSpecial(client)) return "special:" + ((client.workspace && client.workspace.name) || "");
+        if (isSpecial(client))
+            return "special:" + ((client.workspace && client.workspace.name) || "");
         return String((client.workspace && client.workspace.id) || 0);
     }
     function workspaceLabel(client) {
         const workspace = client.workspace || {};
         const key = String(workspace.id || workspace.name || "");
         const names = settings && settings.data.workspace_names ? settings.data.workspace_names : {};
-        if (names[key]) return names[key];
-        if (isSpecial(client)) return workspace.name ? String(workspace.name).replace("special:", "") : "Special";
+        if (names[key])
+            return names[key];
+        if (isSpecial(client))
+            return workspace.name ? String(workspace.name).replace("special:", "") : "Special";
         return workspace.name || String(workspace.id || "?");
     }
     function focusRank(client) {
@@ -72,16 +79,23 @@ Card {
         const clients = DesktopState.clients || [];
         const query = searchText.toLowerCase();
         let list = clients.filter(client => {
-            if (!client) return false;
-            if (!includeSpecial && isSpecial(client)) return false;
-            if (scope === "current" && !isSpecial(client) && client.workspace.id !== currentWorkspace) return false;
-            if (query.length && searchTextFor(client).indexOf(query) < 0) return false;
+            if (!client)
+                return false;
+            if (!includeSpecial && isSpecial(client))
+                return false;
+            if (scope === "current" && !isSpecial(client) && client.workspace.id !== currentWorkspace)
+                return false;
+            if (query.length && searchTextFor(client).indexOf(query) < 0)
+                return false;
             return true;
         });
         list.sort((a, b) => {
-            if (sortMode === "recent") return focusRank(a) - focusRank(b) || String(a.title || "").localeCompare(String(b.title || ""));
-            if (sortMode === "app") return String(a.class || "").localeCompare(String(b.class || "")) || focusRank(a) - focusRank(b);
-            if (sortMode === "title") return String(a.title || a.class || "").localeCompare(String(b.title || b.class || "")) || focusRank(a) - focusRank(b);
+            if (sortMode === "recent")
+                return focusRank(a) - focusRank(b) || String(a.title || "").localeCompare(String(b.title || ""));
+            if (sortMode === "app")
+                return String(a.class || "").localeCompare(String(b.class || "")) || focusRank(a) - focusRank(b);
+            if (sortMode === "title")
+                return String(a.title || a.class || "").localeCompare(String(b.title || b.class || "")) || focusRank(a) - focusRank(b);
             const aw = isSpecial(a) ? 0 : ((a.workspace && a.workspace.id) || 0);
             const bw = isSpecial(b) ? 0 : ((b.workspace && b.workspace.id) || 0);
             return aw - bw || focusRank(a) - focusRank(b) || String(a.title || "").localeCompare(String(b.title || ""));
@@ -94,7 +108,12 @@ Card {
         let index = 0;
         if (!grouped) {
             for (const client of list) {
-                out.push({kind: "window", client: client, windowIndex: index++, key: "w:" + client.address});
+                out.push({
+                    kind: "window",
+                    client: client,
+                    windowIndex: index++,
+                    key: "w:" + client.address
+                });
             }
             return out;
         }
@@ -105,51 +124,76 @@ Card {
                 lastKey = key;
                 const count = list.filter(item => workspaceKey(item) === key).length;
                 const prefix = isSpecial(client) ? "Special" : "Workspace";
-                out.push({kind: "header", key: "h:" + key, label: prefix + " " + workspaceLabel(client) + " · " + count});
+                out.push({
+                    kind: "header",
+                    key: "h:" + key,
+                    label: prefix + " " + workspaceLabel(client) + " · " + count
+                });
             }
-            out.push({kind: "window", client: client, windowIndex: index++, key: "w:" + client.address});
+            out.push({
+                kind: "window",
+                client: client,
+                windowIndex: index++,
+                key: "w:" + client.address
+            });
         }
         return out;
     }
     function ensureSelection(preferActive) {
         const order = windowOrder;
-        if (!order.length) { selectedAddress = ""; return; }
-        if (order.indexOf(selectedAddress) >= 0) return;
-        if (preferActive && order.indexOf(activeAddress) >= 0) { selectedAddress = activeAddress; return; }
+        if (!order.length) {
+            selectedAddress = "";
+            return;
+        }
+        if (order.indexOf(selectedAddress) >= 0)
+            return;
+        if (preferActive && order.indexOf(activeAddress) >= 0) {
+            selectedAddress = activeAddress;
+            return;
+        }
         selectedAddress = order[0];
     }
     function revealSelection() {
         const index = rows.findIndex(row => row.kind === "window" && row.client.address === selectedAddress);
-        if (index >= 0) list.positionViewAtIndex(index, ListView.Contain);
+        if (index >= 0)
+            list.positionViewAtIndex(index, ListView.Contain);
     }
     function moveSelection(delta) {
         const order = windowOrder;
-        if (!order.length) return;
+        if (!order.length)
+            return;
         let index = order.indexOf(selectedAddress);
-        if (index < 0) index = delta > 0 ? -1 : 0;
+        if (index < 0)
+            index = delta > 0 ? -1 : 0;
         index = Math.max(0, Math.min(order.length - 1, index + delta));
         selectedAddress = order[index];
         revealSelection();
     }
     function activateSelection() {
         const row = rows.find(item => item.kind === "window" && item.client.address === selectedAddress);
-        if (row) focusClient(row.client);
-        else if (windows.length) focusClient(windows[0]);
+        if (row)
+            focusClient(row.client);
+        else if (windows.length)
+            focusClient(windows[0]);
     }
     function focusClient(client) {
-        if (!client) return;
+        if (!client)
+            return;
         Hyprland.dispatch('hl.dsp.focus({window=' + JSON.stringify("address:" + client.address) + '})');
         ui.close();
     }
     function closeClient(client) {
-        if (!client) return;
+        if (!client)
+            return;
         Hyprland.dispatch('hl.dsp.window.close({window=' + JSON.stringify("address:" + client.address) + '})');
         DesktopState.refresh();
     }
     function rowSubtext(client) {
         const parts = [];
-        if (options.showApp !== false) parts.push(String(client.class || ""));
-        if (options.showWorkspace !== false) parts.push("Workspace " + workspaceLabel(client));
+        if (options.showApp !== false)
+            parts.push(String(client.class || ""));
+        if (options.showWorkspace !== false)
+            parts.push("Workspace " + workspaceLabel(client));
         return parts.filter(part => part.length > 0).join(" · ");
     }
 
@@ -199,7 +243,9 @@ Card {
             width: parent.width
             spacing: 5
             Repeater {
-                model: Array.from({length: Math.max(4, ...root.windows.filter(w => w.workspace && w.workspace.id).map(w => w.workspace.id))}, (_, i) => i + 1).slice(0, 30)
+                model: Array.from({
+                    length: Math.max(4, ...root.windows.filter(w => w.workspace && w.workspace.id).map(w => w.workspace.id))
+                }, (_, i) => i + 1).slice(0, 30)
                 ActionButton {
                     required property int modelData
                     text: String(modelData) + (root.settings && root.settings.data.workspace_names[String(modelData)] ? " · " + root.settings.data.workspace_names[String(modelData)] : "") + " (" + root.windows.filter(w => w.workspace && w.workspace.id === modelData).length + ")"
@@ -214,13 +260,29 @@ Card {
         Row {
             visible: root.workspaceMode && !!root.settings
             spacing: 5
-            Field { id: workspaceNumber; width: 52; text: "1"; Accessible.name: "Workspace number"; validator: IntValidator { bottom: 1; top: 99 } }
-            Field { id: workspaceName; width: 170; placeholderText: "Workspace label"; Accessible.name: "Workspace label" }
+            Field {
+                id: workspaceNumber
+                width: 52
+                text: "1"
+                Accessible.name: "Workspace number"
+                validator: IntValidator {
+                    bottom: 1
+                    top: 99
+                }
+            }
+            Field {
+                id: workspaceName
+                width: 170
+                placeholderText: "Workspace label"
+                Accessible.name: "Workspace label"
+            }
             ActionButton {
                 text: "Name"
                 enabled: workspaceNumber.acceptableInput
                 onClicked: {
-                    const names = Object.assign({}, root.settings.data.workspace_names, {[workspaceNumber.text]: workspaceName.text});
+                    const names = Object.assign({}, root.settings.data.workspace_names, {
+                        [workspaceNumber.text]: workspaceName.text
+                    });
                     root.settings.change("workspace_names", names);
                 }
             }
@@ -261,7 +323,8 @@ Card {
                         subtext: modelData.kind === "window" ? root.rowSubtext(modelData.client) : ""
                         active: modelData.kind === "window" && root.selectedAddress === modelData.client.address
                         trailing: modelData.kind === "window" && root.options.showActive !== false && modelData.client.address === root.activeAddress ? "●" : ""
-                        onClicked: if (modelData.kind === "window") root.focusClient(modelData.client)
+                        onClicked: if (modelData.kind === "window")
+                            root.focusClient(modelData.client)
                     }
 
                     Item {
@@ -273,7 +336,8 @@ Card {
                             symbol: "close"
                             tooltip: "Close window"
                             implicitHeight: 34
-                            onClicked: if (modelData.kind === "window") root.closeClient(modelData.client)
+                            onClicked: if (modelData.kind === "window")
+                                root.closeClient(modelData.client)
                         }
                     }
                 }

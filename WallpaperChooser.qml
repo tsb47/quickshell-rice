@@ -51,12 +51,17 @@ PanelWindow {
     readonly property real carouselRadius: Math.max(780, width * 0.56)
     readonly property real backdropScale: 0.45
     readonly property var filteredWalls: WallpaperModel.filter(walls, query, collection, settings.data, currentPath)
-    function isFavourite(path) { return WallpaperModel.favourite(settings.data, path); }
-    function url(path) { return WallpaperModel.url(path); }
+    function isFavourite(path) {
+        return WallpaperModel.favourite(settings.data, path);
+    }
+    function url(path) {
+        return WallpaperModel.url(path);
+    }
     property double lastCue: 0
     function cue() {
         const now = Date.now();
-        if (now - lastCue < 120) return;
+        if (now - lastCue < 120)
+            return;
         lastCue = now;
         Quickshell.execDetached(["paplay", "--volume=12000", "/usr/share/sounds/freedesktop/stereo/audio-volume-change.oga"]);
     }
@@ -66,24 +71,29 @@ PanelWindow {
         pickedPath = "";
     }
     function restoreTheme() {
-        if (root.originalRoles && Object.keys(root.originalRoles).length) Theme.colors = root.originalRoles;
+        if (root.originalRoles && Object.keys(root.originalRoles).length)
+            Theme.colors = root.originalRoles;
         Theme.isLight = root.originalIsLight;
     }
     function adoptCatalogue(rows) {
-        if (!Array.isArray(rows)) { root.libraryError = "Could not load the wallpaper library."; return; }
+        if (!Array.isArray(rows)) {
+            root.libraryError = "Could not load the wallpaper library.";
+            return;
+        }
         root.walls = rows;
         root.libraryError = "";
         root.catalogueLoaded = true;
         if (!root.initialCollectionSet) {
             root.initialCollectionSet = true;
             const names = Array.from(new Set(rows.map(w => w.folder)));
-            const preferred = names.find(f => /^favourites? wallpapers?$/i.test(f))
-                || names.find(f => /^favorites?$/i.test(f))
-                || names.find(f => /favourite|favorite/i.test(f));
+            const preferred = names.find(f => /^favourites? wallpapers?$/i.test(f)) || names.find(f => /^favorites?$/i.test(f)) || names.find(f => /favourite|favorite/i.test(f));
             const starred = settings.data.wallpaper_favourites || [];
-            if (preferred && rows.some(w => w.folder === preferred)) root.collection = "folder:" + preferred;
-            else if (starred.length > 0) root.collection = "favourites";
-            else root.collection = "all";
+            if (preferred && rows.some(w => w.folder === preferred))
+                root.collection = "folder:" + preferred;
+            else if (starred.length > 0)
+                root.collection = "favourites";
+            else
+                root.collection = "all";
         }
         root.selectedPath = root.currentPath;
         Qt.callLater(() => {
@@ -92,45 +102,73 @@ PanelWindow {
         });
     }
     function startCatalogue() {
-        if (root.catalogueLoaded || catalogue.running) return;
+        if (root.catalogueLoaded || catalogue.running)
+            return;
         catalogue.running = true;
     }
     function applyPalette(roles, mode) {
-        if (!roles || settings.data.theme_auto === false) return;
+        if (!roles || settings.data.theme_auto === false)
+            return;
         Theme.colors = Object.assign({}, Theme.colors, roles);
-        if (mode) Theme.isLight = mode === "light";
+        if (mode)
+            Theme.isLight = mode === "light";
     }
     function requestPalette(path) {
-        if (!path || settings.data.theme_auto === false) return;
-        if (stepAnim.running) { if (path === selectedPath) paletteTimer.restart(); return; }
+        if (!path || settings.data.theme_auto === false)
+            return;
+        if (stepAnim.running) {
+            if (path === selectedPath)
+                paletteTimer.restart();
+            return;
+        }
         const cached = paletteCache[path];
-        if (cached) { applyPalette(cached.roles, cached.mode); return; }
+        if (cached) {
+            applyPalette(cached.roles, cached.mode);
+            return;
+        }
         palettePath = path;
-        if (paletteProc.running) { palettePending = true; return; }
+        if (paletteProc.running) {
+            palettePending = true;
+            return;
+        }
         paletteProc.command = ["/usr/bin/python3", themeHelper, "preview", "--wallpaper", path];
         paletteProc.running = true;
     }
     function toggleFavourite(path) {
         const list = (settings.data.wallpaper_favourites || []).slice();
         const index = list.indexOf(path);
-        if (index >= 0) list.splice(index, 1); else list.push(path);
+        if (index >= 0)
+            list.splice(index, 1);
+        else
+            list.push(path);
         settings.change("wallpaper_favourites", list);
     }
-    function mod(value, n) { return ((value % n) + n) % n; }
+    function mod(value, n) {
+        return ((value % n) + n) % n;
+    }
     function shortestDelta(from, to, n) {
-        if (n <= 1) return 0;
+        if (n <= 1)
+            return 0;
         let delta = mod(to - from, n);
-        if (delta > n / 2) delta -= n;
+        if (delta > n / 2)
+            delta -= n;
         return delta;
     }
-    function signedRingOffset(index) { return index <= ringHalf ? index : index - ringCount; }
+    function signedRingOffset(index) {
+        return index <= ringHalf ? index : index - ringCount;
+    }
     function initializeRing(base) {
         const n = filteredWalls.length;
         stepAnim.stop();
         stepDirection = 0;
         stepCount = 0;
         carouselPhase = 0;
-        if (n === 0) { visualIndex = 0; preparedIndex = 0; lastPreparedPhase = 0; return; }
+        if (n === 0) {
+            visualIndex = 0;
+            preparedIndex = 0;
+            lastPreparedPhase = 0;
+            return;
+        }
         visualIndex = mod(base, n);
         preparedIndex = visualIndex;
         lastPreparedPhase = 0;
@@ -140,17 +178,22 @@ PanelWindow {
     }
     function prepareAt(phase, base, direction) {
         const n = filteredWalls.length;
-        if (n === 0) return;
+        if (n === 0)
+            return;
         const back = mod(Math.round((180 - phase) / stepAngle), ringCount);
         const value = mod(base + ringHalf * direction, n);
-        if (ringModel.get(back).wallIndex !== value) ringModel.setProperty(back, "wallIndex", value);
+        if (ringModel.get(back).wallIndex !== value)
+            ringModel.setProperty(back, "wallIndex", value);
     }
     function prepareAlongPath() {
-        if (!stepAnim.running || stepDirection === 0) return;
+        if (!stepAnim.running || stepDirection === 0)
+            return;
         const n = filteredWalls.length;
-        if (n === 0) return;
+        if (n === 0)
+            return;
         const traveled = (lastPreparedPhase - carouselPhase) * stepDirection;
-        if (traveled < stepAngle - 0.01) return;
+        if (traveled < stepAngle - 0.01)
+            return;
         const crossed = Math.floor(traveled / stepAngle + 0.0001);
         let base = preparedIndex;
         let phase = lastPreparedPhase;
@@ -165,8 +208,10 @@ PanelWindow {
     onCarouselPhaseChanged: prepareAlongPath()
     function startStep(direction, steps) {
         const n = filteredWalls.length;
-        if (n === 0 || direction === 0) return;
-        if (stepAnim.running) return;
+        if (n === 0 || direction === 0)
+            return;
+        if (stepAnim.running)
+            return;
         const count = Math.max(1, Math.round(steps || 1));
         if (!Motion.enabled) {
             initializeRing(mod(visualIndex + direction * count, n));
@@ -185,7 +230,8 @@ PanelWindow {
     }
     function finishStep() {
         const n = filteredWalls.length;
-        if (n === 0) return;
+        if (n === 0)
+            return;
         carouselPhase = mod(carouselPhase, 360);
         visualIndex = mod(visualIndex + stepDirection * stepCount, n);
         preparedIndex = visualIndex;
@@ -196,15 +242,23 @@ PanelWindow {
     }
     function driveCarousel() {
         const n = filteredWalls.length;
-        if (n === 0 || currentIndex < 0 || stepAnim.running) return;
+        if (n === 0 || currentIndex < 0 || stepAnim.running)
+            return;
         const delta = shortestDelta(visualIndex, currentIndex, n);
-        if (delta === 0) return;
+        if (delta === 0)
+            return;
         startStep(delta > 0 ? 1 : -1, Math.abs(delta));
     }
     function choose(path, apply) {
-        if (!path) return;
+        if (!path)
+            return;
         selectedPath = path;
-        if (apply) { picked = true; pickedPath = path; cue(); paletteTimer.restart(); }
+        if (apply) {
+            picked = true;
+            pickedPath = path;
+            cue();
+            paletteTimer.restart();
+        }
         const index = filteredWalls.findIndex(w => w.path === path);
         if (index >= 0) {
             currentIndex = index;
@@ -212,24 +266,31 @@ PanelWindow {
         }
     }
     function move(delta) {
-        if (stepAnim.running) return;
+        if (stepAnim.running)
+            return;
         const list = filteredWalls;
-        if (!list.length) return;
+        if (!list.length)
+            return;
         let index = currentIndex;
-        if (index < 0) index = 0;
-        else index = mod(index + delta, list.length);
+        if (index < 0)
+            index = 0;
+        else
+            index = mod(index + delta, list.length);
         choose(list[index].path, true);
         keys.forceActiveFocus();
     }
     function shuffle() {
-        if (stepAnim.running) return;
+        if (stepAnim.running)
+            return;
         const list = filteredWalls.filter(w => w.path !== selectedPath);
         const pool = list.length ? list : filteredWalls;
-        if (!pool.length) return;
+        if (!pool.length)
+            return;
         choose(pool[Math.floor(Math.random() * pool.length)].path, true);
     }
     function revert() {
-        if (!originalWallpaper) return;
+        if (!originalWallpaper)
+            return;
         if (filteredWalls.some(w => w.path === originalWallpaper)) {
             choose(originalWallpaper, true);
         } else {
@@ -266,9 +327,21 @@ PanelWindow {
     }
     function updatePreloads() {
         const n = filteredWalls.length;
-        if (n === 0) { preloadPrev1.source = ""; preloadNext1.source = ""; preloadPrev2.source = ""; preloadNext2.source = ""; return; }
+        if (n === 0) {
+            preloadPrev1.source = "";
+            preloadNext1.source = "";
+            preloadPrev2.source = "";
+            preloadNext2.source = "";
+            return;
+        }
         const i = filteredWalls.findIndex(w => w.path === selectedPath);
-        if (i < 0) { preloadPrev1.source = ""; preloadNext1.source = ""; preloadPrev2.source = ""; preloadNext2.source = ""; return; }
+        if (i < 0) {
+            preloadPrev1.source = "";
+            preloadNext1.source = "";
+            preloadPrev2.source = "";
+            preloadNext2.source = "";
+            return;
+        }
         preloadPrev1.source = url(filteredWalls[mod(i - 1, n)].path);
         preloadNext1.source = url(filteredWalls[mod(i + 1, n)].path);
         preloadPrev2.source = url(filteredWalls[mod(i - 2, n)].path);
@@ -292,11 +365,21 @@ PanelWindow {
 
     visible: ui.wallpaperPickerOpen
     onVisibleChanged: {
-        if (visible) { introFade = 1; introAnim.restart(); }
-        else { introAnim.stop(); introFade = 1; }
+        if (visible) {
+            introFade = 1;
+            introAnim.restart();
+        } else {
+            introAnim.stop();
+            introFade = 1;
+        }
     }
     screen: Quickshell.screens.find(s => s.name === ui.screen) || Quickshell.screens[0] || null
-    anchors { top: true; bottom: true; left: true; right: true }
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
     exclusionMode: ExclusionMode.Ignore
     color: Theme.bg
     WlrLayershell.layer: WlrLayer.Overlay
@@ -308,8 +391,11 @@ PanelWindow {
         command: ["/usr/bin/python3", root.helper, "wallpapers"]
         stdout: StdioCollector {
             onStreamFinished: {
-                try { root.adoptCatalogue(JSON.parse(text)); }
-                catch (error) { root.libraryError = "Could not load the wallpaper library."; }
+                try {
+                    root.adoptCatalogue(JSON.parse(text));
+                } catch (error) {
+                    root.libraryError = "Could not load the wallpaper library.";
+                }
             }
         }
     }
@@ -321,9 +407,13 @@ PanelWindow {
         onLoaded: {
             try {
                 const value = JSON.parse(text());
-                if (Array.isArray(value)) root.adoptCatalogue(value);
-                else root.startCatalogue();
-            } catch (error) { root.startCatalogue(); }
+                if (Array.isArray(value))
+                    root.adoptCatalogue(value);
+                else
+                    root.startCatalogue();
+            } catch (error) {
+                root.startCatalogue();
+            }
         }
         onLoadFailed: root.startCatalogue()
     }
@@ -331,8 +421,20 @@ PanelWindow {
         id: thumbnailer
         command: ["/usr/bin/python3", root.helper, "thumbnails"]
     }
-    Timer { id: searchDebounce; interval: 120; onTriggered: { root.cancelPending(); root.query = search.text; root.relocate(); } }
-    Timer { id: paletteTimer; interval: 800; onTriggered: root.requestPalette(root.selectedPath) }
+    Timer {
+        id: searchDebounce
+        interval: 120
+        onTriggered: {
+            root.cancelPending();
+            root.query = search.text;
+            root.relocate();
+        }
+    }
+    Timer {
+        id: paletteTimer
+        interval: 800
+        onTriggered: root.requestPalette(root.selectedPath)
+    }
     Process {
         id: paletteProc
         stdout: StdioCollector {
@@ -340,8 +442,12 @@ PanelWindow {
                 try {
                     const value = JSON.parse(text);
                     if (value && value.roles) {
-                        root.paletteCache[root.palettePath] = {roles: value.roles, mode: value.mode || ""};
-                        if (root.visible && root.palettePath === root.selectedPath) root.applyPalette(value.roles, value.mode || "");
+                        root.paletteCache[root.palettePath] = {
+                            roles: value.roles,
+                            mode: value.mode || ""
+                        };
+                        if (root.visible && root.palettePath === root.selectedPath)
+                            root.applyPalette(value.roles, value.mode || "");
                     }
                 } catch (error) {}
             }
@@ -355,26 +461,66 @@ PanelWindow {
     }
     ListModel {
         id: ringModel
-        ListElement { wallIndex: 0 }
-        ListElement { wallIndex: 0 }
-        ListElement { wallIndex: 0 }
-        ListElement { wallIndex: 0 }
-        ListElement { wallIndex: 0 }
-        ListElement { wallIndex: 0 }
-        ListElement { wallIndex: 0 }
-        ListElement { wallIndex: 0 }
-        ListElement { wallIndex: 0 }
-        ListElement { wallIndex: 0 }
-        ListElement { wallIndex: 0 }
-        ListElement { wallIndex: 0 }
-        ListElement { wallIndex: 0 }
-        ListElement { wallIndex: 0 }
-        ListElement { wallIndex: 0 }
-        ListElement { wallIndex: 0 }
-        ListElement { wallIndex: 0 }
-        ListElement { wallIndex: 0 }
-        ListElement { wallIndex: 0 }
-        ListElement { wallIndex: 0 }
+        ListElement {
+            wallIndex: 0
+        }
+        ListElement {
+            wallIndex: 0
+        }
+        ListElement {
+            wallIndex: 0
+        }
+        ListElement {
+            wallIndex: 0
+        }
+        ListElement {
+            wallIndex: 0
+        }
+        ListElement {
+            wallIndex: 0
+        }
+        ListElement {
+            wallIndex: 0
+        }
+        ListElement {
+            wallIndex: 0
+        }
+        ListElement {
+            wallIndex: 0
+        }
+        ListElement {
+            wallIndex: 0
+        }
+        ListElement {
+            wallIndex: 0
+        }
+        ListElement {
+            wallIndex: 0
+        }
+        ListElement {
+            wallIndex: 0
+        }
+        ListElement {
+            wallIndex: 0
+        }
+        ListElement {
+            wallIndex: 0
+        }
+        ListElement {
+            wallIndex: 0
+        }
+        ListElement {
+            wallIndex: 0
+        }
+        ListElement {
+            wallIndex: 0
+        }
+        ListElement {
+            wallIndex: 0
+        }
+        ListElement {
+            wallIndex: 0
+        }
     }
     NumberAnimation {
         id: introAnim
@@ -397,9 +543,13 @@ PanelWindow {
         root.originalRoles = Object.assign({}, Theme.colors);
         root.originalIsLight = Theme.isLight;
         thumbnailer.running = true;
-        if (root.visible) { root.introFade = 1; introAnim.restart(); }
+        if (root.visible) {
+            root.introFade = 1;
+            introAnim.restart();
+        }
     }
-    Component.onDestruction: if (!root.committed && !root.picked && root.currentPath === root.originalWallpaper) root.restoreTheme()
+    Component.onDestruction: if (!root.committed && !root.picked && root.currentPath === root.originalWallpaper)
+        root.restoreTheme()
 
     Item {
         id: backdrop
@@ -416,79 +566,118 @@ PanelWindow {
 
         readonly property var transitionTypes: ["fade"]
 
-        function isFront(name) { return name === front; }
-        function layerVisible(name, moving, frontName) { return name === frontName || moving; }
+        function isFront(name) {
+            return name === front;
+        }
+        function layerVisible(name, moving, frontName) {
+            return name === frontName || moving;
+        }
         function layerX(name, p, moving, frontName, t) {
-            if (!moving) return 0;
+            if (!moving)
+                return 0;
             const incoming = name !== frontName;
             const w = width;
             if (!incoming) {
-                if (t === "slideLeft" || t === "slideUpLeft" || t === "slideDownLeft") return -p * w;
-                if (t === "slideRight" || t === "slideUpRight" || t === "slideDownRight") return p * w;
+                if (t === "slideLeft" || t === "slideUpLeft" || t === "slideDownLeft")
+                    return -p * w;
+                if (t === "slideRight" || t === "slideUpRight" || t === "slideDownRight")
+                    return p * w;
                 return 0;
             }
-            if (t === "slideLeft") return (1 - p) * w;
-            if (t === "slideRight") return -(1 - p) * w;
-            if (t === "slideUpLeft" || t === "slideDownLeft") return (1 - p) * w;
-            if (t === "slideUpRight" || t === "slideDownRight") return -(1 - p) * w;
-            if (t === "wipeRight") return w - p * w;
+            if (t === "slideLeft")
+                return (1 - p) * w;
+            if (t === "slideRight")
+                return -(1 - p) * w;
+            if (t === "slideUpLeft" || t === "slideDownLeft")
+                return (1 - p) * w;
+            if (t === "slideUpRight" || t === "slideDownRight")
+                return -(1 - p) * w;
+            if (t === "wipeRight")
+                return w - p * w;
             return 0;
         }
         function layerY(name, p, moving, frontName, t) {
-            if (!moving) return 0;
+            if (!moving)
+                return 0;
             const incoming = name !== frontName;
             const h = height;
             if (!incoming) {
-                if (t === "slideUp" || t === "slideUpLeft" || t === "slideUpRight") return -p * h;
-                if (t === "slideDown" || t === "slideDownLeft" || t === "slideDownRight") return p * h;
+                if (t === "slideUp" || t === "slideUpLeft" || t === "slideUpRight")
+                    return -p * h;
+                if (t === "slideDown" || t === "slideDownLeft" || t === "slideDownRight")
+                    return p * h;
                 return 0;
             }
-            if (t === "slideUp" || t === "slideUpLeft" || t === "slideUpRight") return (1 - p) * h;
-            if (t === "slideDown" || t === "slideDownLeft" || t === "slideDownRight") return -(1 - p) * h;
-            if (t === "wipeBottom") return h - p * h;
+            if (t === "slideUp" || t === "slideUpLeft" || t === "slideUpRight")
+                return (1 - p) * h;
+            if (t === "slideDown" || t === "slideDownLeft" || t === "slideDownRight")
+                return -(1 - p) * h;
+            if (t === "wipeBottom")
+                return h - p * h;
             return 0;
         }
         function layerWidth(name, p, moving, frontName, t) {
-            if (!moving) return width;
-            if (name === frontName) return width;
-            if (t === "wipeLeft" || t === "wipeRight") return Math.max(0, p * width);
+            if (!moving)
+                return width;
+            if (name === frontName)
+                return width;
+            if (t === "wipeLeft" || t === "wipeRight")
+                return Math.max(0, p * width);
             return width;
         }
         function layerHeight(name, p, moving, frontName, t) {
-            if (!moving) return height;
-            if (name === frontName) return height;
-            if (t === "wipeTop" || t === "wipeBottom") return Math.max(0, p * height);
+            if (!moving)
+                return height;
+            if (name === frontName)
+                return height;
+            if (t === "wipeTop" || t === "wipeBottom")
+                return Math.max(0, p * height);
             return height;
         }
         function layerOpacity(name, p, moving, frontName, t) {
-            if (!moving) return name === frontName ? 1 : 0;
+            if (!moving)
+                return name === frontName ? 1 : 0;
             const incoming = name !== frontName;
-            if (t === "fade" || t === "zoom" || t === "zoomIn" || t === "zoomOut" || t.startsWith("flip")) return incoming ? p : 1 - p;
+            if (t === "fade" || t === "zoom" || t === "zoomIn" || t === "zoomOut" || t.startsWith("flip"))
+                return incoming ? p : 1 - p;
             return 1;
         }
         function layerScale(name, p, moving, frontName, t) {
-            if (!moving) return 1;
-            if (t === "zoom" && name !== frontName) return 1.12 - 0.12 * p;
-            if (t === "zoomIn" && name !== frontName) return 0.86 + 0.14 * p;
-            if (t === "zoomOut" && name !== frontName) return 1.10 - 0.10 * p;
+            if (!moving)
+                return 1;
+            if (t === "zoom" && name !== frontName)
+                return 1.12 - 0.12 * p;
+            if (t === "zoomIn" && name !== frontName)
+                return 0.86 + 0.14 * p;
+            if (t === "zoomOut" && name !== frontName)
+                return 1.10 - 0.10 * p;
             return 1;
         }
-        function layerZ(name, moving, frontName) { return moving && name !== frontName ? 2 : 1; }
+        function layerZ(name, moving, frontName) {
+            return moving && name !== frontName ? 2 : 1;
+        }
         function layerRotation(name, p, moving, frontName, t) {
-            if (!moving) return 0;
+            if (!moving)
+                return 0;
             const incoming = name !== frontName;
-            if (t === "flipLeft") return incoming ? -90 * (1 - p) : 90 * p;
-            if (t === "flipRight") return incoming ? 90 * (1 - p) : -90 * p;
-            if (t === "flipUp") return incoming ? 90 * (1 - p) : -90 * p;
-            if (t === "flipDown") return incoming ? -90 * (1 - p) : 90 * p;
+            if (t === "flipLeft")
+                return incoming ? -90 * (1 - p) : 90 * p;
+            if (t === "flipRight")
+                return incoming ? 90 * (1 - p) : -90 * p;
+            if (t === "flipUp")
+                return incoming ? 90 * (1 - p) : -90 * p;
+            if (t === "flipDown")
+                return incoming ? -90 * (1 - p) : 90 * p;
             return 0;
         }
         function imageX(name, p, moving, frontName, t) {
-            if (t === "wipeRight" && moving && name !== frontName) return -layerX(name, p, moving, frontName, t);
+            if (t === "wipeRight" && moving && name !== frontName)
+                return -layerX(name, p, moving, frontName, t);
             return 0;
         }
         function imageY(name, p, moving, frontName, t) {
-            if (t === "wipeBottom" && moving && name !== frontName) return -layerY(name, p, moving, frontName, t);
+            if (t === "wipeBottom" && moving && name !== frontName)
+                return -layerY(name, p, moving, frontName, t);
             return 0;
         }
         function pickType() {
@@ -496,17 +685,26 @@ PanelWindow {
             return "fade";
         }
         function crossfade(url) {
-            if (!url) return;
-            if (transitioning) { queuedUrl = url; return; }
-            if (url === currentUrl) { queuedUrl = ""; return; }
+            if (!url)
+                return;
+            if (transitioning) {
+                queuedUrl = url;
+                return;
+            }
+            if (url === currentUrl) {
+                queuedUrl = "";
+                return;
+            }
             pendingUrl = url;
             pendingLayer = front === "A" ? "B" : "A";
             const image = pendingLayer === "A" ? imgA : imgB;
             image.source = url;
-            if (image.status === Image.Ready) Qt.callLater(() => backdrop.imageReady(backdrop.pendingLayer));
+            if (image.status === Image.Ready)
+                Qt.callLater(() => backdrop.imageReady(backdrop.pendingLayer));
         }
         function imageReady(which) {
-            if (transitioning || !pendingUrl || which !== pendingLayer) return;
+            if (transitioning || !pendingUrl || which !== pendingLayer)
+                return;
             transitionType = pickType();
             transitionProgress = 0;
             transitioning = true;
@@ -566,7 +764,8 @@ PanelWindow {
                     sourceSize.width: Math.round(root.width * root.backdropScale * (Screen.devicePixelRatio || 1))
                     sourceSize.height: Math.round(root.height * root.backdropScale * (Screen.devicePixelRatio || 1))
                     mipmap: true
-                    onStatusChanged: if (status === Image.Ready) backdrop.imageReady("A")
+                    onStatusChanged: if (status === Image.Ready)
+                        backdrop.imageReady("A")
                 }
             }
             Rectangle {
@@ -601,11 +800,16 @@ PanelWindow {
                     sourceSize.width: Math.round(root.width * root.backdropScale * (Screen.devicePixelRatio || 1))
                     sourceSize.height: Math.round(root.height * root.backdropScale * (Screen.devicePixelRatio || 1))
                     mipmap: true
-                    onStatusChanged: if (status === Image.Ready) backdrop.imageReady("B")
+                    onStatusChanged: if (status === Image.Ready)
+                        backdrop.imageReady("B")
                 }
             }
         }
-        Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.26 }
+        Rectangle {
+            anchors.fill: parent
+            color: "#000000"
+            opacity: 0.26
+        }
         NumberAnimation {
             id: progressAnim
             target: backdrop
@@ -616,16 +820,21 @@ PanelWindow {
             easing.type: Easing.OutQuart
             onFinished: backdrop.finishTransition()
         }
-        Component.onCompleted: { currentUrl = root.url(root.currentPath); imgA.source = currentUrl; }
+        Component.onCompleted: {
+            currentUrl = root.url(root.currentPath);
+            imgA.source = currentUrl;
+        }
     }
 
     Connections {
         target: root
         function onSelectedPathChanged() {
-            if (!root.selectedPath) return;
+            if (!root.selectedPath)
+                return;
             backdrop.crossfade(root.url(root.selectedPath));
             root.updatePreloads();
-            if (root.picked || root.selectedPath === root.currentPath) paletteTimer.restart();
+            if (root.picked || root.selectedPath === root.currentPath)
+                paletteTimer.restart();
         }
     }
 
@@ -639,29 +848,83 @@ PanelWindow {
         anchors.fill: parent
         focus: true
         Keys.onEscapePressed: root.close()
-        Keys.onReturnPressed: { if (root.selectedPath) root.choose(root.selectedPath, true); root.close(); }
-        Keys.onEnterPressed: { if (root.selectedPath) root.choose(root.selectedPath, true); root.close(); }
+        Keys.onReturnPressed: {
+            if (root.selectedPath)
+                root.choose(root.selectedPath, true);
+            root.close();
+        }
+        Keys.onEnterPressed: {
+            if (root.selectedPath)
+                root.choose(root.selectedPath, true);
+            root.close();
+        }
         Keys.onLeftPressed: root.move(-1)
         Keys.onRightPressed: root.move(1)
         Keys.onDownPressed: search.forceActiveFocus()
         Keys.onPressed: event => {
-            if (event.key === Qt.Key_Home) { if (!root.stepAnim.running && root.filteredWalls.length) root.choose(root.filteredWalls[0].path, true); keys.forceActiveFocus(); event.accepted = true; }
-            else if (event.key === Qt.Key_End) { if (!root.stepAnim.running && root.filteredWalls.length) root.choose(root.filteredWalls[root.filteredWalls.length - 1].path, true); keys.forceActiveFocus(); event.accepted = true; }
-            else if (event.key === Qt.Key_F && (event.modifiers & Qt.ControlModifier)) { search.forceActiveFocus(); event.accepted = true; }
-            else if (event.key === Qt.Key_Space) { root.shuffle(); event.accepted = true; }
+            if (event.key === Qt.Key_Home) {
+                if (!root.stepAnim.running && root.filteredWalls.length)
+                    root.choose(root.filteredWalls[0].path, true);
+                keys.forceActiveFocus();
+                event.accepted = true;
+            } else if (event.key === Qt.Key_End) {
+                if (!root.stepAnim.running && root.filteredWalls.length)
+                    root.choose(root.filteredWalls[root.filteredWalls.length - 1].path, true);
+                keys.forceActiveFocus();
+                event.accepted = true;
+            } else if (event.key === Qt.Key_F && (event.modifiers & Qt.ControlModifier)) {
+                search.forceActiveFocus();
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Space) {
+                root.shuffle();
+                event.accepted = true;
+            }
         }
     }
 
-    Image { id: preloadPrev1; visible: false; asynchronous: true; cache: true; sourceSize.width: Math.round(root.width * root.backdropScale); sourceSize.height: Math.round(root.height * root.backdropScale) }
-    Image { id: preloadNext1; visible: false; asynchronous: true; cache: true; sourceSize.width: Math.round(root.width * root.backdropScale); sourceSize.height: Math.round(root.height * root.backdropScale) }
-    Image { id: preloadPrev2; visible: false; asynchronous: true; cache: true; sourceSize.width: Math.round(root.width * root.backdropScale); sourceSize.height: Math.round(root.height * root.backdropScale) }
-    Image { id: preloadNext2; visible: false; asynchronous: true; cache: true; sourceSize.width: Math.round(root.width * root.backdropScale); sourceSize.height: Math.round(root.height * root.backdropScale) }
+    Image {
+        id: preloadPrev1
+        visible: false
+        asynchronous: true
+        cache: true
+        sourceSize.width: Math.round(root.width * root.backdropScale)
+        sourceSize.height: Math.round(root.height * root.backdropScale)
+    }
+    Image {
+        id: preloadNext1
+        visible: false
+        asynchronous: true
+        cache: true
+        sourceSize.width: Math.round(root.width * root.backdropScale)
+        sourceSize.height: Math.round(root.height * root.backdropScale)
+    }
+    Image {
+        id: preloadPrev2
+        visible: false
+        asynchronous: true
+        cache: true
+        sourceSize.width: Math.round(root.width * root.backdropScale)
+        sourceSize.height: Math.round(root.height * root.backdropScale)
+    }
+    Image {
+        id: preloadNext2
+        visible: false
+        asynchronous: true
+        cache: true
+        sourceSize.width: Math.round(root.width * root.backdropScale)
+        sourceSize.height: Math.round(root.height * root.backdropScale)
+    }
 
     Item {
         id: carousel
         anchors.fill: parent
         opacity: root.ready ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Motion.duration(160); easing.type: Easing.OutCubic } }
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Motion.duration(160)
+                easing.type: Easing.OutCubic
+            }
+        }
         Repeater {
             model: ringModel
             delegate: Item {
@@ -689,7 +952,11 @@ PanelWindow {
                     transform: Rotation {
                         origin.x: card.width / 2
                         origin.y: card.height / 2
-                        axis { x: 0; y: 1; z: 0 }
+                        axis {
+                            x: 0
+                            y: 1
+                            z: 0
+                        }
                         angle: -slot.relativeAngle
                     }
                     scale: Math.max(0.62, 1 - (slot.distance / root.stepAngle) * 0.07)
@@ -713,7 +980,12 @@ PanelWindow {
                         fillMode: Image.PreserveAspectCrop
                         cache: true
                         opacity: status === Image.Ready ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: Motion.duration(180); easing.type: Easing.OutCubic } }
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: Motion.duration(180)
+                                easing.type: Easing.OutCubic
+                            }
+                        }
                     }
                     Rectangle {
                         anchors.fill: parent
@@ -726,14 +998,17 @@ PanelWindow {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: event => {
-                            if (!slot.wall) return;
-                            if (event.button === Qt.RightButton) root.toggleFavourite(slot.wall.path);
+                            if (!slot.wall)
+                                return;
+                            if (event.button === Qt.RightButton)
+                                root.toggleFavourite(slot.wall.path);
                             else if (!root.stepAnim.running) {
                                 root.choose(slot.wall.path, true);
                                 keys.forceActiveFocus();
                             }
                         }
-                        onDoubleClicked: if (slot.wall) root.close()
+                        onDoubleClicked: if (slot.wall)
+                            root.close()
                     }
                 }
             }
@@ -741,7 +1016,8 @@ PanelWindow {
         WheelHandler {
             onWheel: event => {
                 const delta = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x;
-                if (delta !== 0) root.move(delta > 0 ? -1 : 1);
+                if (delta !== 0)
+                    root.move(delta > 0 ? -1 : 1);
             }
         }
     }
@@ -754,8 +1030,15 @@ PanelWindow {
         width: optionsColumn.implicitWidth
         height: optionsColumn.implicitHeight
         opacity: optionsHover.hovered ? 1 : 0.92
-        Behavior on opacity { NumberAnimation { duration: Motion.duration(140); easing.type: Easing.OutCubic } }
-        HoverHandler { id: optionsHover }
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Motion.duration(140)
+                easing.type: Easing.OutCubic
+            }
+        }
+        HoverHandler {
+            id: optionsHover
+        }
         Rectangle {
             anchors.fill: optionsColumn
             anchors.margins: -12
@@ -775,21 +1058,71 @@ PanelWindow {
                     placeholderText: "Search wallpapers…"
                     Accessible.name: "Search wallpapers"
                     onTextEdited: searchDebounce.restart()
-                    Keys.onEscapePressed: { if (text.length) { searchDebounce.stop(); text = ""; root.query = ""; root.relocate(); } else keys.forceActiveFocus(); }
+                    Keys.onEscapePressed: {
+                        if (text.length) {
+                            searchDebounce.stop();
+                            text = "";
+                            root.query = "";
+                            root.relocate();
+                        } else
+                            keys.forceActiveFocus();
+                    }
                     Keys.onDownPressed: keys.forceActiveFocus()
                 }
                 Choice {
                     width: 220
                     value: root.collection
-                    choices: [{label: "All folders", value: "all"}, {label: "Favourites", value: "favourites"}, {label: "Recently used", value: "recent"}].concat(root.folders.map(f => ({label: f === "." ? "Main folder" : f, value: "folder:" + f})))
-                    onChosen: value => { root.cancelPending(); root.collection = value; Qt.callLater(() => { root.relocate(); keys.forceActiveFocus(); }); }
+                    choices: [
+                        {
+                            label: "All folders",
+                            value: "all"
+                        },
+                        {
+                            label: "Favourites",
+                            value: "favourites"
+                        },
+                        {
+                            label: "Recently used",
+                            value: "recent"
+                        }
+                    ].concat(root.folders.map(f => ({
+                                label: f === "." ? "Main folder" : f,
+                                value: "folder:" + f
+                            })))
+                    onChosen: value => {
+                        root.cancelPending();
+                        root.collection = value;
+                        Qt.callLater(() => {
+                            root.relocate();
+                            keys.forceActiveFocus();
+                        });
+                    }
                 }
             }
             Row {
                 spacing: 8
-                ActionButton { symbol: "restart"; tooltip: "Shuffle · Space"; onClicked: { root.shuffle(); keys.forceActiveFocus(); } }
-                ActionButton { symbol: "left"; tooltip: "Revert to the wallpaper you opened with"; enabled: root.selectedPath !== root.originalWallpaper; onClicked: { root.revert(); keys.forceActiveFocus(); } }
-                ActionButton { symbol: "close"; tooltip: "Close · Escape"; onClicked: root.close() }
+                ActionButton {
+                    symbol: "restart"
+                    tooltip: "Shuffle · Space"
+                    onClicked: {
+                        root.shuffle();
+                        keys.forceActiveFocus();
+                    }
+                }
+                ActionButton {
+                    symbol: "left"
+                    tooltip: "Revert to the wallpaper you opened with"
+                    enabled: root.selectedPath !== root.originalWallpaper
+                    onClicked: {
+                        root.revert();
+                        keys.forceActiveFocus();
+                    }
+                }
+                ActionButton {
+                    symbol: "close"
+                    tooltip: "Close · Escape"
+                    onClicked: root.close()
+                }
             }
         }
     }

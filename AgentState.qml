@@ -38,9 +38,12 @@ Singleton {
 
     function tokens(value) {
         const n = Number(value || 0);
-        if (n >= 1e9) return (n / 1e9).toFixed(1) + "B";
-        if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
-        if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+        if (n >= 1e9)
+            return (n / 1e9).toFixed(1) + "B";
+        if (n >= 1e6)
+            return (n / 1e6).toFixed(1) + "M";
+        if (n >= 1e3)
+            return (n / 1e3).toFixed(1) + "K";
         return String(Math.round(n));
     }
 
@@ -49,10 +52,12 @@ Singleton {
     }
 
     function refreshUsage(force) {
-        if (usageProc.running) return;
+        if (usageProc.running)
+            return;
         busy = true;
         usageProc.command = [helper, "usage"];
-        if (force === true) usageProc.command = usageProc.command.concat(["--force"]);
+        if (force === true)
+            usageProc.command = usageProc.command.concat(["--force"]);
         usageProc.running = true;
         crashFile.reload();
     }
@@ -63,7 +68,8 @@ Singleton {
 
     function prompt(text) {
         const value = String(text || "").trim();
-        if (value === "") return;
+        if (value === "")
+            return;
         Quickshell.execDetached([helper, "prompt", value]);
     }
 
@@ -84,7 +90,8 @@ Singleton {
     }
 
     function refreshModels(force) {
-        if (!modelsProc.running && (force === true || !root.modelsLoaded)) modelsProc.running = true;
+        if (!modelsProc.running && (force === true || !root.modelsLoaded))
+            modelsProc.running = true;
     }
 
     function refreshCrashes() {
@@ -99,8 +106,11 @@ Singleton {
         printErrors: false
         onFileChanged: reload()
         onLoaded: {
-            try { root.usage = JSON.parse(text()) || ({}); }
-            catch (e) { root.usage = ({}); }
+            try {
+                root.usage = JSON.parse(text()) || ({});
+            } catch (e) {
+                root.usage = ({});
+            }
         }
         onLoadFailed: root.usage = ({})
     }
@@ -116,7 +126,9 @@ Singleton {
             try {
                 const value = JSON.parse(text());
                 root.crashes = Array.isArray(value) ? value : [];
-            } catch (e) { root.crashes = []; }
+            } catch (e) {
+                root.crashes = [];
+            }
         }
         onLoadFailed: root.crashes = []
     }
@@ -128,7 +140,9 @@ Singleton {
             root.busy = false;
             usageFile.reload();
         }
-        stderr: StdioCollector { waitForEnd: true }
+        stderr: StdioCollector {
+            waitForEnd: true
+        }
     }
 
     Process {
@@ -140,7 +154,9 @@ Singleton {
                 try {
                     const value = JSON.parse(text);
                     root.localModels = Array.isArray(value) ? value : [];
-                } catch (e) { root.localModels = []; }
+                } catch (e) {
+                    root.localModels = [];
+                }
             }
         }
         onExited: root.modelsLoaded = true
@@ -151,6 +167,10 @@ Singleton {
         id: warmUp
         interval: 2500
         running: true
-        onTriggered: { root.refreshModels(); if (!root.hasUsage) root.refreshUsage(false); }
+        onTriggered: {
+            root.refreshModels();
+            if (!root.hasUsage)
+                root.refreshUsage(false);
+        }
     }
 }

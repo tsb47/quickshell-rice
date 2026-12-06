@@ -19,9 +19,18 @@ Rectangle {
         anchors.fill: parent
         radius: root.radius
         gradient: Gradient {
-            GradientStop { position: 0; color: Qt.rgba(1, 1, 1, Theme.isLight ? 0.22 : 0.055) }
-            GradientStop { position: 0.38; color: "transparent" }
-            GradientStop { position: 1; color: Qt.rgba(0, 0, 0, Theme.isLight ? 0.015 : 0.10) }
+            GradientStop {
+                position: 0
+                color: Qt.rgba(1, 1, 1, Theme.isLight ? 0.22 : 0.055)
+            }
+            GradientStop {
+                position: 0.38
+                color: "transparent"
+            }
+            GradientStop {
+                position: 1
+                color: Qt.rgba(0, 0, 0, Theme.isLight ? 0.015 : 0.10)
+            }
         }
     }
 

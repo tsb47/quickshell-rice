@@ -20,15 +20,14 @@ Controls.ComboBox {
 
     Component.onCompleted: currentIndex = selectedIndex
     onValueChanged: currentIndex = selectedIndex
-    onActivated: function(index) {
-        if (index >= 0 && index < fonts.length) root.chosen(String(fonts[index]));
+    onActivated: function (index) {
+        if (index >= 0 && index < fonts.length)
+            root.chosen(String(fonts[index]));
     }
 
     background: Rectangle {
         radius: Theme.smallRadius
-        color: root.activeFocus ? Theme.controlActive
-            : root.hovered ? Theme.controlHover
-            : Theme.control
+        color: root.activeFocus ? Theme.controlActive : root.hovered ? Theme.controlHover : Theme.control
         border.width: 1
         border.color: root.activeFocus ? Theme.accent : Theme.hairline
     }
@@ -100,7 +99,7 @@ Controls.ComboBox {
             implicitHeight: Math.min(360, contentHeight)
             model: root.delegateModel
             currentIndex: root.highlightedIndex
-            Controls.ScrollIndicator.vertical: Controls.ScrollIndicator { }
+            Controls.ScrollIndicator.vertical: Controls.ScrollIndicator {}
         }
     }
 }

@@ -15,7 +15,13 @@ Singleton {
     readonly property string bin: home + "/.local/bin"
     readonly property string shell: config + "/quickshell/rice"
     readonly property string rice: config + "/rice"
-    function helper(name) { return root.bin + "/" + name; }
-    function statePath(relative) { return root.state + "/rice/" + relative; }
-    function configPath(relative) { return root.rice + "/" + relative; }
+    function helper(name) {
+        return root.bin + "/" + name;
+    }
+    function statePath(relative) {
+        return root.state + "/rice/" + relative;
+    }
+    function configPath(relative) {
+        return root.rice + "/" + relative;
+    }
 }

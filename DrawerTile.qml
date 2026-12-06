@@ -20,31 +20,29 @@ Controls.AbstractButton {
 
     background: Rectangle {
         radius: Theme.smallRadius
-        color: root.active ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20)
-            : root.danger && root.hovered ? Qt.rgba(Theme.red.r, Theme.red.g, Theme.red.b, 0.16)
-            : root.down ? Theme.controlActive
-            : root.hovered ? Theme.controlHover
-            : Theme.control
+        color: root.active ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20) : root.danger && root.hovered ? Qt.rgba(Theme.red.r, Theme.red.g, Theme.red.b, 0.16) : root.down ? Theme.controlActive : root.hovered ? Theme.controlHover : Theme.control
         border.width: 1
-        border.color: root.active ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.42)
-            : root.danger && root.hovered ? Qt.rgba(Theme.red.r, Theme.red.g, Theme.red.b, 0.38)
-            : Theme.hairline
-        Behavior on color { ColorAnimation { duration: Motion.duration(70) } }
+        border.color: root.active ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.42) : root.danger && root.hovered ? Qt.rgba(Theme.red.r, Theme.red.g, Theme.red.b, 0.38) : Theme.hairline
+        Behavior on color {
+            ColorAnimation {
+                duration: Motion.duration(70)
+            }
+        }
     }
 
     contentItem: Row {
         spacing: 10
         Rectangle {
-            width: 32; height: 32
+            width: 32
+            height: 32
             radius: 9
             anchors.verticalCenter: parent.verticalCenter
-            color: root.active ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
-                : root.danger ? Qt.rgba(Theme.red.r, Theme.red.g, Theme.red.b, 0.12)
-                : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
+            color: root.active ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18) : root.danger ? Qt.rgba(Theme.red.r, Theme.red.g, Theme.red.b, 0.12) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
             Icon {
                 anchors.centerIn: parent
                 name: root.symbol
-                width: 16; height: 16
+                width: 16
+                height: 16
                 color: root.active ? Theme.accent : root.danger ? Theme.red : Theme.text
             }
         }

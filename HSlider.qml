@@ -41,7 +41,9 @@ Item {
         handle: Rectangle {
             x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
             y: slider.topPadding + slider.availableHeight / 2 - height / 2
-            width: 14; height: 14; radius: 7
+            width: 14
+            height: 14
+            radius: 7
             color: slider.pressed ? Theme.accent : Theme.text
             border.width: slider.activeFocus ? 2 : 1
             border.color: slider.activeFocus ? Theme.accent : Theme.hairlineStrong

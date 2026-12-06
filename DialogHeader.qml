@@ -16,7 +16,8 @@ Item {
 
     Rectangle {
         id: tile
-        width: 36; height: 36
+        width: 36
+        height: 36
         radius: Theme.smallRadius
         color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.12)
         border.width: 1
@@ -25,7 +26,8 @@ Item {
             anchors.centerIn: parent
             visible: root.symbol.length > 0
             name: root.symbol
-            width: 16; height: 16
+            width: 16
+            height: 16
             color: root.accent
         }
         Text {

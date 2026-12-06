@@ -22,13 +22,14 @@ Controls.AbstractButton {
 
     background: Rectangle {
         radius: Theme.smallRadius
-        color: root.active ? Qt.rgba(root.tint.r, root.tint.g, root.tint.b, 0.18)
-            : root.down ? Theme.controlActive
-            : root.hovered ? Theme.controlHover
-            : Theme.control
+        color: root.active ? Qt.rgba(root.tint.r, root.tint.g, root.tint.b, 0.18) : root.down ? Theme.controlActive : root.hovered ? Theme.controlHover : Theme.control
         border.width: 1
         border.color: root.active ? Qt.rgba(root.tint.r, root.tint.g, root.tint.b, 0.42) : Theme.hairline
-        Behavior on color { ColorAnimation { duration: Motion.duration(70) } }
+        Behavior on color {
+            ColorAnimation {
+                duration: Motion.duration(70)
+            }
+        }
     }
 
     contentItem: Item {
@@ -38,7 +39,8 @@ Controls.AbstractButton {
             Icon {
                 anchors.horizontalCenter: parent.horizontalCenter
                 name: root.symbol
-                width: 19; height: 19
+                width: 19
+                height: 19
                 color: root.active ? root.tint : Theme.subtext
             }
             Text {
