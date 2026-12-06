@@ -10,48 +10,47 @@ ShellRoot {
     id: root
 
     UiState { id: uiState }
-    SettingsStore { id: lookSettings }
     WallpaperOutputs {}
     // Low-battery profile ownership is maintained by rice-power-policy.service.
     property bool stageCached:false
     Connections{target:uiState;function onStageChanged(){if(uiState.stage){root.stageCached=true;stageCacheTimer.stop();}else stageCacheTimer.restart();}}
     Timer{id:stageCacheTimer;interval:20000;onTriggered:root.stageCached=false}
-    readonly property bool statsWanted: (lookSettings.data.bar_visible && ModuleSettings.options("system",lookSettings.data.bar_widget_settings).visibility!=="overflow" && lookSettings.data.bar_layout.left.concat(lookSettings.data.bar_layout.center,lookSettings.data.bar_layout.right).indexOf("system")>=0)
-            || (lookSettings.data.desktop_visible && lookSettings.data.desktop_widgets.some(w=>w.type==="system"))
+    readonly property bool statsWanted: (SettingsStore.data.bar_visible && ModuleSettings.options("system",SettingsStore.data.bar_widget_settings).visibility!=="overflow" && SettingsStore.data.bar_layout.left.concat(SettingsStore.data.bar_layout.center,SettingsStore.data.bar_layout.right).indexOf("system")>=0)
+            || (SettingsStore.data.desktop_visible && SettingsStore.data.desktop_widgets.some(w=>w.type==="system"))
             || uiState.active==="system" || (uiState.stage && uiState.stageTab==="system" && uiState.settingsPage==="about")
             || uiState.drawer==="power"
             || (uiState.stage && uiState.stageEditor && uiState.stageEditor.draft.desktop_widgets.some(w=>w.type==="system"))
-    Binding { target: SessionActivity; property: "enabled"; value: root.statsWanted || (lookSettings.data.desktop_visible && lookSettings.data.desktop_widgets.length > 0) || uiState.stage }
-    readonly property bool weatherWanted: lookSettings.data.bar_layout.left.concat(lookSettings.data.bar_layout.center, lookSettings.data.bar_layout.right).indexOf("weather") >= 0 || uiState.active === "weather"
+    Binding { target: SessionActivity; property: "enabled"; value: root.statsWanted || (SettingsStore.data.desktop_visible && SettingsStore.data.desktop_widgets.length > 0) || uiState.stage }
+    readonly property bool weatherWanted: SettingsStore.data.bar_layout.left.concat(SettingsStore.data.bar_layout.center, SettingsStore.data.bar_layout.right).indexOf("weather") >= 0 || uiState.active === "weather"
     Binding { target: WeatherState; property: "active"; value: root.weatherWanted }
     SystemStats {
         id: systemStats
-        interval: lookSettings.data.monitor_interval
+        interval: SettingsStore.data.monitor_interval
         active: root.statsWanted && SessionActivity.active
     }
     function updateMotion() {
-        Motion.enabled=lookSettings.data.animations_enabled && lookSettings.data.animate_ui;
-        Motion.scale=lookSettings.data.animation_duration/160;
+        Motion.enabled=SettingsStore.data.animations_enabled && SettingsStore.data.animate_ui;
+        Motion.scale=SettingsStore.data.animation_duration/160;
     }
     Component.onCompleted:updateMotion()
-    Connections {target:lookSettings;function onDataChanged(){root.updateMotion();}}
+    Connections {target:SettingsStore;function onDataChanged(){root.updateMotion();}}
 
     Bar {
         id: mainBar
         screenInfo: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
         ui: uiState
-        settings: lookSettings
+        settings: SettingsStore
         stats: systemStats
     }
     Variants {
-        model:lookSettings.data.bar_all_monitors?Quickshell.screens.slice(1):[]
-        Bar{required property var modelData;screenInfo:modelData;ui:uiState;settings:lookSettings;stats:systemStats}
+        model:SettingsStore.data.bar_all_monitors?Quickshell.screens.slice(1):[]
+        Bar{required property var modelData;screenInfo:modelData;ui:uiState;settings:SettingsStore;stats:systemStats}
     }
 
     readonly property var primaryScreen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
-    readonly property real barTopSpace: lookSettings.data.bar_visible && lookSettings.data.bar_position !== "bottom"
+    readonly property real barTopSpace: SettingsStore.data.bar_visible && SettingsStore.data.bar_position !== "bottom"
         ? mainBar.height + mainBar.margins.top + 8 : 10
-    readonly property real barBottomSpace: lookSettings.data.bar_visible && lookSettings.data.bar_position === "bottom"
+    readonly property real barBottomSpace: SettingsStore.data.bar_visible && SettingsStore.data.bar_position === "bottom"
         ? mainBar.height + mainBar.margins.bottom + 8 : 8
 
     EdgeDrawer {
@@ -60,10 +59,10 @@ ShellRoot {
         drawerId: "settings"
         edge: "left"
         screenInfo: root.primaryScreen
-        drawerEnabled: lookSettings.data.edge_drawers !== false && lookSettings.data.edge_drawer_settings !== false
-        openDelay: lookSettings.data.edge_drawer_delay
-        motionScale: lookSettings.data.edge_drawer_motion
-        showHandle: lookSettings.data.edge_drawer_handles !== false
+        drawerEnabled: SettingsStore.data.edge_drawers !== false && SettingsStore.data.edge_drawer_settings !== false
+        openDelay: SettingsStore.data.edge_drawer_delay
+        motionScale: SettingsStore.data.edge_drawer_motion
+        showHandle: SettingsStore.data.edge_drawer_handles !== false
         topInset: root.barTopSpace
         bottomInset: root.barBottomSpace
         thickness: 356
@@ -77,12 +76,12 @@ ShellRoot {
         drawerId: "media"
         edge: "bottom"
         screenInfo: root.primaryScreen
-        drawerEnabled: lookSettings.data.edge_drawers !== false && lookSettings.data.edge_drawer_media !== false
-        openDelay: lookSettings.data.edge_drawer_delay
-        motionScale: lookSettings.data.edge_drawer_motion
-        showHandle: lookSettings.data.edge_drawer_handles !== false
+        drawerEnabled: SettingsStore.data.edge_drawers !== false && SettingsStore.data.edge_drawer_media !== false
+        openDelay: SettingsStore.data.edge_drawer_delay
+        motionScale: SettingsStore.data.edge_drawer_motion
+        showHandle: SettingsStore.data.edge_drawer_handles !== false
         topInset: root.barTopSpace
-        bottomInset: lookSettings.data.bar_visible && lookSettings.data.bar_position === "bottom" ? root.barBottomSpace : 0
+        bottomInset: SettingsStore.data.bar_visible && SettingsStore.data.bar_position === "bottom" ? root.barBottomSpace : 0
         thickness: 244
         handleSymbol: "media"
         handleLabel: "Now playing"
@@ -94,10 +93,10 @@ ShellRoot {
         drawerId: "power"
         edge: "right"
         screenInfo: root.primaryScreen
-        drawerEnabled: lookSettings.data.edge_drawers !== false && lookSettings.data.edge_drawer_power !== false
-        openDelay: lookSettings.data.edge_drawer_delay
-        motionScale: lookSettings.data.edge_drawer_motion
-        showHandle: lookSettings.data.edge_drawer_handles !== false
+        drawerEnabled: SettingsStore.data.edge_drawers !== false && SettingsStore.data.edge_drawer_power !== false
+        openDelay: SettingsStore.data.edge_drawer_delay
+        motionScale: SettingsStore.data.edge_drawer_motion
+        showHandle: SettingsStore.data.edge_drawer_handles !== false
         topInset: root.barTopSpace
         bottomInset: root.barBottomSpace
         thickness: 356
@@ -106,23 +105,23 @@ ShellRoot {
         content: powerDrawerContent
     }
 
-    Component { id: quickSettingsContent; QuickSettingsDrawer { ui: uiState; settings: lookSettings; bar: mainBar } }
-    Component { id: mediaDrawerContent; MediaDrawer { ui: uiState; settings: lookSettings; player: mainBar.player; sink: mainBar.sink } }
-    Component { id: powerDrawerContent; PowerDrawer { ui: uiState; settings: lookSettings; stats: systemStats } }
+    Component { id: quickSettingsContent; QuickSettingsDrawer { ui: uiState; settings: SettingsStore; bar: mainBar } }
+    Component { id: mediaDrawerContent; MediaDrawer { ui: uiState; settings: SettingsStore; player: mainBar.player; sink: mainBar.sink } }
+    Component { id: powerDrawerContent; PowerDrawer { ui: uiState; settings: SettingsStore; stats: systemStats } }
 
     LazyLoader {
         id: stageLoader
         active: uiState.stage || root.stageCached
         loading: uiState.stagePrewarm && !root.stageCached && !uiState.stage
-        component: StageEditor { ui: uiState; settings: lookSettings; stats:systemStats; bar:mainBar }
+        component: StageEditor { ui: uiState; settings: SettingsStore; stats:systemStats; bar:mainBar }
     }
     LazyLoader {
         id: wallpaperChooserLoader
         active: uiState.wallpaperPickerOpen
-        component: WallpaperChooser { ui: uiState; settings: lookSettings }
+        component: WallpaperChooser { ui: uiState; settings: SettingsStore }
     }
-    LazyLoader {active:lookSettings.data.desktop_visible && lookSettings.data.desktop_widgets.length>0;component:DesktopWidgets{settings:lookSettings;stats:systemStats;bar:mainBar;ui:uiState}}
-    LazyLoader {active:uiState.desktopWidgetEditing.length>0;component:DesktopWidgetEditor{settings:lookSettings;stats:systemStats;ui:uiState}}
+    LazyLoader {active:SettingsStore.data.desktop_visible && SettingsStore.data.desktop_widgets.length>0;component:DesktopWidgets{settings:SettingsStore;stats:systemStats;bar:mainBar;ui:uiState}}
+    LazyLoader {active:uiState.desktopWidgetEditing.length>0;component:DesktopWidgetEditor{settings:SettingsStore;stats:systemStats;ui:uiState}}
     LazyLoader {active:uiState.helpOpen;component:ShortcutsWindow{ui:uiState}}
 
     property bool launcherPrewarm: false
@@ -130,12 +129,12 @@ ShellRoot {
         interval: 1800
         running: true
         repeat: false
-        onTriggered: if (lookSettings.data.launcher_prewarm !== false && lookSettings.data.launcher_backend !== "fuzzel") root.launcherPrewarm = true
+        onTriggered: if (SettingsStore.data.launcher_prewarm !== false && SettingsStore.data.launcher_backend !== "fuzzel") root.launcherPrewarm = true
     }
     LazyLoader {
         id: launcherLoader
-        active: uiState.launcherOpen || (root.launcherPrewarm && lookSettings.data.launcher_backend !== "fuzzel")
-        component: Launcher { ui: uiState; settings: lookSettings }
+        active: uiState.launcherOpen || (root.launcherPrewarm && SettingsStore.data.launcher_backend !== "fuzzel")
+        component: Launcher { ui: uiState; settings: SettingsStore }
     }
 
     function focusedScreen(): string {
@@ -185,7 +184,7 @@ ShellRoot {
                 screen: uiState.launcherScreen,
                 mode: uiState.launcherMode,
                 loaded: launcherLoader.item !== null,
-                backend: lookSettings.data.launcher_backend || "native"
+                backend: SettingsStore.data.launcher_backend || "native"
             });
         }
         function editWidget(id: string, arrange: bool): void { uiState.editWidget(id, arrange); }
@@ -199,22 +198,22 @@ ShellRoot {
         function drawerClose(): void { uiState.closeDrawer(); }
         function drawerStatus(): string {
             function info(drawer) { return { open: drawer.open, screen: drawer.screenName, near: drawer.sensorNear, cardHovered: drawer.cardHovered, slide: Math.round(drawer.slide * 100) / 100, width: drawer.contentWidth, height: drawer.contentHeight }; }
-            return JSON.stringify({ drawer: uiState.drawer, screen: uiState.drawerScreen, drawerEnabled: lookSettings.data.edge_drawers !== false, power: info(powerDrawer), settings: info(settingsDrawer), media: info(mediaDrawer) });
+            return JSON.stringify({ drawer: uiState.drawer, screen: uiState.drawerScreen, drawerEnabled: SettingsStore.data.edge_drawers !== false, power: info(powerDrawer), settings: info(settingsDrawer), media: info(mediaDrawer) });
         }
-        function reloadSettings(): void { lookSettings.reload(); }
-        function launcherSettings():string{lookSettings.flush();uiState.close();uiState.stage=false;uiState.helpOpen=false;return JSON.stringify(lookSettings.data);}
-        function previewPatch(value:string):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")lookSettings.patch(JSON.parse(value));}
-        function previewUndo():void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")lookSettings.undo();}
+        function reloadSettings(): void { SettingsStore.reload(); }
+        function launcherSettings():string{SettingsStore.flush();uiState.close();uiState.stage=false;uiState.helpOpen=false;return JSON.stringify(SettingsStore.data);}
+        function previewPatch(value:string):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")SettingsStore.patch(JSON.parse(value));}
+        function previewUndo():void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")SettingsStore.undo();}
         function previewClock():void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1"&&mainBar.targetFor("clock"))mainBar.targetFor("clock").cycleClock();}
         function previewSecondary(id:string):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1"&&mainBar.targetFor(id))mainBar.targetFor(id).secondary();}
         function previewModule(id:string):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")uiState.configureModule(id);}
         function previewEditor(section:string):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1"&&uiState.stageEditor)uiState.stageEditor.previewBar(section);}
         function previewRemove(id:string):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1"&&uiState.stageEditor)uiState.stageEditor.removeBarModule(id);}
         function previewWallpaper(path:string,apply:bool):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1"&&uiState.stageEditor)uiState.stageEditor.chooseWallpaper(path,apply);}
-        function previewLayout(value:string):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")lookSettings.autoLayout(value);}
-        function previewAlign(value:string):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")lookSettings.alignWidgets(value);}
-        function previewFit():void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")lookSettings.fitWidgets();}
-        function previewAutoStyle(value:bool):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")lookSettings.setWidgetAutoStyle(value);}
+        function previewLayout(value:string):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")SettingsStore.autoLayout(value);}
+        function previewAlign(value:string):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")SettingsStore.alignWidgets(value);}
+        function previewFit():void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")SettingsStore.fitWidgets();}
+        function previewAutoStyle(value:bool):void{if(Quickshell.env("RICE_STAGE_PREVIEW")==="1")SettingsStore.setWidgetAutoStyle(value);}
         function design(page: string): void {
             if (SettingsIndex.designIds().indexOf(page) < 0) return;
             uiState.stageTab=page;
@@ -242,24 +241,24 @@ ShellRoot {
             const content=mainBar.popupContent;
             return JSON.stringify({ popup: uiState.active, screen: uiState.screen, stage: uiState.stage, wallpaperPicker: uiState.wallpaperPickerOpen,
                 drawer: uiState.drawer, drawerScreen: uiState.drawerScreen,
-                launcher: { open: uiState.launcherOpen, screen: uiState.launcherScreen, mode: uiState.launcherMode, loaded: launcherLoader.item !== null, backend: lookSettings.data.launcher_backend || "native" },
+                launcher: { open: uiState.launcherOpen, screen: uiState.launcherScreen, mode: uiState.launcherMode, loaded: launcherLoader.item !== null, backend: SettingsStore.data.launcher_backend || "native" },
                 barVisible: mainBar.visible, battery: mainBar.batteryReady ? mainBar.batteryPct : null,
-                modules: lookSettings.data.bar_layout,
+                modules: SettingsStore.data.bar_layout,
                 workspaces:mainBar.workspaceIds,
                 shortcuts:uiState.helpOpen, settings:(uiState.stage&&uiState.stageTab==="system"),
                 settingsPage:uiState.settingsPage,
                 settingsDirty:uiState.stageEditor ? uiState.stageEditor.dirty : false,
-                desktopWidgets:lookSettings.data.desktop_widgets.length,
+                desktopWidgets:SettingsStore.data.desktop_widgets.length,
                 desktopWidgetEditing:uiState.desktopWidgetEditing,
                 desktopWidgetControls:uiState.desktopWidgetControls,
-                desktopGrid:{enabled:lookSettings.data.desktop_grid,size:lookSettings.data.desktop_grid_size},
+                desktopGrid:{enabled:SettingsStore.data.desktop_grid,size:SettingsStore.data.desktop_grid_size},
                 systemSampler:systemStats.active,
                 sessionActivity:{ready:SessionActivity.ready,active:SessionActivity.active,locked:SessionActivity.locked,outputs:SessionActivity.outputs},
                 dictation:DictationState.state,
                 weather:{active:WeatherState.active,icon:WeatherState.icon,temp:WeatherState.temperature,unit:WeatherState.unitLetter,label:WeatherState.temperatureLabel,loading:WeatherState.loading,error:WeatherState.error,location:WeatherState.locationName,condition:WeatherState.condition,days:WeatherState.forecastDays.length},
-                saving:lookSettings.busy,settingsError:lookSettings.error,hiddenModules:mainBar.hiddenModules,
+                saving:SettingsStore.busy,settingsError:SettingsStore.error,hiddenModules:mainBar.hiddenModules,
                 contextModule:uiState.contextModule,
-                barReady:lookSettings.ready,barFullscreen:mainBar.fullscreen,barScreen:mainBar.screenName,
+                barReady:SettingsStore.ready,barFullscreen:mainBar.fullscreen,barScreen:mainBar.screenName,
                 autohide:{enabled:mainBar.autoHide,revealed:mainBar.revealed,pinned:mainBar.pinned,edge:mainBar.revealSensorVisible},
                 popupDetails:content?{compact:content.compact===undefined?null:content.compact,browsing:content.browsing===undefined?null:content.browsing,outputsOpen:content.outputsOpen===undefined?null:content.outputsOpen,microphoneOpen:content.microphoneOpen===undefined?null:content.microphoneOpen}:null,
                 clockCenter:mainBar.targetFor("clock")?mainBar.targetFor("clock").mapToItem(mainBar.contentItem,mainBar.targetFor("clock").width/2,0).x:null,
@@ -268,7 +267,7 @@ ShellRoot {
                 editor: uiState.stage && stageLoader.item ? {
                     tab: stageLoader.item.tab, dirty: stageLoader.item.dirty,
                     selectedModule:stageLoader.item.currentBarModule,moduleSection:stageLoader.item.barSection,effectiveOptions:stageLoader.item.barOptions,
-                    selectedWallpaper:stageLoader.item.currentWallpaper,libraryError:stageLoader.item.libraryError,canUndo:lookSettings.canUndo,
+                    selectedWallpaper:stageLoader.item.currentWallpaper,libraryError:stageLoader.item.libraryError,canUndo:SettingsStore.canUndo,
                     confirmClose: stageLoader.item.closePending,
                     arranging:stageLoader.item.arranging,
                     draft: stageLoader.item.draft, message: stageLoader.item.status,

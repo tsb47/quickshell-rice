@@ -6,7 +6,7 @@ import Quickshell.Io
 Singleton {
     id: root
     property var colors: ({})
-    property var preferences: ({})
+    property var preferences: SettingsStore.data
     property var luma: null
     readonly property string configRoot: Paths.config
     property color bg: colors.bg || "#1a1b26"
@@ -105,11 +105,5 @@ Singleton {
         watchChanges:true;blockLoading:true;printErrors:false
         onFileChanged:reload()
         onLoaded:{try{const value=JSON.parse(text());root.colors=value.roles;root.isLight=value.mode==="light";root.luma=value.luma||null;}catch(e){}}
-    }
-    FileView {
-        path:root.configRoot+"/rice/look.json"
-        watchChanges:true;blockLoading:true;printErrors:false
-        onFileChanged:reload()
-        onLoaded:{try{root.preferences=JSON.parse(text());}catch(e){}}
     }
 }

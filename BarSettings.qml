@@ -21,9 +21,6 @@ Item {
     onAvailableChanged:if(available.indexOf(addition)<0)addition=available[0]||""
     readonly property var options:ModuleSettings.options(selected,draft.bar_widget_settings)
     readonly property string displayMode:ModuleSettings.labelMode(selected,options)
-    readonly property color previewSurface:draft.theme_bar_override?draft.bar_background:Theme.panel
-    readonly property color previewFill:Qt.rgba(previewSurface.r,previewSurface.g,previewSurface.b,draft.bar_opacity)
-    readonly property real previewRadius:Math.min(12,draft.bar_link_windows?draft.rounding:draft.bar_radius)
     onSelectedChanged:if(editor&&editor.ui){editor.ui.selectedBarModule=selected;section="display";mode="buttons";}
     Connections{target:root.editor.ui;function onSelectedBarModuleChanged(){root.selected=root.editor.ui.selectedBarModule;}}
     function option(key,value){const data=Schema.clone(draft.bar_widget_settings);data[selected]=Object.assign({},data[selected]||{},{[key]:value});editor.setValue("bar_widget_settings",data);}
@@ -39,20 +36,8 @@ Item {
             Item{Layout.fillWidth:true}
             ActionButton{text:root.arranging?"Done arranging":"Arrange buttons";onClicked:root.arranging=!root.arranging}
         }
-        Rectangle{Layout.fillWidth:true;implicitHeight:42;radius:root.draft.bar_style==="solid"?0:root.previewRadius;color:root.draft.bar_style==="islands"?"transparent":root.previewFill;border.width:root.draft.bar_style==="islands"?0:root.draft.bar_border;border.color:Theme.border
-            Row{anchors.fill:parent;anchors.margins:5;spacing:8
-                Repeater{model:["left","center","right"]
-                    Item{required property string modelData;width:(parent.width-16)/3;height:parent.height
-                        Rectangle{visible:root.draft.bar_style==="islands"&&root.draft.bar_island_mode==="groups"&&miniRow.implicitWidth>0;anchors.centerIn:parent;width:miniRow.implicitWidth+24;height:parent.height;radius:root.previewRadius;color:root.previewFill;border.width:root.draft.bar_border;border.color:Theme.border}
-                        Row{id:miniRow;anchors.verticalCenter:parent.verticalCenter;anchors.horizontalCenter:parent.horizontalCenter;spacing:2
-                            Repeater{model:root.draft.bar_layout[parent.parent.modelData]
-                                BarButton{id:mini;required property string modelData;quiet:true;implicitWidth:Math.min(36,(root.width/3-30)/Math.max(1,root.draft.bar_layout[parent.parent.modelData].length));implicitHeight:30;symbol:modelData==="dictation"?"mic":modelData==="weather"?"":modelData;iconSize:15;tooltip:"Configure "+Schema.names[modelData];onClicked:{root.selected=modelData;root.mode="buttons";}background:Rectangle{readonly property bool capsule:root.draft.bar_style==="islands"&&root.draft.bar_island_mode==="modules";color:capsule?root.previewFill:"transparent";radius:root.previewRadius;border.width:mini.activeFocus?1:capsule?root.draft.bar_border:0;border.color:mini.activeFocus?Theme.accent:Theme.border}}
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        BarPreview{draft:root.draft;onPicked:id=>{root.selected=id;root.mode="buttons";}}
+
         BarLayoutEditor{Layout.fillWidth:true;Layout.preferredHeight:180;visible:root.arranging;layout:root.draft.bar_layout;selected:root.selected;onPicked:id=>root.selected=id;onMoved:(id,zone,index)=>root.move(id,zone,index);onRemoved:id=>root.remove(id)}
         RowLayout{visible:root.mode==="buttons";Layout.fillWidth:true
             Choice{Layout.fillWidth:true;value:root.selected;choices:root.all.map(id=>({label:Schema.names[id],value:id}));onChosen:value=>root.selected=value}

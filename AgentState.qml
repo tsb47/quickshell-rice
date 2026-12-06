@@ -11,7 +11,7 @@ Singleton {
     readonly property string usagePath: (Paths.state) + "/rice/agents/usage/opencode.json"
     readonly property string crashPath: "/run/rice-agent/crashes.json"
 
-    property var config: ({})
+    readonly property var config: Theme.preferences
     property var usage: ({})
     property var crashes: []
     property var localModels: []
@@ -89,19 +89,6 @@ Singleton {
 
     function refreshCrashes() {
         crashFile.reload();
-    }
-
-    FileView {
-        id: configFile
-        path: Paths.config + "/rice/look.json"
-        watchChanges: true
-        blockLoading: true
-        printErrors: false
-        onFileChanged: reload()
-        onLoaded: {
-            try { root.config = JSON.parse(text()) || ({}); }
-            catch (e) { root.config = ({}); }
-        }
     }
 
     FileView {
