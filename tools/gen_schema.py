@@ -7,6 +7,7 @@ Usage:
 """
 import json
 import os
+import re
 from pathlib import Path
 import sys
 
@@ -14,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LIB = Path(os.environ.get("RICE_SETTINGS_LIB", Path.home() / ".local/share/rice"))
 os.environ.setdefault("RICE_MODULE_FILE", str(ROOT / "bar-modules.json"))
 sys.path.insert(0, str(LIB))
-from rice_settings import defaults  # noqa: E402
+from rice_settings import BAR_TYPES, DESKTOP_TYPES, defaults  # noqa: E402
 
 SCHEMA = ROOT / "Schema.js"
 
@@ -24,6 +25,8 @@ COMMENT = "// Generated from rice_settings.py by tools/gen_schema.py. Do not edi
 
 def render(text):
     body = json.dumps(defaults(), indent=4, ensure_ascii=False)
+    text = re.sub(r"^var barTypes = .*;$", "var barTypes = " + json.dumps(BAR_TYPES) + ";", text, count=1, flags=re.M)
+    text = re.sub(r"^var desktopTypes = .*;$", "var desktopTypes = " + json.dumps(DESKTOP_TYPES) + ";", text, count=1, flags=re.M)
     block = COMMENT + "\n" + "var defaults = " + body + ";"
     start = text.index("var defaults = ")
     depth = 0

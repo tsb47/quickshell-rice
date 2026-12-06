@@ -3,3 +3,4 @@
 *.bak-*
 *.bak2-*
 *.tmp
+tests/.work/

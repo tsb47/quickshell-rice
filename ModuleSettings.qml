@@ -41,6 +41,23 @@ Singleton {
         agent:[{label:"Icon only",value:"icon"},{label:"Today's cost",value:"cost"}]
     })[id]||[];}
     function page(id){return SettingsIndex.pageForModule(id);}
+    function popup(id) {
+        const spec = ({
+            clock:{width:310,alignRight:false},
+            weather:{width:540},
+            agent:{width:420},
+            windows:{width:440},
+            workspaces:{width:440},
+            network:{width:450},
+            bluetooth:{width:430},
+            audio:{width:400},
+            notifications:{width:380},
+            system:{width:400},
+            media:{width:380},
+            battery:{width:350}
+        })[id] || {};
+        return {width:spec.width||350, alignRight:spec.alignRight!==false};
+    }
     function clockFormat(o){return o.style==="analog"?"analog":o.style==="stacked"?"stacked":o.showDate?"date":o.format24===false?"12":"24";}
     function clockPatch(o,format){return Object.assign({},o,{style:format==="stacked"||format==="analog"?format:"digital",format24:format!=="12",showDate:format==="date"||format==="stacked"});}
     function setClockFormat(settings,format){const all=JSON.parse(JSON.stringify(settings.data.bar_widget_settings));all.clock=clockPatch(options("clock",all),format);settings.change("bar_widget_settings",all);}

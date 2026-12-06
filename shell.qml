@@ -256,7 +256,7 @@ ShellRoot {
                 systemSampler:systemStats.active,
                 sessionActivity:{ready:SessionActivity.ready,active:SessionActivity.active,locked:SessionActivity.locked,outputs:SessionActivity.outputs},
                 dictation:DictationState.state,
-                weather:{icon:WeatherState.icon,temp:WeatherState.temperature,unit:WeatherState.unitLetter,label:WeatherState.temperatureLabel,loading:WeatherState.loading,error:WeatherState.error,location:WeatherState.locationName,condition:WeatherState.condition,days:WeatherState.forecastDays.length},
+                weather:{active:WeatherState.active,icon:WeatherState.icon,temp:WeatherState.temperature,unit:WeatherState.unitLetter,label:WeatherState.temperatureLabel,loading:WeatherState.loading,error:WeatherState.error,location:WeatherState.locationName,condition:WeatherState.condition,days:WeatherState.forecastDays.length},
                 saving:lookSettings.busy,settingsError:lookSettings.error,hiddenModules:mainBar.hiddenModules,
                 contextModule:uiState.contextModule,
                 barReady:lookSettings.ready,barFullscreen:mainBar.fullscreen,barScreen:mainBar.screenName,

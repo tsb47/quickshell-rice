@@ -27,6 +27,7 @@ PanelWindow {
     readonly property color surface: settings.data.theme_bar_override ? settings.data.bar_background : Theme.panel
     readonly property color accent: settings.data.theme_bar_override ? settings.data.bar_accent : Theme.accent
     readonly property var options: settings.data.bar_widget_settings
+    readonly property var popupSpec: ModuleSettings.popup(bar.menuId)
     readonly property int inset: settings.data.bar_padding
     readonly property real linkedOuterGap:settings.data.gaps_out
     readonly property real linkedInnerGap:settings.data.gaps_in
@@ -164,7 +165,7 @@ PanelWindow {
             if(popover.pointerInside)hoverClose.stop();
             else bar.scheduleHoverClose();
         }
-        alignRight:bar.menuId!=="clock"; contentWidth:bar.menuId==="clock"?310:bar.menuId==="weather"?540:bar.menuId==="agent"?420:(bar.menuId==="windows"||bar.menuId==="workspaces")?440:bar.menuId==="network"?450:bar.menuId==="bluetooth"?430:bar.menuId==="audio"?400:bar.menuId==="notifications"?380:bar.menuId==="system"?400:bar.menuId==="media"?380:bar.menuId==="battery"?350:350
+        alignRight:bar.popupSpec.alignRight; contentWidth:bar.popupSpec.width
         content:bar.menuId==="context"?contextContent:bar.menuId==="dictation"?dictationContent:bar.menuId==="notifications"?notificationContent:bar.menuId==="overflow"?overflowContent:bar.menuId==="windows"||bar.menuId==="workspaces"?windowsContent:bar.menuId==="clock"?clockContent:bar.menuId==="audio"?audioContent:bar.menuId==="network"?networkContent:bar.menuId==="bluetooth"?bluetoothContent:bar.menuId==="battery"?batteryContent:bar.menuId==="weather"?weatherContent:bar.menuId==="agent"?agentContent:bar.menuId==="display"?displayContent:bar.menuId==="media"?mediaContent:bar.menuId==="system"?systemContent:powerContent
     }
     Component { id:clockContent; ClockPopup { ui:bar.ui;settings:bar.settings } }

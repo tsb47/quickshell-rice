@@ -1,5 +1,5 @@
 .pragma library
-var barTypes = ["workspaces", "title", "clock", "audio", "dictation", "network", "bluetooth", "battery", "weather", "display", "notifications", "media", "system", "terminal", "help", "settings", "stage", "power", "agent"];
+var barTypes = ["workspaces", "title", "clock", "audio", "network", "bluetooth", "battery", "display", "notifications", "agent", "stage", "power", "weather", "dictation", "media", "system", "terminal", "help", "settings"];
 var desktopTypes = ["clock", "calendar", "system", "battery", "media", "note", "ryoku"];
 var names = {workspaces:"Workspaces", title:"Window title", clock:"Clock", audio:"Sound", dictation:"Dictation", network:"Network", bluetooth:"Bluetooth", battery:"Battery", weather:"Weather", display:"Display", notifications:"Notifications", media:"Now playing", system:"System monitor", terminal:"Drop-down terminal", help:"Shortcut help", settings:"Settings", stage:"Stage & settings", power:"Power", agent:"Agents", calendar:"Calendar", note:"Note"};
 // Generated from rice_settings.py by tools/gen_schema.py. Do not edit by hand.
@@ -86,7 +86,6 @@ var defaults = {
     "animate_layers": true,
     "animate_fade": true,
     "animate_ui": true,
-    "wallpaper_animation": "fade",
     "dropdown_width": 85,
     "dropdown_height": 50,
     "dropdown_edge": "top",

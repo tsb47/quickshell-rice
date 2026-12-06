@@ -85,7 +85,7 @@ PanelWindow {
     function restoreDefaults() {
         const next=clone(draft);
         Object.keys(settings.defaults).forEach(key=>{
-            if (/^(bar_|desktop_|animat|theme_|ui_font_|mono_font_|launcher_|calendar_|edge_drawer)/.test(key)||["gaps_in","gaps_out","border_size","rounding","opacity","inactive_opacity","panel_opacity","edge_drawers","glass_blur","blur","blur_size","blur_passes","shadows","monitor_interval","wallpaper_animation"].indexOf(key)>=0)next[key]=clone(settings.defaults[key]);
+            if (/^(bar_|desktop_|animat|theme_|ui_font_|mono_font_|launcher_|calendar_|edge_drawer)/.test(key)||["gaps_in","gaps_out","border_size","rounding","opacity","inactive_opacity","panel_opacity","edge_drawers","glass_blur","blur","blur_size","blur_passes","shadows","monitor_interval"].indexOf(key)>=0)next[key]=clone(settings.defaults[key]);
         });
         settings.patch(next);
     }
