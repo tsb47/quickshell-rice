@@ -338,7 +338,7 @@ function workspaceIds(workspaces, active, minimum) {
     return result.sort(function(a,b){return a-b;});
 }
 function newDesktop(type) {
-    return {id:type+"-"+Date.now()+"-"+Math.floor(Math.random()*10000),type:type,x:0.06,y:0.08,
+    return {id:type+"-"+Date.now()+"-"+Math.floor(Math.random()*10000),type:type,monitor:"",x:0.06,y:0.08,
         width:type==="calendar"?300:280,height:type==="calendar"?300:type==="system"?200:160,
         settings:{background:"card",opacity:0.9,autoStrength:0.8,fontScale:1,autoStyle:false,format24:true,showDate:true,seconds:false,zone:"local",style:"digital",calendarStyle:"inherit",text:"Your note",showStorage:true,showTemperature:true}};
 }

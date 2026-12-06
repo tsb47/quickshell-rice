@@ -41,7 +41,7 @@ Item {
         radius: 5
         color: root.active ? Theme.accent : Qt.rgba(Theme.surfaceHi.r, Theme.surfaceHi.g, Theme.surfaceHi.b, 0.94)
         border.width: 1
-        border.color: root.active ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.95) : root.hovered ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.18)
+        border.color: root.active ? Theme.accentFill(0.95) : root.hovered ? Theme.accentFill(0.55) : Theme.ink(0.18)
         Behavior on color {
             ColorAnimation {
                 duration: Motion.duration(80)

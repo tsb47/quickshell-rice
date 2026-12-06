@@ -24,9 +24,9 @@ PanelWindow {
         if (launcherTheme === "light")
             return Theme.text;
         if (launcherTheme === "glass")
-            return Qt.rgba(Theme.panel.r, Theme.panel.g, Theme.panel.b, 0.82);
+            return Theme.surfaceFill(0.82);
         if (launcherTheme === "monochrome")
-            return Qt.rgba(Theme.panel.r, Theme.panel.g, Theme.panel.b, 0.98);
+            return Theme.surfaceFill(0.98);
         var alpha = Math.max(0.70, Math.min(1, Number(look.launcher_opacity || 0.97)));
         return Qt.rgba(Theme.panel.r, Theme.panel.g, Theme.panel.b, alpha);
     }
@@ -86,6 +86,13 @@ PanelWindow {
     readonly property int hintHeight: look.launcher_show_hints !== false ? 21 : 0
     readonly property var prefixHints: Prefix.hints()
 
+    readonly property var state: launcherState
+    function setQuery(value) {
+        launcherState.setQuery(value);
+    }
+    function setScope(value) {
+        launcherState.setScope(value);
+    }
     function clearHistory() {
         launcherState.clearUsage();
     }

@@ -83,7 +83,7 @@ Flickable {
         Rectangle {
             width: parent.width
             height: 1
-            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+            color: Theme.ink(0.10)
         }
 
         SectionHeader {
@@ -103,7 +103,7 @@ Flickable {
         Rectangle {
             width: parent.width
             height: 1
-            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+            color: Theme.ink(0.10)
         }
 
         SectionHeader {
@@ -159,7 +159,7 @@ Flickable {
         Rectangle {
             width: parent.width
             height: 1
-            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+            color: Theme.ink(0.10)
         }
 
         SectionHeader {
@@ -218,7 +218,7 @@ Flickable {
         Rectangle {
             width: parent.width
             height: 1
-            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+            color: Theme.ink(0.10)
         }
         ActionButton {
             text: "Launcher themes and styles…"

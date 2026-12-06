@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls as Controls
+import Quickshell
 import "Schema.js" as Schema
 import "."
 
@@ -87,7 +88,7 @@ Flickable {
                         name: modelData.settings.ryokuId
                     }).name : Schema.names[modelData.type] + " " + (index + 1)
                 symbol: modelData.type === "ryoku" ? "stage" : modelData.type
-                subtext: modelData.width + " × " + modelData.height + " px"
+                subtext: modelData.width + " × " + modelData.height + " px" + (modelData.monitor ? " · " + (modelData.monitor === "*" ? "all screens" : modelData.monitor) : "")
                 active: root.editor.selectedWidget === modelData.id
                 onClicked: root.editor.selectedWidget = modelData.id
             }
@@ -117,6 +118,27 @@ Flickable {
             ActionButton {
                 text: "Remove widget"
                 onClicked: root.editor.removeDesktop(root.editor.selectedWidget)
+            }
+            Choice {
+                width: Math.min(320, parent.width)
+                value: root.selected ? (root.selected.monitor || "") : ""
+                choices: [
+                    {
+                        label: "Primary screen",
+                        value: ""
+                    }
+                ].concat(Quickshell.screens.map(screen => ({
+                            label: screen.name,
+                            value: screen.name
+                        }))).concat([
+                    {
+                        label: "All screens",
+                        value: "*"
+                    }
+                ])
+                onChosen: value => root.editor.updateDesktop(root.editor.selectedWidget, {
+                    monitor: value
+                })
             }
             SettingToggle {
                 width: parent.width

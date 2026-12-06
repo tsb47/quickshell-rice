@@ -200,7 +200,7 @@ Item {
                 width: parent.width
                 height: 80
                 radius: Theme.smallRadius
-                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.045)
+                color: Theme.ink(0.045)
                 border.width: 1
                 border.color: Theme.hairline
                 Rectangle {

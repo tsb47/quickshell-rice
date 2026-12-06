@@ -9,7 +9,10 @@ import json
 import subprocess
 import sys
 import time
+from collections import Counter
 from pathlib import Path
+
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import preview  # noqa: E402
@@ -36,12 +39,41 @@ def settle(timeout=12):
     raise AssertionError("settings never settled")
 
 
+def solid_bar_edge_to_edge(geometry):
+    """Return an error string when a solid bar does not reach both edges."""
+    if geometry.get("style") != "solid":
+        return None
+    path = preview.capture("bar.png")
+    image = Image.open(path).convert("RGB")
+    width, height = image.size
+    screen = max(1, geometry.get("screenWidth") or width)
+    scale = width / screen
+    y = max(1, min(height - 1, int((geometry.get("height") or 30) * scale / 2)))
+    row = [image.getpixel((x, y)) for x in range(1, width - 1, 3)]
+    buckets = Counter((r // 8, g // 8, b // 8) for r, g, b in row)
+    mode = buckets.most_common(1)[0][0]
+    def matches(pixel):
+        return max(abs(pixel[i] - (mode[i] * 8 + 4)) for i in range(3)) <= 18
+    if not matches(image.getpixel((1, y))):
+        return "solid bar has a left wallpaper margin"
+    if not matches(image.getpixel((width - 2, y))):
+        return "solid bar has a right wallpaper margin"
+    return None
+
+
 def main():
     preview.start()
     failures = []
     try:
         preview.run_ipc("close")
         settle()
+        time.sleep(0.4)
+        geometry = status().get("barGeometry", {})
+        if geometry.get("style") == "solid" and geometry.get("width") < geometry.get("screenWidth", 0):
+            failures.append(f"solid bar width {geometry.get('width')} != screen {geometry.get('screenWidth')}")
+        screenshot_error = solid_bar_edge_to_edge(geometry)
+        if screenshot_error:
+            failures.append(screenshot_error)
         for page in ("look", "wallpaper", "bar", "drawers", "launcher",
                      "styles", "widgets", "animations", "history", "colours"):
             preview.run_ipc("design", page)
@@ -63,6 +95,42 @@ def main():
                 failures.append(f"launcher mode {mode} did not open")
             preview.run_ipc("launcherClose")
             time.sleep(0.25)
+        # Provider coverage through the test-only launcher query hook.
+        def search(query, mode):
+            preview.run_ipc("previewLauncher", query, mode)
+            time.sleep(0.45)
+            return json.loads(preview.run_ipc("launcherStatus"))
+
+        for query, mode, minimum in (
+                ("display", "settings", 1),
+                ("lock", "actions", 1),
+                ("rust", "web", 1),
+                ("2+2", "calc", 1),
+                ("echo hi", "commands", 1),
+                ("Desktop", "apps", 0),
+                ("look", "files", 1)):
+            preview.run_ipc("launcher")
+            time.sleep(0.3)
+            found = search(query, mode)
+            if found.get("results", 0) < minimum:
+                failures.append(f"launcher provider {mode} returned {found.get('results', 0)} results for {query!r}")
+            preview.run_ipc("launcherClose")
+            time.sleep(0.2)
+        # Per-monitor desktop widget surfaces: a second output plus a widget
+        # assigned to all screens must produce a second layer surface.
+        layout = json.loads((preview.HOME / ".config/rice/look.json").read_text())
+        widgets = layout.get("desktop_widgets", [])
+        if widgets:
+            widgets[0]["monitor"] = "*"
+            preview.run_ipc("previewPatch", json.dumps({"desktop_visible": True, "desktop_widgets": widgets}))
+            settle()
+            preview.run_hypr("output", "create", "headless")
+            time.sleep(0.8)
+            layers = json.loads(preview.run_hypr("layers", "-j"))
+            count = sum(1 for levels in layers.values() for level in levels.get("levels", {}).values() for item in level
+                        if item.get("namespace") == "rice-desktop-widgets")
+            if count < 2:
+                failures.append(f"desktop widgets mapped {count} surfaces for two screens")
         for drawer in ("settings", "media", "power"):
             preview.run_ipc("drawer", drawer)
             time.sleep(0.4)
@@ -70,11 +138,6 @@ def main():
                 failures.append(f"drawer {drawer} did not open")
             preview.run_ipc("drawerClose")
             time.sleep(0.3)
-        # A solid bar must span the full logical screen width. Layout created
-        # before look.json loaded used to leave floating margins behind.
-        geometry = status().get("barGeometry", {})
-        if geometry.get("style") == "solid" and geometry.get("width") < geometry.get("screenWidth", 0):
-            failures.append(f"solid bar width {geometry.get('width')} != screen {geometry.get('screenWidth')}")
         # Round-trip one setting through the real helper.
         preview.run_ipc("previewPatch", '{"bar_height": 39}')
         settle()

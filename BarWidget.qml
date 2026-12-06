@@ -73,7 +73,11 @@ Item {
         WeatherState.locationOverride = options.location || "";
         WeatherState.refreshMinutes = options.refreshMinutes || 15;
     }
-    Component.onCompleted: syncWeather()
+    Component.onCompleted: {
+        syncWeather();
+        if (widgetType === "network")
+            NetworkStatus.start();
+    }
     onOptionsChanged: syncWeather()
     function activate() {
         const state = bar.ui;

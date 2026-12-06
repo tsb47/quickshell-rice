@@ -226,6 +226,8 @@ PanelWindow {
         settings.patch(next);
     }
     function requestClose() {
+        // Live-apply: pending writes are flushed and persist in the background.
+        // A failed write is surfaced in the footer, retried, and notified.
         arranging = false;
         settings.flush();
         ui.stage = false;
@@ -233,6 +235,7 @@ PanelWindow {
     }
     function addDesktop(type, entry) {
         const item = Schema.newDesktop(type);
+        item.monitor = ui.screen || "";
         if (entry) {
             item.settings.ryokuId = entry.id;
             item.settings.background = "transparent";
@@ -543,7 +546,7 @@ PanelWindow {
                                 Rectangle {
                                     anchors.fill: parent
                                     radius: Theme.smallRadius
-                                    color: root.tab === tabItem.modelData.id ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.13) : tabMouse.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08) : "transparent"
+                                    color: root.tab === tabItem.modelData.id ? Theme.accentFill(0.13) : tabMouse.containsMouse ? Theme.accentFill(0.08) : "transparent"
                                     border.width: tabItem.activeFocus ? 1 : 0
                                     border.color: Theme.accent
                                     Behavior on color {
@@ -597,7 +600,7 @@ PanelWindow {
                         anchors.bottom: parent.bottom
                         width: parent.width
                         height: 1
-                        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+                        color: Theme.ink(0.10)
                     }
                 }
                 Column {
@@ -738,7 +741,7 @@ PanelWindow {
                                     radius: 5
                                     color: Theme[modelData]
                                     border.width: 1
-                                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+                                    border.color: Theme.ink(0.14)
                                 }
                             }
                         }
@@ -756,7 +759,7 @@ PanelWindow {
                         Rectangle {
                             width: parent.width
                             height: 1
-                            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+                            color: Theme.ink(0.10)
                         }
                         BodyText {
                             width: parent.width
@@ -907,7 +910,7 @@ PanelWindow {
                 Rectangle {
                     Layout.fillWidth: true
                     height: 1
-                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+                    color: Theme.ink(0.10)
                 }
                 RowLayout {
                     Layout.fillWidth: true
@@ -946,6 +949,12 @@ PanelWindow {
                         text: "Undo"
                         enabled: root.settings.canUndo
                         onClicked: root.revert()
+                    }
+                    ActionButton {
+                        text: "Discard unsaved"
+                        visible: root.settings.hasPending
+                        tooltip: "Revert to the last saved settings"
+                        onClicked: root.settings.discard()
                     }
                     ActionButton {
                         text: "Retry"

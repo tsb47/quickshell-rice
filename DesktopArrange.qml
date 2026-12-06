@@ -6,6 +6,8 @@ Item {
     id: root
     property var editor
     property var stats
+    readonly property string screenName: editor.ui.screen || (Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "")
+    readonly property var widgets: editor.draft.desktop_widgets.filter(w => w.monitor === "*" || w.monitor === root.screenName || (!w.monitor && root.screenName === (Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "")))
     readonly property real barHeight: editor.draft.bar_density === "compact" ? Math.max(30, editor.draft.bar_height - 8) : editor.draft.bar_height
     readonly property real barGap: editor.draft.bar_style === "solid" ? 0 : (editor.draft.bar_link_windows ? Math.max(editor.draft.gaps_out, editor.draft.gaps_in) : editor.draft.bar_margin_y)
     SystemClock {
@@ -21,7 +23,7 @@ Item {
         anchors.topMargin: root.editor.draft.bar_visible && root.editor.draft.bar_position === "top" ? root.barHeight + root.barGap + 12 : 12
         anchors.bottomMargin: root.editor.draft.bar_visible && root.editor.draft.bar_position === "bottom" ? root.barHeight + root.barGap + 12 : 12
         Repeater {
-            model: root.editor.draft.desktop_widgets
+            model: root.widgets
             DesktopWidget {
                 id: tile
                 required property var modelData

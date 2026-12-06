@@ -142,6 +142,7 @@ Card {
         selected.disconnect();
     }
     Component.onCompleted: {
+        NetworkStatus.start();
         refresh();
         refreshDetails();
         savedProcess.running = true;

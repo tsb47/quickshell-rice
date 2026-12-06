@@ -1,0 +1,5 @@
+#!/bin/sh
+# Fast schema/helper checks before every commit.
+set -e
+cd "$(git rev-parse --show-toplevel)"
+make check

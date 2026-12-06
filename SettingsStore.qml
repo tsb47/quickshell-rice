@@ -20,6 +20,7 @@ QtObject {
     property string message: error || (busy ? "Saving…" : "Saved")
     readonly property bool busy: writer.running || Object.keys(pending).length > 0
     readonly property bool dirty: busy || Object.keys(pending).length > 0
+    readonly property bool hasPending: Object.keys(pending).length > 0
     readonly property bool canUndo: undoStack.length > 0 || Object.keys(gestureBefore).length > 0
     function change(key, value) {
         patch({
@@ -199,6 +200,15 @@ QtObject {
         debounce.restart();
         gesture.restart();
     }
+    function discard() {
+        // Live-apply keeps the last persisted file as the rollback point.
+        debounce.stop();
+        gesture.stop();
+        pending = ({});
+        gestureBefore = ({});
+        error = "";
+        data = Schema.normalize(Schema.clone(persisted));
+    }
     function finishGesture() {
         if (Object.keys(gestureBefore).length) {
             undoStack = undoStack.concat([gestureBefore]).slice(-40);
@@ -254,6 +264,8 @@ QtObject {
             }
             if (code !== 0 || !value || !value.ok) {
                 root.error = value ? value.message : "Could not save changes. Retry.";
+                if (Quickshell.env("RICE_STAGE_PREVIEW") !== "1")
+                    Quickshell.execDetached(["notify-send", "-a", "Rice settings", "Could not save settings", root.error]);
                 if (!value || !value.saved)
                     root.data = Schema.normalize(Object.assign({}, root.persisted, root.pending));
             } else

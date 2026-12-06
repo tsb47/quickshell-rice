@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Services.Pipewire
 import Quickshell.Io
 import "."
 import "drawers"
@@ -46,6 +47,32 @@ ShellRoot {
         id: systemStats
         interval: SettingsStore.data.monitor_interval
         active: root.statsWanted && SessionActivity.active
+    }
+    PwObjectTracker {
+        objects: [DesktopStatus.sink, DesktopStatus.source].filter(Boolean)
+    }
+    // One OSD for the whole shell, on the focused output, instead of one per bar.
+    VolumeFeedback {
+        id: volumeFeedback
+        screen: root.activeScreen
+        value: DesktopStatus.volume
+        muted: DesktopStatus.sinkMuted
+    }
+    Timer {
+        id: volumeWarm
+        running: true
+        interval: 1200
+    }
+    readonly property var activeScreen: Quickshell.screens.find(s => s.name === root.focusedScreen()) || root.primaryScreen
+    function revealVolume() {
+        if (volumeWarm.running || !DesktopStatus.sink || uiState.active === "audio" || uiState.stage)
+            return;
+        volumeFeedback.reveal();
+    }
+    Connections {
+        target: DesktopStatus
+        function onVolumeChanged() { root.revealVolume(); }
+        function onSinkMutedChanged() { root.revealVolume(); }
     }
     function updateMotion() {
         Motion.enabled = SettingsStore.data.animations_enabled && SettingsStore.data.animate_ui;
@@ -178,13 +205,20 @@ ShellRoot {
             settings: SettingsStore
         }
     }
-    LazyLoader {
-        active: SettingsStore.data.desktop_visible && SettingsStore.data.desktop_widgets.length > 0
-        component: DesktopWidgets {
-            settings: SettingsStore
-            stats: systemStats
-            bar: mainBar
-            ui: uiState
+    Variants {
+        model: Quickshell.screens
+        delegate: Component {
+            LazyLoader {
+                required property var modelData
+                active: SettingsStore.data.desktop_visible && SettingsStore.data.desktop_widgets.length > 0
+                component: DesktopWidgets {
+                    screenInfo: modelData
+                    settings: SettingsStore
+                    stats: systemStats
+                    bar: mainBar
+                    ui: uiState
+                }
+            }
         }
     }
     LazyLoader {
@@ -279,9 +313,39 @@ ShellRoot {
             return JSON.stringify({
                 open: uiState.launcherOpen,
                 screen: uiState.launcherScreen,
-                mode: uiState.launcherMode,
+                mode: launcherLoader.item ? launcherLoader.item.state.mode : uiState.launcherMode,
                 loaded: launcherLoader.item !== null,
-                backend: SettingsStore.data.launcher_backend || "native"
+                backend: SettingsStore.data.launcher_backend || "native",
+                results: launcherLoader.item ? launcherLoader.item.state.results.length : 0,
+                stateMode: launcherLoader.item ? launcherLoader.item.state.mode : ""
+            });
+        }
+        function previewLauncherState(): string {
+            if (Quickshell.env("RICE_STAGE_PREVIEW") !== "1" || !launcherLoader.item)
+                return "{}";
+            const state = launcherLoader.item.state;
+            return JSON.stringify({
+                mode: state.mode,
+                text: state.searchText,
+                files: state.fileRows.length,
+                dirs: state.dirRows.length,
+                pending: state.pendingFileText,
+                loading: state.filesLoading,
+                error: state.fileError,
+                home: state.home
+            });
+        }
+        function previewLauncher(value: string, mode: string): string {
+            if (Quickshell.env("RICE_STAGE_PREVIEW") !== "1" || !launcherLoader.item)
+                return "{}";
+            const item = launcherLoader.item;
+            if (mode.length > 0)
+                item.setScope(mode);
+            item.setQuery(value);
+            return JSON.stringify({
+                mode: item.state.mode,
+                results: item.state.results.length,
+                current: item.state.currentRow ? item.state.currentRow.key : ""
             });
         }
         function editWidget(id: string, arrange: bool): void {

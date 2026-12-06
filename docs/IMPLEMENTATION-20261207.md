@@ -188,17 +188,46 @@ asynchronous `look.json` read, so the panel surface was sized with the default
 - `tests/smoke.py` fails if a solid bar is narrower than the screen.
 - Verified live: `width 1600 == screenWidth 1600`, `style solid`, edge-to-edge.
 
+
+## Follow-up 2: shared status, per-monitor widgets, launcher split
+
+- **Shared desktop status:** `DesktopStatus.qml` now owns the one set of
+  Pipewire/Network/Bluetooth/UPower/Mpris bindings. `Bar` exposes them as
+  aliases; `PwObjectTracker` and one `VolumeFeedback` OSD live in `shell.qml`
+  and follow the focused output. Volume OSD surfaces no longer multiply per bar.
+- **Networking on demand:** `NetworkStatus` is inert until `start()` is called
+  by a network bar widget or the network popup; `refresh()` starts it on demand.
+- **Per-monitor desktop widgets:** widgets carry `monitor` (`""` primary,
+  `"*"` all screens, or a connector name). `shell.qml` creates one
+  `DesktopWidgets` per screen via `Variants`; the canvas filters and computes
+  fullscreen state per monitor. The desktop settings page has a monitor picker,
+  new widgets follow the stage screen, and arrange mode filters to that screen.
+  `rice_settings.py` validates/preserves the field.
+- **Launcher split:** row builders and the static action catalogue moved to
+  `LauncherProviders.qml` (owner-state object); `LauncherState` keeps search
+  state, processes and selection. The test-only `previewLauncher` IPC hook plus
+  provider queries in `tests/smoke.py` exercise apps/files/settings/actions/
+  web/calc/commands.
+- **Discard/error path:** `SettingsStore.discard()` reverts to the last persisted
+  file; Stage shows "Discard unsaved" when pending writes exist and sends a
+  desktop notification when a save fails. Live-apply remains the mode; the
+  close path still flushes.
+- **Housekeeping:** dangling `~/.config/quickshell/ryostore` symlink removed;
+  `.githooks/pre-commit` runs `make check`; `core.hooksPath=.githooks`.
+  Migrated helper services (`rice-audio-route`, `rice-power-policy`,
+  `rice-battery-effects`) were restarted; profile, sinks and sources were
+  unchanged.
+- **Token pass:** `Theme.ink/accentFill/surfaceFill` replaced 49 literal
+  `Qt.rgba(Theme.*)` calls; Divider and section headings use shared tokens.
+- **Smoke coverage:** the harness now captures the top strip and fails when a
+  solid bar leaves a wallpaper margin, checks two `rice-desktop-widgets`
+  surfaces after adding a second headless output, and exercises every launcher
+  provider.
+
 ## Known limits / intentionally deferred
 
-- `NetworkStatus` still starts when a network/Bluetooth consumer exists (the
-  default layout includes both); with neither widget nor popup it is never
-  instantiated. An explicit demand flag would add a shell binding that
-  instantiates it early, so it was left consumer-driven.
-- `VolumeFeedback` is still one surface per bar; with per-monitor bars it can
-  map more than one OSD. Moving it to the active screen is queued.
-- `LauncherState` is still a single object (now with cached index, actions,
-  icons and queued processes); a provider split is deferred as the highest-risk
-  refactor.
+- `LauncherState` still owns search state and process lifecycle; providers are
+  split into `LauncherProviders.qml`, but the state object itself remains large.
 - `Bar.qml`/`BarWidget.qml` were reduced (popup metadata, surface fill, tokens)
   but not split into service/state components.
 - `SettingsStore` is still optimistic/live-apply; there is no true draft mode.

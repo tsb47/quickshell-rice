@@ -265,7 +265,7 @@ Item {
                 scale: 0.82 + 0.18 * edgeHandle.reveal
                 color: Qt.rgba(Theme.panel.r, Theme.panel.g, Theme.panel.b, Math.min(0.95, Theme.panelAlpha + 0.16))
                 border.width: 1
-                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.38)
+                border.color: Theme.accentFill(0.38)
 
                 Row {
                     visible: root.atBottom
@@ -303,7 +303,7 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 9
-                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.42)
+                    color: Theme.accentFill(0.42)
                 }
             }
         }

@@ -204,6 +204,15 @@ def shell_log():
     return (WORK / "shell.log").read_text(errors="replace")
 
 
+def capture(name="screen.png"):
+    path = WORK / name
+    result = subprocess.run(["grim", str(path)], env=_state()["env"],
+                            capture_output=True, text=True, timeout=20)
+    if result.returncode:
+        raise RuntimeError("grim failed: " + (result.stderr or result.stdout))
+    return path
+
+
 def run_hypr(*args):
     state = _state()
     env = dict(_state()["env"])

@@ -27,9 +27,9 @@ Card {
                 height: 70
                 radius: Theme.smallRadius
                 clip: true
-                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.10)
+                color: Theme.accentFill(0.10)
                 border.width: 1
-                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.24)
+                border.color: Theme.accentFill(0.24)
                 Image {
                     id: art
                     anchors.fill: parent
@@ -83,7 +83,7 @@ Card {
             height: 4
             radius: 2
             visible: !!(root.player && root.player.length > 0)
-            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+            color: Theme.ink(0.16)
             Rectangle {
                 width: parent.width * (root.player && root.player.length > 0 ? Math.max(0, Math.min(1, (root.player.position || 0) / root.player.length)) : 0)
                 height: parent.height

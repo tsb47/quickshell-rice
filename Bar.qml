@@ -207,38 +207,20 @@ PanelWindow {
         precision: bar.options.clock && bar.options.clock.seconds && (bar.layout.left.indexOf("clock") >= 0 || bar.layout.center.indexOf("clock") >= 0 || bar.layout.right.indexOf("clock") >= 0) ? SystemClock.Seconds : SystemClock.Minutes
     }
     readonly property date now: clock.date
-    readonly property var sink: Pipewire.defaultAudioSink
-    readonly property var source: Pipewire.defaultAudioSource
-    readonly property bool sinkMuted: !!(sink && sink.audio && sink.audio.muted)
-    readonly property int volume: sink && sink.audio ? Math.round(sink.audio.volume * 100) : 0
-    PwObjectTracker {
-        objects: [bar.sink, bar.source].filter(Boolean)
-    }
-    Timer {
-        id: warmUp
-        running: true
-        interval: 1200
-    }
-    onVolumeChanged: if (!warmUp.running && sink && ui.active !== "audio" && !ui.stage)
-        feedback.reveal()
-    onSinkMutedChanged: if (!warmUp.running && sink && ui.active !== "audio" && !ui.stage)
-        feedback.reveal()
-    VolumeFeedback {
-        id: feedback
-        screen: bar.screen
-        value: bar.volume
-        muted: bar.sinkMuted
-    }
-    readonly property var devices: Networking.devices ? Networking.devices.values : []
-    readonly property var wifi: devices.find(d => d.type === DeviceType.Wifi) || null
-    readonly property var wired: devices.find(d => d.type === DeviceType.Wired && d.connected) || null
-    readonly property var activeWifi: wifi && wifi.networks ? wifi.networks.values.find(n => n.connected) || null : null
-    readonly property int bluetoothCount: Bluetooth.devices ? Bluetooth.devices.values.filter(d => d.connected).length : 0
-    readonly property var battery: UPower.displayDevice
-    readonly property bool batteryReady: !!(battery && battery.ready && battery.isPresent)
-    readonly property int batteryPct: batteryReady ? Math.round(battery.percentage * 100) : 0
-    readonly property bool charging: batteryReady && (battery.state === UPowerDeviceState.Charging || battery.state === UPowerDeviceState.FullyCharged)
-    readonly property var player: Mpris.players ? Mpris.players.values.find(p => p.playbackState === MprisPlaybackState.Playing) || Mpris.players.values[0] || null : null
+    readonly property var sink: DesktopStatus.sink
+    readonly property var source: DesktopStatus.source
+    readonly property bool sinkMuted: DesktopStatus.sinkMuted
+    readonly property int volume: DesktopStatus.volume
+    readonly property var devices: DesktopStatus.devices
+    readonly property var wifi: DesktopStatus.wifi
+    readonly property var wired: DesktopStatus.wired
+    readonly property var activeWifi: DesktopStatus.activeWifi
+    readonly property int bluetoothCount: DesktopStatus.bluetoothCount
+    readonly property var battery: DesktopStatus.battery
+    readonly property bool batteryReady: DesktopStatus.batteryReady
+    readonly property int batteryPct: DesktopStatus.batteryPct
+    readonly property bool charging: DesktopStatus.charging
+    readonly property var player: DesktopStatus.player
     function targetFor(id) {
         if (id === "overflow")
             return popupAnchor;

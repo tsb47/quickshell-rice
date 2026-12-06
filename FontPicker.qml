@@ -80,7 +80,7 @@ Controls.ComboBox {
         }
         background: Rectangle {
             radius: Math.max(2, Theme.smallRadius - 2)
-            color: item.highlighted ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16) : "transparent"
+            color: item.highlighted ? Theme.accentFill(0.16) : "transparent"
         }
     }
 
@@ -90,9 +90,9 @@ Controls.ComboBox {
         padding: 6
         background: Rectangle {
             radius: Theme.smallRadius
-            color: Qt.rgba(Theme.panel.r, Theme.panel.g, Theme.panel.b, 0.98)
+            color: Theme.surfaceFill(0.98)
             border.width: 1
-            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+            border.color: Theme.ink(0.14)
         }
         contentItem: ListView {
             clip: true

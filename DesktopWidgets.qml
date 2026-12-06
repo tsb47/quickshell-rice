@@ -8,8 +8,13 @@ PanelWindow {
     property var stats
     property var bar
     property var ui
-    visible: settings.data.desktop_visible && settings.data.desktop_widgets.length > 0 && !ui.wallpaperPickerOpen && !(ui.stageEditor && ui.stageEditor.arranging) && !(root.bar && root.bar.fullscreen)
-    screen: bar.screen
+    property var screenInfo: null
+    readonly property bool primaryScreen: !!screenInfo && Quickshell.screens.length > 0 && screenInfo === Quickshell.screens[0]
+    readonly property var widgets: (settings.data.desktop_widgets || []).filter(w => w.monitor === "*" || w.monitor === (screenInfo ? screenInfo.name : "") || (!w.monitor && root.primaryScreen))
+    readonly property var monitorState: DesktopState.monitors.find(m => m.name === (screenInfo ? screenInfo.name : "")) || null
+    readonly property bool fullscreen: !!monitorState && !!monitorState.activeWorkspace && DesktopState.clients.some(w => w.monitor === monitorState.id && w.workspace.id === monitorState.activeWorkspace.id && w.fullscreen === 2)
+    visible: settings.data.desktop_visible && root.widgets.length > 0 && !ui.wallpaperPickerOpen && !(ui.stageEditor && ui.stageEditor.arranging) && !root.fullscreen
+    screen: screenInfo
     anchors {
         top: true
         bottom: true
@@ -24,7 +29,7 @@ PanelWindow {
     SystemClock {
         id: clock
         enabled: SessionActivity.screenActive(root.screen ? root.screen.name : "")
-        precision: root.settings.data.desktop_widgets.some(w => w.type === "clock" && w.settings && w.settings.seconds) ? SystemClock.Seconds : SystemClock.Minutes
+        precision: root.widgets.some(w => w.type === "clock" && w.settings && w.settings.seconds) ? SystemClock.Seconds : SystemClock.Minutes
     }
     Item {
         id: canvas
@@ -46,7 +51,7 @@ PanelWindow {
                     y: 0
                     width: 1
                     height: gridLayer.height
-                    color: index % 5 === 0 ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.11) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.055)
+                    color: index % 5 === 0 ? Theme.ink(0.11) : Theme.ink(0.055)
                 }
             }
             Repeater {
@@ -57,12 +62,12 @@ PanelWindow {
                     y: index * gridLayer.spacing
                     width: gridLayer.width
                     height: 1
-                    color: index % 5 === 0 ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.11) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.055)
+                    color: index % 5 === 0 ? Theme.ink(0.11) : Theme.ink(0.055)
                 }
             }
         }
         Repeater {
-            model: root.settings.data.desktop_widgets
+            model: root.widgets
             Item {
                 id: tile
                 required property var modelData
@@ -99,7 +104,7 @@ PanelWindow {
                     stats: root.stats
                     now: clock.date
                     awake: SessionActivity.screenActive(root.screen ? root.screen.name : "")
-                    hiddenBehindFullscreen: !!(root.bar && root.bar.fullscreen)
+                    hiddenBehindFullscreen: root.fullscreen
                 }
                 MouseArea {
                     anchors.fill: parent

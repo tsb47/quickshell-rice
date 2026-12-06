@@ -107,7 +107,7 @@ Flickable {
                         radius: 9
                         color: Theme[parent.modelData]
                         border.width: 1
-                        border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+                        border.color: Theme.ink(0.14)
                     }
                     SectionLabel {
                         text: parent.modelData
@@ -119,7 +119,7 @@ Flickable {
         Rectangle {
             width: parent.width
             height: 1
-            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+            color: Theme.ink(0.10)
         }
         SectionHeader {
             text: "Bar colours"

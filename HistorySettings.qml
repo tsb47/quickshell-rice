@@ -105,9 +105,9 @@ Flickable {
                     width: 168
                     height: 66
                     radius: Theme.smallRadius
-                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.10)
+                    color: Theme.accentFill(0.10)
                     border.width: 1
-                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+                    border.color: Theme.ink(0.12)
                     Column {
                         width: parent.width - 24
                         anchors.left: parent.left
@@ -154,7 +154,7 @@ Flickable {
         Rectangle {
             width: parent.width
             height: 1
-            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+            color: Theme.ink(0.10)
         }
         SectionHeader {
             text: "Import and export"
@@ -210,7 +210,7 @@ Flickable {
         Rectangle {
             width: parent.width
             height: 1
-            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+            color: Theme.ink(0.10)
         }
         Row {
             spacing: 10

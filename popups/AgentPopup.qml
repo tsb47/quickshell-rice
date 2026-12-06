@@ -276,7 +276,7 @@ Card {
                     width: parent.width
                     height: goText.implicitHeight + 16
                     radius: Theme.smallRadius
-                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08)
+                    color: Theme.accentFill(0.08)
                     border.width: 1
                     border.color: Theme.hairline
                     SectionLabel {

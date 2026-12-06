@@ -67,7 +67,7 @@ Flickable {
         Rectangle {
             width: parent.width
             height: 1
-            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+            color: Theme.ink(0.10)
         }
         SectionHeader {
             text: "Motion curve"
@@ -143,7 +143,7 @@ Flickable {
         Rectangle {
             width: parent.width
             height: 1
-            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+            color: Theme.ink(0.10)
         }
         SectionHeader {
             text: "Individual elements"
@@ -182,7 +182,7 @@ Flickable {
         Rectangle {
             width: parent.width
             height: 1
-            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+            color: Theme.ink(0.10)
         }
         SectionHeader {
             text: "Battery"

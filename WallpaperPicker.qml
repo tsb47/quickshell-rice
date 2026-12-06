@@ -549,7 +549,7 @@ Item {
         anchors.fill: parent
         visible: drop.containsDrag
         radius: 10
-        color: Qt.rgba(Theme.panel.r, Theme.panel.g, Theme.panel.b, .9)
+        color: Theme.surfaceFill(.9)
         border.width: 2
         border.color: Theme.accent
         Text {
