@@ -1,0 +1,21 @@
+{
+  "workspaces": {"priority":90,"visibility":"keep","style":"minimal","base":4},
+  "clock": {"priority":100,"visibility":"keep","style":"digital","format24":false,"showDate":false,"seconds":false,"zone":"local","weekNumbers":false},
+  "audio": {"priority":80,"percentage":true,"step":5,"maxWidth":120},
+  "battery": {"priority":75,"percentage":true,"remaining":false,"maxWidth":160},
+  "dictation": {"priority":70,"maxWidth":120},
+  "power": {"priority":65},
+  "notifications": {"priority":60,"maxWidth":120},
+  "agent": {"priority":35,"visibility":"auto","display":"icon","maxWidth":160},
+  "network": {"priority":50,"name":true,"maxWidth":120},
+  "bluetooth": {"priority":45,"count":true,"maxWidth":120},
+  "system": {"priority":25,"metric":"both","maxWidth":120},
+  "weather": {"priority":55,"unit":"","location":"","refreshMinutes":15,"showTemperature":true,"maxWidth":120},
+  "display": {"priority":50,"visibility":"keep"},
+  "terminal": {"priority":20},
+  "media": {"priority":15,"artist":false,"maxWidth":120},
+  "title": {"priority":10,"maxWidth":180,"titleMode":"title","sortMode":"workspace","groupWorkspaces":true,"includeSpecial":false,"showApp":true,"showWorkspace":true,"showClose":true,"showActive":true,"scope":"all"},
+  "stage": {"priority":95},
+  "settings": {"priority":5},
+  "help": {"priority":0}
+}
