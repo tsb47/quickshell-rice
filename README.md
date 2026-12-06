@@ -22,6 +22,9 @@ Native Quickshell shell for this desktop. The live configuration is
 make check          # schema drift, generated defaults, helper compile
 make smoke          # private nested Hyprland, isolated settings, UI/provider checks
 make fmt            # qmlformat -i (Qt 6.10)
+make fmt-check      # fail if a tracked QML file is not qmlformat-clean
+make lint           # qmllint when QMLTYPES=/path/to/Quickshell/qmltypes is set
+make test-js        # pure JS unit tests (score, prefix, calc, web, wallpaper, schema)
 make install-helpers
 make sync-helpers
 ```

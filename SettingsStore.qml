@@ -31,8 +31,11 @@ QtObject {
         if (!writer.running)
             reader.reload();
     }
-    function desktopCanvas() {
-        const screen = Quickshell.screens.length ? Quickshell.screens[0] : null;
+    function screenFor(name) {
+        return Quickshell.screens.find(s => s.name === name) || (Quickshell.screens.length ? Quickshell.screens[0] : null);
+    }
+    function desktopCanvas(screenName) {
+        const screen = root.screenFor(screenName || "");
         const width = screen ? Number(screen.width) : 1920;
         const height = screen ? Number(screen.height) : 1080;
         const bar = data.bar_visible ? Number(data.bar_height || 0) : 0;
@@ -64,11 +67,7 @@ QtObject {
             height: h
         });
     }
-    function autoLayout(mode) {
-        const list = Array.isArray(data.desktop_widgets) ? data.desktop_widgets : [];
-        if (!list.length)
-            return;
-        const canvas = desktopCanvas();
+    function layoutGroup(list, mode, canvas) {
         const gap = data.desktop_grid ? desktopGridSize() : 16;
         let next = list.map(w => Object.assign({}, w));
         if (mode === "grid") {
@@ -125,11 +124,30 @@ QtObject {
                 return placed;
             });
         }
-        change("desktop_widgets", next);
+        return next;
+    }
+    function autoLayout(mode) {
+        const list = Array.isArray(data.desktop_widgets) ? data.desktop_widgets : [];
+        if (!list.length)
+            return;
+        const groups = ({});
+        list.forEach(w => {
+            const key = w.monitor === "*" ? "" : (w.monitor || "");
+            if (!groups[key])
+                groups[key] = [];
+            groups[key].push(w);
+        });
+        const placed = ({});
+        Object.keys(groups).forEach(key => {
+            layoutGroup(groups[key], mode, desktopCanvas(key)).forEach(w => {
+                placed[w.id] = w;
+            });
+        });
+        change("desktop_widgets", list.map(w => placed[w.id] || w));
     }
     function alignWidgets(mode) {
-        const canvas = desktopCanvas();
         const next = (Array.isArray(data.desktop_widgets) ? data.desktop_widgets : []).map(w => {
+            const canvas = desktopCanvas(w.monitor === "*" ? "" : (w.monitor || ""));
             const width = Math.min(800, Math.max(160, Math.round(w.width)));
             const height = Math.min(600, Math.max(100, Math.round(w.height)));
             let x = w.x * Math.max(0, canvas.width - width);
@@ -152,8 +170,8 @@ QtObject {
     }
     function fitWidgets() {
         WidgetCatalogue.refresh();
-        const canvas = desktopCanvas();
         const next = (Array.isArray(data.desktop_widgets) ? data.desktop_widgets : []).map(w => {
+            const canvas = desktopCanvas(w.monitor === "*" ? "" : (w.monitor || ""));
             let width = w.width, height = w.height;
             if (w.type === "ryoku" && w.settings && w.settings.ryokuId) {
                 const entry = WidgetCatalogue.find(w.settings.ryokuId);

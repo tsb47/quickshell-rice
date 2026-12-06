@@ -179,6 +179,10 @@ Item {
 
         Item {
             anchors.fill: parent
+            Accessible.role: Accessible.Button
+            Accessible.name: "Open " + (root.handleLabel || root.drawerId) + " drawer"
+            Accessible.onPressAction: if (root.ui)
+                root.ui.toggleDrawer(root.drawerId, root.screenName)
             HoverHandler {
                 id: sensorHover
                 onHoveredChanged: if (hovered)
@@ -243,6 +247,10 @@ Item {
 
         Item {
             anchors.fill: parent
+            Accessible.role: Accessible.Button
+            Accessible.name: "Open " + (root.handleLabel || root.drawerId) + " drawer"
+            Accessible.onPressAction: if (root.ui)
+                root.ui.toggleDrawer(root.drawerId, root.screenName)
             HoverHandler {
                 id: handleHover
                 onHoveredChanged: if (hovered)

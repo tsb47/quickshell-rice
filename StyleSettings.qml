@@ -62,7 +62,7 @@ Flickable {
         }
         SettingSlider {
             width: parent.width
-            label: "System font size"
+            label: "Application font size"
             from: 8
             to: 18
             unit: "pt"

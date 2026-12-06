@@ -186,7 +186,22 @@ Item {
                 text: "Lock & sleep"
             }
             SectionLabel {
-                text: "Hyprlock · Quiet Glass · follows your desktop theme"
+                text: "Hyprlock · follows your desktop theme"
+            }
+            Choice {
+                width: Math.min(360, parent.width)
+                value: root.draft.lock_style || "quiet-glass"
+                choices: [
+                    {
+                        label: "Quiet Glass",
+                        value: "quiet-glass"
+                    },
+                    {
+                        label: "Minimal",
+                        value: "minimal"
+                    }
+                ]
+                onChosen: value => root.setValue("lock_style", value)
             }
             SectionLabel {
                 text: "Wallpaper, colours, fonts, corners and clock format follow Stage. The password field stays visible, with keyboard, Caps Lock and battery feedback."

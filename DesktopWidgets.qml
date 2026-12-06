@@ -110,6 +110,9 @@ PanelWindow {
                     anchors.fill: parent
                     enabled: tile.interactive
                     acceptedButtons: Qt.LeftButton
+                    Accessible.role: Accessible.Button
+                    Accessible.name: "Desktop widget"
+                    Accessible.description: "Double-click to show controls"
                     onPressed: mouse => {
                         mouse.accepted = false;
                         const now = Date.now();
@@ -130,6 +133,8 @@ PanelWindow {
                 MouseArea {
                     anchors.fill: parent
                     acceptedButtons: Qt.RightButton
+                    Accessible.role: Accessible.Button
+                    Accessible.name: "Widget settings"
                     onClicked: tile.openSettings()
                 }
                 MouseArea {
@@ -137,6 +142,8 @@ PanelWindow {
                     visible: !tile.interactive
                     acceptedButtons: Qt.LeftButton
                     cursorShape: Qt.SizeAllCursor
+                    Accessible.role: Accessible.Button
+                    Accessible.name: "Move desktop widget"
                     drag.target: tile
                     drag.minimumX: 0
                     drag.minimumY: 0

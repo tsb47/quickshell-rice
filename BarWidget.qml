@@ -200,7 +200,7 @@ Item {
         else if (widgetType === "clock")
             status = Qt.formatDateTime(clockNow, "dddd d MMMM yyyy") + " · " + (options.zone === "utc" ? "UTC" : "Local time");
         else if (widgetType === "weather")
-            status = "Weather — " + (WeatherState.condition || "Unavailable") + (WeatherState.temperatureLabel ? " · " + WeatherState.temperatureLabel : "") + (WeatherState.locationName ? " · " + WeatherState.locationName : "");
+            status = "Weather — " + (WeatherState.condition || "Unavailable") + (WeatherState.temperatureLabel ? " · " + WeatherState.temperatureLabel : "") + (WeatherState.locationName ? " · " + WeatherState.locationName : "") + (WeatherState.stale ? " · cached" : "");
         else if (widgetType === "stage")
             status = "Stage & Settings — desktop design and system settings";
         else if (widgetType === "agent")
@@ -265,6 +265,9 @@ Item {
         visible: root.widgetType === "workspaces"
         acceptedButtons: Qt.NoButton
         property double last: 0
+        Accessible.role: Accessible.Button
+        Accessible.name: "Switch workspaces"
+        Accessible.description: "Scroll to move through workspaces"
         onWheel: event => {
             const now = Date.now();
             if (now - last > 180 && Math.abs(event.angleDelta.y) >= 30) {
@@ -293,6 +296,9 @@ Item {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton
+            Accessible.role: Accessible.Button
+            Accessible.name: "Window title"
+            Accessible.description: "Click to switch windows"
             onClicked: event => {
                 if (event.button === Qt.RightButton)
                     root.bar.ui.context("title", root.bar.screenName);

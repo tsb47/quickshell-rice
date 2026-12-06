@@ -629,6 +629,9 @@ PanelWindow {
                     id: row
                     required property var modelData
                     required property int index
+                    Accessible.role: Accessible.ListItem
+                    Accessible.name: (modelData.title || "") + (modelData.subtitle ? ", " + modelData.subtitle : "")
+                    Accessible.selected: index === launcherState.selected
 
                     width: list.width
                     height: root.rowHeight

@@ -224,6 +224,40 @@ asynchronous `look.json` read, so the panel surface was sized with the default
   surfaces after adding a second headless output, and exercises every launcher
   provider.
 
+
+## Follow-up 3: per-monitor layout, weather cache, tests, accessibility
+
+- **Per-monitor layout completed:** `SettingsStore.desktopCanvas(screenName)`,
+  `layoutGroup()` and `autoLayout` now group widgets by their `monitor`, and
+  `alignWidgets`/`fitWidgets` use each widget's monitor canvas. Desktop settings
+  gained an arrange-screen picker; arranging moves the Stage surface to that
+  output so `DesktopArrange` shows the right widgets.
+- **Lock style UI:** Lock & sleep now exposes `lock_style` (Quiet Glass /
+  Minimal). The application font-size slider is labelled "Application font
+  size" to match what it actually controls.
+- **Weather cache:** `rice-weather` writes a last-good report to
+  `~/.cache/rice/weather.json` and serves it on fetch failure with `_cached`
+  and `_cachedAge`. `WeatherState` exposes `stale`/`cachedLabel`; the bar
+  tooltip and popup show that the reading is cached, and the normal refresh
+  timer retries in the background. Verified the failure path returns the cached
+  report with exit 0.
+- **JS tests:** `tests/test_js.mjs` (Node built-in test runner) covers score,
+  prefix routes, calculator, web bangs, wallpaper filtering/favourites, schema
+  normalisation, the settings registry and weather units. `make check` runs it.
+- **Formatting gate:** `make fmt-check` refuses a commit/check when a tracked
+  QML file is not `qmlformat`-clean (without modifying files in check mode).
+- **qmllint:** added `make lint`, which uses `QMLTYPES` when a Quickshell
+  qmltypes directory is supplied. The installed `qs` is statically linked and
+  ships no qmltypes, so linting cannot resolve `Quickshell.*` here; `make smoke`
+  remains the runtime type/binding gate. This is the only blocked item from the
+  proposal.
+- **Accessibility:** added roles/names and press actions to the workspace wheel,
+  window-title switcher, edge-drawer sensors/handles, desktop widget move/
+  settings areas, arrange/resize handles, launcher rows, colour swatches and
+  popover dismiss backdrop. Interactive `Accessible.*` uses grew from 23 files
+  to 74 declarations.
+- **Helper mirror:** `rice-weather` is now mirrored and `make check` compiles it.
+
 ## Known limits / intentionally deferred
 
 - `LauncherState` still owns search state and process lifecycle; providers are
@@ -233,7 +267,7 @@ asynchronous `look.json` read, so the panel surface was sized with the default
 - `SettingsStore` is still optimistic/live-apply; there is no true draft mode.
   `StageEditor.dirty` now reports pending writes, but there is no
   discard-confirmation UI.
-- The QML font-size literals outside the touched files remain; `ui_font_size`
+- Many QML font-size literals outside the touched files remain; `ui_font_size`
   continues to affect system/GTK/terminal fonts only.
 - `qmllint` cannot resolve the statically linked Quickshell modules on this
   install; `make check` uses schema/helper checks and the runtime smoke test.

@@ -42,6 +42,12 @@ Card {
             meta: WeatherState.locationName
             detail: WeatherState.condition
         }
+        SectionLabel {
+            visible: WeatherState.stale
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: "Cached forecast · " + WeatherState.cachedLabel + ". Refreshing will retry automatically."
+        }
 
         Row {
             visible: !!WeatherState.current

@@ -62,7 +62,9 @@ QtObject {
     readonly property var currentActions: root.currentRow && root.currentRow.actions ? root.currentRow.actions : []
     readonly property bool commandConfirm: root.data("launcher_command_confirm", false) === true
     readonly property bool iconsEnabled: root.data("launcher_icons", true) !== false && root.data("launcher_style", "desktop") !== "minimal"
-    property var providers: LauncherProviders { owner: root }
+    property var providers: LauncherProviders {
+        owner: root
+    }
 
     function data(key, fallback) {
         if (!root.settings || !root.settings.data)

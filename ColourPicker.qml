@@ -29,6 +29,9 @@ Column {
                 color: modelData
                 border.width: 1
                 border.color: Theme.border
+                Accessible.role: Accessible.Button
+                Accessible.name: "Use colour " + modelData.toString()
+                Accessible.onPressAction: root.chosen(parent.modelData.toString())
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
@@ -50,6 +53,9 @@ Column {
                 color: modelData
                 border.width: 1
                 border.color: Theme.border
+                Accessible.role: Accessible.Button
+                Accessible.name: "Use recent colour " + modelData
+                Accessible.onPressAction: root.chosen(parent.modelData)
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor

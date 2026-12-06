@@ -1,12 +1,21 @@
 PYTHON ?= python3
+QMLFORMAT ?= $(shell command -v qmlformat 2>/dev/null || echo /usr/lib/qt6/bin/qmlformat)
+QMLLINT ?= $(shell command -v qmllint 2>/dev/null || echo /usr/lib/qt6/bin/qmllint)
+QMLTYPES ?=
 
-.PHONY: check schema smoke fmt install-helpers sync-helpers
+.PHONY: check schema smoke fmt fmt-check lint install-helpers sync-helpers test-js
 
 # Fast, offline checks: schema drift, generated defaults and helper syntax.
 check:
 	$(PYTHON) tests/test_schema.py
 	$(PYTHON) tools/gen_schema.py --check
 	$(PYTHON) tests/check_helpers.py
+	node --test tests/test_js.mjs
+	$(MAKE) fmt-check
+
+# Pure JavaScript unit tests for the launcher, wallpaper, schema and registry.
+test-js:
+	node --test tests/test_js.mjs
 
 # Rewrite the generated defaults block in Schema.js from rice_settings.py.
 schema:
@@ -31,9 +40,24 @@ install-helpers:
 sync-helpers:
 	@for f in rice-stage rice-agent rice-fetch rice-dropdown rice-launcher \
 	          rice-battery-effects rice-power-policy rice-audio-watch rice-health \
-	          rice-wallpaper rice-wallpaper-sync rice-lock-theme; do \
+	          rice-wallpaper rice-wallpaper-sync rice-lock-theme rice-weather; do \
 	    cp "$(HOME)/.local/bin/$$f" helpers/bin/; \
 	done
 	@for f in rice_settings.py rice_config.py rice_wallpapers.py; do \
 	    cp "$(HOME)/.local/share/rice/$$f" helpers/lib/; \
 	done
+
+# Fail when a tracked QML file is not qmlformat-clean (no files are modified).
+fmt-check:
+	@for f in $$(git ls-files '*.qml'); do \
+	    $(QMLFORMAT) "$$f" 2>/dev/null | diff -q - "$$f" >/dev/null || { echo "not formatted: $$f"; exit 1; }; \
+	done
+
+# Quickshell is linked statically here and ships no qmltypes, so qmllint cannot
+# resolve Quickshell.*. Provide QMLTYPES=/path/to/qmltypes to enable it.
+lint:
+	@if [ -n "$(QMLTYPES)" ]; then \
+	    $(QMLLINT) -i "$(QMLTYPES)" shell.qml; \
+	else \
+	    echo "qmllint skipped: set QMLTYPES to a Quickshell qmltypes directory (make smoke is the runtime check)"; \
+	fi

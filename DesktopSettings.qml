@@ -9,6 +9,7 @@ Flickable {
     property var editor
     property bool compact: false
     property string addition: "clock"
+    property string arrangeScreen: editor.ui.screen || (Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "")
     readonly property var selected: editor.draft.desktop_widgets.find(w => w.id === editor.selectedWidget) || null
     readonly property var options: selected ? selected.settings : ({})
     clip: true
@@ -60,11 +61,24 @@ Flickable {
                 enabled: root.editor.draft.desktop_widgets.length < 24
                 onClicked: root.editor.addDesktop(root.addition)
             }
+            Choice {
+                visible: Quickshell.screens.length > 1
+                value: root.arrangeScreen
+                choices: Quickshell.screens.map(screen => ({
+                            label: screen.name,
+                            value: screen.name
+                        }))
+                onChosen: value => root.arrangeScreen = value
+            }
             ActionButton {
                 text: "Arrange on desktop"
                 primary: true
                 enabled: root.editor.draft.desktop_widgets.length > 0
-                onClicked: root.editor.arranging = true
+                onClicked: {
+                    if (root.arrangeScreen)
+                        root.editor.ui.screen = root.arrangeScreen;
+                    root.editor.arranging = true;
+                }
             }
         }
         BodyText {
@@ -137,8 +151,8 @@ Flickable {
                     }
                 ])
                 onChosen: value => root.editor.updateDesktop(root.editor.selectedWidget, {
-                    monitor: value
-                })
+                        monitor: value
+                    })
             }
             SettingToggle {
                 width: parent.width

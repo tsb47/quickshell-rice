@@ -105,6 +105,8 @@ PanelWindow {
 
     MouseArea {
         anchors.fill: parent
+        Accessible.role: Accessible.Button
+        Accessible.name: "Dismiss popup"
         onPressed: root.ui.close()
         HoverHandler {
             id: surfaceHover

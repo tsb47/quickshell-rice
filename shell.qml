@@ -71,8 +71,12 @@ ShellRoot {
     }
     Connections {
         target: DesktopStatus
-        function onVolumeChanged() { root.revealVolume(); }
-        function onSinkMutedChanged() { root.revealVolume(); }
+        function onVolumeChanged() {
+            root.revealVolume();
+        }
+        function onSinkMutedChanged() {
+            root.revealVolume();
+        }
     }
     function updateMotion() {
         Motion.enabled = SettingsStore.data.animations_enabled && SettingsStore.data.animate_ui;
@@ -515,6 +519,8 @@ ShellRoot {
                 dictation: DictationState.state,
                 weather: {
                     active: WeatherState.active,
+                    stale: WeatherState.stale,
+                    cachedAge: WeatherState.cachedAge,
                     icon: WeatherState.icon,
                     temp: WeatherState.temperature,
                     unit: WeatherState.unitLetter,

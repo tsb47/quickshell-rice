@@ -17,6 +17,14 @@ Singleton {
     property int retries: 0
     property double lastSuccess: 0
     property bool pending: false
+    readonly property bool stale: !!report && report._cached === true
+    readonly property int cachedAge: report && report._cachedAge !== undefined ? Number(report._cachedAge) : 0
+    readonly property string cachedLabel: {
+        if (!stale)
+            return "";
+        const minutes = Math.max(1, Math.round(cachedAge / 60));
+        return minutes < 90 ? minutes + " min old" : Math.round(minutes / 60) + " h old";
+    }
 
     readonly property string query: {
         const raw = String(locationOverride || "").trim();
