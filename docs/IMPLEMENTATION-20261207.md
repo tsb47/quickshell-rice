@@ -175,6 +175,19 @@ restarted because restarting audio/power policy could change live routing and
 profile state; the one-line `read_look()` change takes effect on their next
 normal restart.
 
+## Follow-up: solid bar geometry (same day)
+
+The live bar rendered with 12px floating margins even though `bar_style` was
+`solid`. `SettingsStore.ready` was set in `Component.onCompleted`, before the
+asynchronous `look.json` read, so the panel surface was sized with the default
+`gaps_out` and did not re-apply its geometry when the real values arrived.
+
+- `ready` now flips only in the reader's `onLoaded`/`onLoadFailed` paths.
+- `status.barGeometry` now includes `screenWidth`, `right` and `style` so the
+  smoke test can assert `width == screenWidth` for a solid bar.
+- `tests/smoke.py` fails if a solid bar is narrower than the screen.
+- Verified live: `width 1600 == screenWidth 1600`, `style solid`, edge-to-edge.
+
 ## Known limits / intentionally deferred
 
 - `NetworkStatus` still starts when a network/Bluetooth consumer exists (the

@@ -17,9 +17,6 @@ QtObject {
     property var gestureBefore: ({})
     property string error: ""
     property bool ready: false
-    Component.onCompleted: Qt.callLater(function () {
-        root.ready = true;
-    })
     property string message: error || (busy ? "Saving…" : "Saved")
     readonly property bool busy: writer.running || Object.keys(pending).length > 0
     readonly property bool dirty: busy || Object.keys(pending).length > 0
@@ -276,14 +273,15 @@ QtObject {
                 root.persisted = Schema.normalize(JSON.parse(text()));
                 if (!root.writer.running)
                     root.data = Schema.normalize(Object.assign({}, root.persisted, root.pending));
-                Qt.callLater(() => root.ready = true);
+                root.ready = true;
             } catch (e) {
                 root.error = "Could not read saved appearance settings.";
+                root.ready = true;
             }
         }
         onLoadFailed: {
             root.error = "Could not read appearance settings; showing defaults.";
-            Qt.callLater(() => root.ready = true);
+            root.ready = true;
         }
     }
 }

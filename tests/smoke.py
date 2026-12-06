@@ -70,6 +70,11 @@ def main():
                 failures.append(f"drawer {drawer} did not open")
             preview.run_ipc("drawerClose")
             time.sleep(0.3)
+        # A solid bar must span the full logical screen width. Layout created
+        # before look.json loaded used to leave floating margins behind.
+        geometry = status().get("barGeometry", {})
+        if geometry.get("style") == "solid" and geometry.get("width") < geometry.get("screenWidth", 0):
+            failures.append(f"solid bar width {geometry.get('width')} != screen {geometry.get('screenWidth')}")
         # Round-trip one setting through the real helper.
         preview.run_ipc("previewPatch", '{"bar_height": 39}')
         settle()

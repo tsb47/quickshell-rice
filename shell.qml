@@ -486,7 +486,10 @@ ShellRoot {
                     height: mainBar.height,
                     top: mainBar.margins.top,
                     left: mainBar.margins.left,
-                    reserved: mainBar.exclusiveZone
+                    right: mainBar.margins.right,
+                    reserved: mainBar.exclusiveZone,
+                    screenWidth: Quickshell.screens.length > 0 ? Quickshell.screens[0].width : 0,
+                    style: mainBar.settings.data.bar_style
                 },
                 theme: {
                     accent: Theme.accent.toString(),
