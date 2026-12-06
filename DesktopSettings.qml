@@ -14,7 +14,7 @@ Flickable {
     Controls.ScrollBar.vertical:Controls.ScrollBar{active:true}
     Column {
         id:body;width:Math.min(parent.width-14,680);spacing:16
-        Text{visible:!root.compact;text:"Desktop widgets";font.family:Theme.font;font.pixelSize:20;font.weight:Font.DemiBold;color:Theme.text}
+        PageTitle{visible:!root.compact;text:"Desktop widgets"}
         BodyText{visible:!root.compact;width:parent.width;wrapMode:Text.WordWrap;text:"Place clocks, calendars, monitors and notes directly on the desktop."}
         SettingToggle{visible:!root.compact;width:parent.width;label:"Show desktop widgets";value:root.editor.draft.desktop_visible;onChanged:value=>root.editor.setValue("desktop_visible",value)}
         BodyText{visible:root.compact;width:parent.width;wrapMode:Text.WordWrap;text:"Double-click a desktop widget to show its handles. Drag the grip to move it, or the bottom-right corner to resize it."}

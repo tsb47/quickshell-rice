@@ -19,7 +19,7 @@ QtObject {
     Component.onCompleted: Qt.callLater(function(){ root.ready=true; })
     property string message: error || (busy ? "Saving…" : "Saved")
     readonly property bool busy: writer.running || Object.keys(pending).length > 0
-    readonly property bool dirty: busy || Object.keys(pending).length > 0 || Object.keys(gestureBefore).length > 0
+    readonly property bool dirty: busy || Object.keys(pending).length > 0
     readonly property bool canUndo: undoStack.length > 0 || Object.keys(gestureBefore).length>0
     function change(key,value) { patch({[key]:value}); }
     function reload() { if (!writer.running) reader.reload(); }

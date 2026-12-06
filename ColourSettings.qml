@@ -9,7 +9,7 @@ Flickable {
     Controls.ScrollBar.vertical:Controls.ScrollBar{active:true}
     Column {
         id:body;width:Math.min(parent.width-14,680);spacing:18
-        Text{text:"Wallpaper colours";font.family:Theme.font;font.pixelSize:20;font.weight:Font.DemiBold;color:Theme.text}
+        PageTitle{text:"Wallpaper colours"}
         BodyText{width:parent.width;wrapMode:Text.WordWrap;text:"A shared palette is distilled locally from the wallpaper and distributed to the desktop and supported applications. Light wallpapers switch the desktop to a light palette automatically."}
         SettingToggle{width:parent.width;label:"Automatically follow the wallpaper";value:root.editor.draft.theme_auto;onChanged:value=>root.editor.setValue("theme_auto",value)}
         BodyText{width:parent.width;wrapMode:Text.WordWrap;text:"Turn this off to keep the current palette when changing wallpaper."}

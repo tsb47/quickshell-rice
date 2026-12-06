@@ -16,6 +16,7 @@ Singleton {
     property var crashes: []
     property var localModels: []
     property bool busy: false
+    property bool modelsLoaded: false
 
     readonly property string defaultAgent: String(config.agent_default || "opencode")
     readonly property bool hasUsage: usage.hasUsage === true
@@ -53,7 +54,6 @@ Singleton {
         usageProc.command = [helper, "usage"];
         if (force === true) usageProc.command = usageProc.command.concat(["--force"]);
         usageProc.running = true;
-        if (!modelsProc.running) modelsProc.running = true;
         crashFile.reload();
     }
 
@@ -83,8 +83,8 @@ Singleton {
         Quickshell.execDetached([helper, "instructions", "--edit"]);
     }
 
-    function refreshModels() {
-        if (!modelsProc.running) modelsProc.running = true;
+    function refreshModels(force) {
+        if (!modelsProc.running && (force === true || !root.modelsLoaded)) modelsProc.running = true;
     }
 
     function refreshCrashes() {
@@ -156,6 +156,7 @@ Singleton {
                 } catch (e) { root.localModels = []; }
             }
         }
+        onExited: root.modelsLoaded = true
     }
 
     Component.onCompleted: refreshCrashes()

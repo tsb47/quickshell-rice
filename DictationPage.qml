@@ -5,7 +5,7 @@ Column {
     property var ui
     Component.onCompleted: DictationState.refresh()
     spacing:18
-    Text{text:"Dictation";font.family:Theme.font;font.pixelSize:20;font.weight:Font.DemiBold;color:Theme.text}
+    PageTitle{text:"Dictation"}
     Row {
         spacing:12
         Icon{name:"mic";width:32;height:32;color:DictationState.recording?Theme.red:Theme.accent}

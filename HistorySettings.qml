@@ -21,7 +21,7 @@ Flickable {
     Process{id:operation;stdout:StdioCollector{onStreamFinished:{try{const r=JSON.parse(text);root.message=r.message||"Done";root.proposal=r.values?r:null;}catch(e){root.message="Could not complete the operation";}}}onExited:root.refresh()}
     Column {
         id:body;width:Math.min(parent.width-14,680);spacing:16
-        Text{text:"Presets & history";font.family:Theme.font;font.pixelSize:20;font.weight:Font.DemiBold;color:Theme.text}
+        PageTitle{text:"Presets & history"}
         BodyText{width:parent.width;wrapMode:Text.WordWrap;text:"Save a coordinated desktop. Presets include wallpaper, windows, bar and motion, but preserve lock and audio policies."}
         SectionHeader{text:"Your presets"}
         Row{spacing:8;Field{id:name;placeholderText:"Preset name";Accessible.name:"Preset name";width:220}ActionButton{text:"Save current";primary:true;enabled:name.text.length>0&&!root.editor.settings.busy;onClicked:root.run("save-preset",name.text)}}

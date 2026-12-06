@@ -8,7 +8,7 @@ Flickable {
     Controls.ScrollBar.vertical:Controls.ScrollBar{active:true}
     Column {
         id:body;width:Math.min(parent.width-14,680);spacing:18
-        Text{text:"Motion";font.family:Theme.font;font.pixelSize:20;font.weight:Font.DemiBold;color:Theme.text}
+        PageTitle{text:"Motion"}
         BodyText{width:parent.width;wrapMode:Text.WordWrap;text:"Shorter durations feel faster. The default is 160 ms for windows and workspaces, with quicker fades."}
         Row {
             spacing:8

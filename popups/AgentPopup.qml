@@ -15,6 +15,7 @@ Card {
     implicitHeight: flick.height + pad * 2
     Component.onCompleted: {
         AgentState.refreshUsage(false);
+        AgentState.refreshModels(false);
         AgentState.refreshCrashes();
     }
 

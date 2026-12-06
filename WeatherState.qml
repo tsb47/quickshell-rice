@@ -62,6 +62,8 @@ Singleton {
     }
     function refresh(force) {
         if (!root.active) return;
+        // The private preview shell must not hit the network.
+        if (Quickshell.env("RICE_STAGE_PREVIEW") === "1") { root.loading = false; return; }
         if (forecastProc.running) { root.pending = true; return; }
         if (force !== true && root.fresh()) return;
         root.pending = false;

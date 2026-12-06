@@ -79,7 +79,7 @@ Item {
         id:appearancePage
         Column {
             spacing:16
-            Text{text:"Desktop design";color:Theme.text;font.family:Theme.font;font.pixelSize:20;font.weight:Font.DemiBold}
+            PageTitle{text:"Desktop design"}
             SectionLabel{text:"Wallpaper, colours, windows, bar layout, widgets and animations live in the design tabs above.";width:parent.width;wrapMode:Text.WordWrap}
             ActionButton{text:"Open desktop design";symbol:"stage";onClicked:root.designRequested()}
         }
@@ -88,7 +88,7 @@ Item {
         id:lockPage
         Column {
             spacing:18
-            Text{text:"Lock & sleep";color:Theme.text;font.family:Theme.font;font.pixelSize:20;font.weight:Font.DemiBold}
+            PageTitle{text:"Lock & sleep"}
             SectionLabel{text:"Hyprlock · Quiet Glass · follows your desktop theme"}
             SectionLabel{text:"Wallpaper, colours, fonts, corners and clock format follow Stage. The password field stays visible, with keyboard, Caps Lock and battery feedback.";width:parent.width;wrapMode:Text.WordWrap}
             SectionLabel{text:"Automatic locking respects application idle inhibitors. Locking is also requested before sleep.";width:parent.width;wrapMode:Text.WordWrap}
@@ -103,7 +103,7 @@ Item {
         id:agentsPage
         Column {
             spacing:16
-            Text{text:"Agents";color:Theme.text;font.family:Theme.font;font.pixelSize:20;font.weight:Font.DemiBold}
+            PageTitle{text:"Agents"}
             SectionLabel{text:"OpenCode is the default coding agent. The bar icon appears once OpenCode has usage and hides again when there is none.";width:parent.width;wrapMode:Text.WordWrap}
             Choice{width:parent.width;value:root.draft.agent_default;choices:[{label:"OpenCode",value:"opencode"}];onChosen:value=>root.setValue("agent_default",value)}
             SettingSlider{width:parent.width;label:"Refresh usage every";value:root.draft.agent_refresh_minutes;from:5;to:60;unit:"min";onChanged:value=>root.setValue("agent_refresh_minutes",value)}
@@ -127,7 +127,7 @@ Item {
             Controls.ScrollBar.vertical:Controls.ScrollBar{active:true}
             Column {
                 id:terminalBody;width:parent.width-14;spacing:16
-                Text{text:"Terminal";color:Theme.text;font.family:Theme.font;font.pixelSize:20;font.weight:Font.DemiBold}
+                PageTitle{text:"Terminal"}
                 SectionLabel{text:"Super+` toggles one persistent drop-down terminal. Hiding it keeps the shell and jobs running.";width:parent.width;wrapMode:Text.WordWrap}
                 Choice{value:root.draft.dropdown_edge;choices:[{label:"Drop from top",value:"top"},{label:"Rise from bottom",value:"bottom"}];onChosen:value=>root.setValue("dropdown_edge",value)}
                 SettingSlider{width:parent.width;label:"Drop-down width";value:root.draft.dropdown_width;from:40;to:100;unit:"%";onChanged:value=>root.setValue("dropdown_width",value)}
@@ -145,7 +145,7 @@ Item {
         id:shortcutPage
         Column {
             spacing:18
-            Text{text:"Keyboard shortcuts";color:Theme.text;font.family:Theme.font;font.pixelSize:20;font.weight:Font.DemiBold}
+            PageTitle{text:"Keyboard shortcuts"}
             SectionLabel{text:"Super+K or Super+/ opens searchable help for the desktop, workspaces, Stage, Kitty and tmux.";width:parent.width;wrapMode:Text.WordWrap}
             ActionButton{text:"Open shortcut help";symbol:"help";onClicked:root.ui.toggleHelp()}
         }

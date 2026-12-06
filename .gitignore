@@ -4,5 +4,3 @@
 *.bak2-*
 *.tmp
 tests/.work/
-__pycache__/
-*.pyc

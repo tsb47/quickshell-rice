@@ -21,7 +21,7 @@ Flickable {
     }
     Column {
         id:body;width:Math.min(parent.width-14,680);spacing:18
-        Text{text:"Styles & fonts";font.family:Theme.font;font.pixelSize:20;font.weight:Font.DemiBold;color:Theme.text}
+        PageTitle{text:"Styles & fonts"}
         BodyText{width:parent.width;wrapMode:Text.WordWrap;text:"Typography for the desktop shell and, optionally, the whole system."}
 
         SectionHeader{text:"System & desktop font"}
