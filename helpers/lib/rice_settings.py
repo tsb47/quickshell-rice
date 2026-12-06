@@ -343,7 +343,10 @@ def clean(data):
             if not re.fullmatch(r'[a-zA-Z0-9_-]{1,120}', identifier_value):
                 continue
             settings['ryokuId'] = identifier_value
-        widgets.append({"id":identifier, "type":widget["type"], "x":round(clamp(widget.get("x"),0,1,.06),4), "y":round(clamp(widget.get("y"),0,1,.08),4), "width":round(clamp(widget.get("width"),160,800,280)), "height":round(clamp(widget.get("height"),100,600,160)), "settings":settings})
+        monitor = str(widget.get("monitor", ""))
+        if monitor != "*" and not re.fullmatch(r'[A-Za-z0-9._:-]{1,64}', monitor):
+            monitor = ""
+        widgets.append({"id":identifier, "type":widget["type"], "monitor":monitor, "x":round(clamp(widget.get("x"),0,1,.06),4), "y":round(clamp(widget.get("y"),0,1,.08),4), "width":round(clamp(widget.get("width"),160,800,280)), "height":round(clamp(widget.get("height"),100,600,160)), "settings":settings})
     look["desktop_widgets"] = widgets
     if look["wallpaper"]:
         wall = Path(str(look["wallpaper"])).expanduser()
