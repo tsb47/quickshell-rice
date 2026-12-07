@@ -1,0 +1,11 @@
+#!/usr/bin/python3
+"""Run the supervised rice background services."""
+import os
+from pathlib import Path
+import sys
+
+sys.path.insert(0, os.environ.get("RICE_SETTINGS_LIB", str(Path.home() / ".local/share/rice")))
+from rice_watch import main  # noqa: E402
+
+if __name__ == "__main__":
+    sys.exit(main())

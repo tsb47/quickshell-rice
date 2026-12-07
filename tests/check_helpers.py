@@ -18,6 +18,12 @@ for path in sorted(BIN.glob("rice-*")):
         py_compile.compile(str(path), doraise=True)
     except Exception as error:  # noqa: BLE001 - report and continue
         failures.append(f"{path.name}: {error}")
+LIB = Path.home() / ".local/share/rice"
+for path in sorted((LIB / "rice_services").glob("*.py")) + [LIB / "rice_watch.py"]:
+    try:
+        py_compile.compile(str(path), doraise=True)
+    except Exception as error:  # noqa: BLE001
+        failures.append(f"{path.relative_to(LIB)}: {error}")
 if failures:
     print("\n".join(failures), file=sys.stderr)
     sys.exit(1)

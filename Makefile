@@ -37,18 +37,23 @@ fmt:
 install-helpers:
 	install -m 755 helpers/bin/* $(HOME)/.local/bin/
 	install -m 644 helpers/lib/*.py $(HOME)/.local/share/rice/
+	rm -rf $(HOME)/.local/share/rice/rice_services
+	cp -a helpers/lib/rice_services $(HOME)/.local/share/rice/
 
 # Copy live helper edits back into the mirror (use before committing).
 sync-helpers:
 	@for f in rice-stage rice-agent rice-fetch rice-dropdown rice-launcher \
 	          rice-battery-effects rice-power-policy rice-audio-watch rice-health \
 	          rice-wallpaper rice-wallpaper-sync rice-lock-theme rice-weather \
-	          rice-display rice-notifications rice-notification-feed rice-display-autoload; do \
+	          rice-display rice-notifications rice-notification-feed rice-display-autoload \
+	          rice-watch rice-theme rice-system rice-agent-crash-notify rice-start; do \
 	    cp "$(HOME)/.local/bin/$$f" helpers/bin/; \
 	done
-	@for f in rice_settings.py rice_config.py rice_wallpapers.py rice_presets.py; do \
+	@for f in rice_settings.py rice_config.py rice_wallpapers.py rice_presets.py rice_watch.py; do \
 	    cp "$(HOME)/.local/share/rice/$$f" helpers/lib/; \
 	done
+	@rm -rf helpers/lib/rice_services
+	@cp -a "$(HOME)/.local/share/rice/rice_services" helpers/lib/
 
 # Fail when a tracked QML file is not qmlformat-clean (no files are modified).
 fmt-check:

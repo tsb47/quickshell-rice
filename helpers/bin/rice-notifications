@@ -35,15 +35,22 @@ def main():
         if action=='quiet-guard':expire(sys.argv[3]);return {'ok':True}
         if action=='toggle':STATE.unlink(missing_ok=True);run('-d');return {'ok':True}
         if action=='clear':
-            feed=str(Path(__file__).with_name('rice-notification-feed'))
-            for entry in Path('/proc').iterdir():
-                if not entry.name.isdigit():continue
-                try:parts=(entry/'cmdline').read_bytes().split(b'\0')
-                except OSError:continue
-                if len(parts)>1 and os.fsdecode(parts[1])==feed:
-                    try:os.kill(int(entry.name),signal.SIGUSR1)
-                    except OSError:pass
-            try:Path(os.environ.get('XDG_RUNTIME_DIR',f'/run/user/{os.getuid()}')).joinpath('rice/notification-recent.json').unlink(missing_ok=True)
+            runtime=Path(os.environ.get('XDG_RUNTIME_DIR',f'/run/user/{os.getuid()}'))
+            targets=set()
+            try:targets.add(int(runtime.joinpath('rice/rice-watch.pid').read_text().strip()))
+            except (OSError,ValueError):pass
+            if not targets:
+                names={'rice-watch','rice-notification-feed'}
+                for entry in Path('/proc').iterdir():
+                    if not entry.name.isdigit():continue
+                    try:parts=(entry/'cmdline').read_bytes().split(b'\0')
+                    except OSError:continue
+                    if any(os.fsdecode(part).rsplit('/',1)[-1] in names for part in parts[:2] if part):
+                        targets.add(int(entry.name))
+            for pid in targets:
+                try:os.kill(pid,signal.SIGUSR1)
+                except OSError:pass
+            try:runtime.joinpath('rice/notification-recent.json').unlink(missing_ok=True)
             except OSError:pass
             run('-C')
             return {'ok':True,'message':'Notification history cleared'}

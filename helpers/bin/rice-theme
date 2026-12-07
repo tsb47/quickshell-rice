@@ -82,7 +82,9 @@ def main():
         ok,out,_=command(['fc-list','-f','%{family}\n'])
         names=sorted({line.split(',')[0].strip() for line in out.splitlines() if line.strip()},key=str.casefold) if ok else []
         print(json.dumps(names));return 0
-    if args.action=='watch':watch(engine);return 0
+    if args.action=='watch':
+        from rice_services.theme_watch import watch as watch_theme
+        watch_theme(engine);return 0
     if args.action=='preview':
         value=extract(args.wallpaper or engine.current_wallpaper(),engine.preferences(),engine.cache)
     else:value=engine.apply(args.wallpaper,args.force,not args.no_reload,args.sync_look,args.install)

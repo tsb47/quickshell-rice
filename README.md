@@ -46,6 +46,25 @@ hyprctl reload
 The installer prints the terminal include snippets for kitty, ghostty, foot,
 alacritty and wezterm.
 
+## Background services
+
+One user service (`rice-watch.service`) hosts the persistent background work:
+wallpaper colour sync, the battery power policy, Bluetooth audio routing,
+display-profile autoloading, crash notifications, the system sampler and the
+notification feed. They share one Python process instead of one interpreter
+per watcher.
+
+```sh
+rice-watch status
+tail -f ~/.local/state/rice/rice-watch.log
+```
+
+Every service still has a standalone command for debugging and scripts:
+`rice-theme watch`, `rice-power-policy`, `rice-audio-watch`,
+`rice-display-autoload`, `rice-agent-crash-notify`, `rice-system watch` and
+`rice-notification-feed`. The notification and system streams are Unix sockets
+in `$XDG_RUNTIME_DIR/rice/`.
+
 ## Terminal palettes
 
 ```sh
@@ -94,8 +113,9 @@ A pre-commit hook (`.githooks/pre-commit`, enabled with
 - `Launcher*` — launcher state, providers and view.
 - `DesktopWidgets.qml` / `DesktopWidget.qml` — one desktop layer per screen.
 - `helpers/bin` — installed `rice-*` commands.
-- `helpers/lib` — Python libraries, wallpapers, terminal palettes, lock theme,
-  session-activity source and theme templates.
+- `helpers/lib` — Python libraries, the `rice_services` background-service
+  package, wallpapers, terminal palettes, lock theme, session-activity source
+  and theme templates.
 - `hypr/` — Hyprland rice Lua files and a `hyprland.lua` template.
 - `units/` — user systemd units.
 - `tests/`, `tools/` — checks, lint metadata and the headless harness.

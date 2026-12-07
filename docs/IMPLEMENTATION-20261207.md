@@ -369,3 +369,25 @@ asynchronous `look.json` read, so the panel surface was sized with the default
 - Drawer, card, popover, desktop-widget and volume OSD rounding now share the
   12px `Theme.radius`/`Theme.windowRadius`; the bottom drawer handle remains a
   pill.
+
+
+## Background service consolidation
+
+The seven persistent user watchers now share one process, `rice-watch.service`
+(~38 MB RSS instead of ~117 MB):
+
+- wallpaper/theme sync (`rice_services.theme_watch`)
+- battery power policy (`rice_services.power_policy`)
+- Bluetooth audio routing (`rice_services.audio_watch`)
+- display profile autoload (`rice_services.display_autoload`)
+- crash spool notifications (`rice_services.crash_notify`)
+- system sampler (`rice_services.system_sampler`, socket-driven)
+- notification feed (`rice_services.notification_feed`, socket-driven)
+
+Power and audio keep their existing GLib/DBus logic and share one main loop;
+blocking watchers run in small daemon threads. Each service retains a standalone
+`rice-*` entry point, so modules remain independently testable. The shell reads
+notifications and system samples from `$XDG_RUNTIME_DIR/rice/*.sock`; the
+sampler is idle unless a system widget or page is visible. The installer removes
+the legacy per-watcher units before enabling `rice-watch.service`, and
+`rice-notifications clear` signals the supervisor through its pidfile.

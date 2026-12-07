@@ -1,38 +1,11 @@
 #!/usr/bin/python3
-"""Small local system sampler. No network, package, or font enumeration."""
-import json
+"""System sampler CLI; the shell uses the rice-watch system.sock service."""
+import os
 from pathlib import Path
-import shutil
 import sys
-import time
 
-def cpu_ticks():
-    values = [int(v) for v in Path('/proc/stat').read_text().splitlines()[0].split()[1:9]]
-    return sum(values), values[3] + values[4]
+sys.path.insert(0, os.environ.get("RICE_SETTINGS_LIB", str(Path.home() / ".local/share/rice")))
+from rice_services.system_sampler import cli  # noqa: E402
 
-def snapshot(previous=None):
-    ticks = cpu_ticks()
-    cpu = None
-    if previous and ticks[0] > previous[0]: cpu = round(100 * (1 - (ticks[1]-previous[1])/(ticks[0]-previous[0])),1)
-    memory = {line.split(':')[0]:int(line.split()[1])*1024 for line in Path('/proc/meminfo').read_text().splitlines() if line.startswith(('MemTotal:','MemAvailable:'))}
-    used = memory['MemTotal'] - memory['MemAvailable']
-    disk = shutil.disk_usage('/')
-    temp = None
-    for path in Path('/sys/class/thermal').glob('thermal_zone*/temp'):
-        try:
-            value = float(path.read_text()) / 1000
-            if 0 < value < 150: temp = max(temp or value, value)
-        except (OSError,ValueError): pass
-    return {'cpu':cpu,'memory':round(used/memory['MemTotal']*100,1),'memoryUsed':round(used/2**30,1),'memoryTotal':round(memory['MemTotal']/2**30,1),'disk':round(disk.used/disk.total*100,1),'diskUsed':round(disk.used/2**30),'diskTotal':round(disk.total/2**30),'temperature':round(temp) if temp else None,'uptime':int(float(Path('/proc/uptime').read_text().split()[0]))}, ticks
-
-if __name__ == '__main__':
-    watch = len(sys.argv)>1 and sys.argv[1]=='watch'
-    interval = max(2,min(15,int(sys.argv[2]))) if watch and len(sys.argv)>2 else 3
-    previous = None
-    try:
-        while True:
-            data,previous = snapshot(previous)
-            print(json.dumps(data),flush=True)
-            if not watch: break
-            time.sleep(interval)
-    except (BrokenPipeError,KeyboardInterrupt): pass
+if __name__ == "__main__":
+    sys.exit(cli(sys.argv[1:]))

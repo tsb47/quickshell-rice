@@ -13,6 +13,8 @@ Singleton {
     // history avoids the two mirrors drifting.
     readonly property int recentLimit: 24
     property int feedFailures: 0
+    property bool feedWant: false
+    property bool feedConnected: false
     function quiet(minutes) {
         Quickshell.execDetached(["python3", Paths.helper("rice-notifications"), "quiet", String(minutes)]);
     }
@@ -71,34 +73,45 @@ Singleton {
             retry.restart();
         }
     }
-    Process {
+    Socket {
         id: feed
-        running: Quickshell.env("RICE_STAGE_PREVIEW") !== "1"
-        command: ["/usr/bin/setpriv", "--pdeathsig", "TERM", "--", "/usr/bin/python3", Paths.helper("rice-notification-feed")]
-        stdout: SplitParser {
+        path: Paths.runtime + "/rice/notifications.sock"
+        connected: root.feedWant && Quickshell.env("RICE_STAGE_PREVIEW") !== "1"
+        parser: SplitParser {
             onRead: line => root.ingest(line)
         }
-        onExited: if (Quickshell.env("RICE_STAGE_PREVIEW") !== "1") {
-            root.feedFailures++;
-            feedRetry.restart();
+        onConnectionStateChanged: {
+            root.feedConnected = connected;
+            if (connected) {
+                root.feedFailures = 0;
+                feedRetry.stop();
+            } else if (root.feedWant && Quickshell.env("RICE_STAGE_PREVIEW") !== "1") {
+                root.feedFailures++;
+                feedRetry.restart();
+            }
         }
     }
     Timer {
         id: feedRetry
-        interval: Math.min(60000, 1500 * Math.pow(2, Math.min(6, root.feedFailures)))
-        onTriggered: if (Quickshell.env("RICE_STAGE_PREVIEW") !== "1")
-            feed.running = true
+        interval: Math.min(30000, 1000 * Math.pow(2, Math.min(5, root.feedFailures)))
+        onTriggered: {
+            root.feedWant = false;
+            Qt.callLater(() => {
+                root.feedWant = Quickshell.env("RICE_STAGE_PREVIEW") !== "1";
+            });
+        }
+    }
+    Component.onCompleted: root.feedWant = Quickshell.env("RICE_STAGE_PREVIEW") !== "1"
+    Component.onDestruction: {
+        retry.stop();
+        feedRetry.stop();
+        events.running = false;
+        root.feedWant = false;
     }
     Timer {
         id: retry
         interval: 10000
         onTriggered: if (Quickshell.env("RICE_STAGE_PREVIEW") !== "1")
             events.running = true
-    }
-    Component.onDestruction: {
-        retry.stop();
-        feedRetry.stop();
-        events.running = false;
-        feed.running = false;
     }
 }

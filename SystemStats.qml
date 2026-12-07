@@ -14,34 +14,61 @@ QtObject {
             disk: null,
             temperature: null
         })
-    readonly property string helper: Quickshell.env("RICE_SYSTEM_HELPER") || Paths.helper("rice-system")
+    // The supervisor samples only while a shell is connected, so the sampler
+    // costs nothing when no system widget or page needs it.
+    property bool attach: false
+    property int failures: 0
+    function request() {
+        if (sampler.connected)
+            sampler.write(JSON.stringify({
+                interval: root.interval
+            }) + "\n");
+    }
     onActiveChanged: {
-        if (restart)
-            restart.stop();
-        if (sampler)
-            sampler.running = active;
+        if (root.active) {
+            root.attach = true;
+            root.request();
+        } else {
+            retry.stop();
+            root.attach = false;
+        }
     }
-    onIntervalChanged: if (sampler.running) {
-        sampler.running = false;
-        restart.restart();
-    }
-    property Timer restart: Timer {
-        interval: 250
-        onTriggered: sampler.running = root.active
-    }
-    property Process sampler: Process {
-        running: root.active
-        command: ["/usr/bin/setpriv", "--pdeathsig", "TERM", "--", "/usr/bin/python3", root.helper, "watch", String(root.interval)]
-        stdout: SplitParser {
+    onIntervalChanged: root.request()
+    property Socket sampler: Socket {
+        id: sampler
+        path: Paths.runtime + "/rice/system.sock"
+        connected: root.active && root.attach
+        parser: SplitParser {
             onRead: data => {
                 try {
                     root.values = JSON.parse(data);
                 } catch (e) {}
             }
         }
+        onConnectionStateChanged: {
+            if (connected) {
+                root.failures = 0;
+                retry.stop();
+                root.request();
+            } else if (root.active) {
+                root.failures++;
+                retry.restart();
+            }
+        }
     }
+    property Timer retry: Timer {
+        id: retry
+        interval: Math.min(30000, 1000 * Math.pow(2, Math.min(5, root.failures)))
+        onTriggered: {
+            root.attach = false;
+            Qt.callLater(() => {
+                root.attach = root.active;
+            });
+        }
+    }
+    Component.onCompleted: root.attach = root.active
     Component.onDestruction: {
-        restart.stop();
-        sampler.running = false;
+        retry.stop();
+        root.attach = false;
     }
 }

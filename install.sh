@@ -257,9 +257,18 @@ install_files() {
 enable_services() {
     [ "$NO_SERVICES" -eq 1 ] && return
     say "Enabling user services"
+    # Earlier releases installed one unit per watcher. Stop and remove those so
+    # the old processes cannot compete with rice-watch for the same locks.
+    for legacy in rice-theme-watch rice-power-policy rice-audio-route \
+                  rice-display-autoload rice-agent-crash-notify; do
+        if [ -e "$HOME_DIR/.config/systemd/user/$legacy.service" ]; then
+            systemctl --user disable --now "$legacy.service" >/dev/null 2>&1 || true
+            rm -f "$HOME_DIR/.config/systemd/user/$legacy.service"
+        fi
+    done
+    systemctl --user daemon-reload 2>/dev/null || true
     local units=(
-        rice-theme-watch.service rice-audio-route.service rice-battery-effects.service
-        rice-power-policy.service rice-lid.service rice-display-autoload.service
+        rice-watch.service rice-battery-effects.service rice-lid.service
         rice-logrotate.timer rice-agent-usage.timer
     )
     for unit in "${units[@]}"; do
