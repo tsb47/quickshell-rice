@@ -5,6 +5,7 @@ notification processes. Power and audio share one GLib loop; the remaining
 services run in small daemon threads. Each service still has a standalone
 ``rice-*`` command, so behaviour and debugging stay modular.
 """
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -98,6 +99,12 @@ class Supervisor:
     def run(self):
         pidfile = RUNTIME / "rice-watch.pid"
         pidfile.parent.mkdir(parents=True, exist_ok=True)
+        lock = (RUNTIME / "rice-watch.lock").open("a")
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("rice-watch is already running", file=sys.stderr)
+            return 1
         pidfile.write_text(str(os.getpid()) + "\n")
         log("starting: " + ", ".join(sorted(self.only)))
         try:
