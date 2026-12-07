@@ -46,7 +46,7 @@ sync-helpers:
 	          rice-battery-effects rice-power-policy rice-audio-watch rice-health \
 	          rice-wallpaper rice-wallpaper-sync rice-lock-theme rice-weather \
 	          rice-display rice-notifications rice-notification-feed rice-display-autoload \
-	          rice-watch rice-theme rice-system rice-agent-crash-notify rice-start; do \
+	          rice-watch rice-theme rice-system rice-agent-crash-notify rice-start rice-nightlight; do \
 	    cp "$(HOME)/.local/bin/$$f" helpers/bin/; \
 	done
 	@for f in rice_settings.py rice_config.py rice_wallpapers.py rice_presets.py rice_watch.py; do \

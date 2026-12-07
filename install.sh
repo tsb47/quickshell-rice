@@ -268,8 +268,8 @@ enable_services() {
     done
     systemctl --user daemon-reload 2>/dev/null || true
     local units=(
-        rice-watch.service rice-battery-effects.service rice-lid.service
-        rice-logrotate.timer rice-agent-usage.timer
+        rice-watch.service rice-nightlight.service rice-battery-effects.service
+        rice-lid.service rice-logrotate.timer rice-agent-usage.timer
     )
     for unit in "${units[@]}"; do
         if [ -e "$HOME_DIR/.config/systemd/user/$unit" ]; then

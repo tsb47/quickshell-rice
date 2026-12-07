@@ -455,3 +455,12 @@ a real `systemd-sleep` operation. If a resume does require a sensor reset, a
 fresh lock/session reopens the device cleanly. Persistent rejects should be
 fixed by re-enrolling (`fprintd-enroll -f right-index-finger`) and checking
 `fprintd-list tom`.
+
+## Night light
+
+`rice-nightlight` drives Hyprland's native `hyprsunset` daemon. The quick
+settings drawer has a Night light toggle beside brightness; the state and
+warmth (`nightlight_temperature`, default 3500 K) live in `look.json`.
+`rice-nightlight.service` provides the daemon socket, `rice-start` re-applies the
+saved state at login, and `rice-nightlight on|off|toggle|apply|status` are
+available from a terminal.

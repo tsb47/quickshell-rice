@@ -109,6 +109,8 @@ var defaults = {
     "theme_mode": "auto",
     "theme_variant": "tonal",
     "theme_source": 0,
+    "nightlight_enabled": false,
+    "nightlight_temperature": 3500,
     "theme_bar_override": false,
     "theme_font_override": false,
     "ui_font_family": "Noto Sans",

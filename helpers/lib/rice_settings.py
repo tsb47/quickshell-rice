@@ -111,6 +111,8 @@ BASE_DEFAULTS = {'wallpaper': '',
  'theme_mode': 'auto',
  'theme_variant': 'tonal',
  'theme_source': 0,
+ 'nightlight_enabled': False,
+ 'nightlight_temperature': 3500,
  'theme_bar_override': False,
  'theme_font_override': False,
  'ui_font_family': 'Noto Sans',
@@ -252,13 +254,13 @@ def clean(data):
         look[key] = round(clamp(look[key], 0, high, base[key]))
     for key in ("opacity", "inactive_opacity"):
         look[key] = round(clamp(look[key], 0.55, 1, base[key]), 2)
-    for key in ("link_rounding", "bar_link_windows", "bar_all_monitors", "bar_hide_fullscreen", "audio_auto_headphones", "blur", "bar_visible", "bar_title", "shadows", "desktop_visible", "desktop_grid", "animations_enabled", "animate_windows", "animate_workspaces", "animate_layers", "animate_fade", "animate_ui", "fetch_enabled", "fetch_compact", "theme_auto", "theme_bar_override", "theme_font_override", "agent_show_local_models", "display_auto_profiles", "edge_drawers", "glass_blur", "edge_drawer_handles", "edge_drawer_settings", "edge_drawer_media", "edge_drawer_power"):
+    for key in ("nightlight_enabled", "link_rounding", "bar_link_windows", "bar_all_monitors", "bar_hide_fullscreen", "audio_auto_headphones", "blur", "bar_visible", "bar_title", "shadows", "desktop_visible", "desktop_grid", "animations_enabled", "animate_windows", "animate_workspaces", "animate_layers", "animate_fade", "animate_ui", "fetch_enabled", "fetch_compact", "theme_auto", "theme_bar_override", "theme_font_override", "agent_show_local_models", "display_auto_profiles", "edge_drawers", "glass_blur", "edge_drawer_handles", "edge_drawer_settings", "edge_drawer_media", "edge_drawer_power"):
         if type(look[key]) is not bool:
             look[key] = base[key]
     look["bar_density"] = "compact" if look["bar_density"] == "compact" else "comfortable"
     modules = look["bar_modules"]
     look["bar_modules"] = list(dict.fromkeys(m for m in modules if isinstance(m, str) and m in MODULES)) if isinstance(modules, list) else MODULES[:]
-    ranges = {"bar_height": (30,64), "bar_radius": (0,30), "bar_margin_x": (0,48), "bar_margin_y": (0,32), "bar_font_size": (10,18), "ui_font_size": (8,18), "bar_icon_size": (14,26), "bar_spacing": (0,12), "monitor_interval": (2,15), "desktop_grid_size": (20,120), "animation_duration": (60,500), "dropdown_width": (40,100), "dropdown_height": (25,90), "lock_minutes": (1,120), "dpms_minutes": (0,120), "suspend_minutes": (0,240), "blur_size": (1,10), "blur_passes": (1,4), "agent_refresh_minutes": (5,60)}
+    ranges = {"bar_height": (30,64), "bar_radius": (0,30), "bar_margin_x": (0,48), "bar_margin_y": (0,32), "bar_font_size": (10,18), "ui_font_size": (8,18), "bar_icon_size": (14,26), "bar_spacing": (0,12), "monitor_interval": (2,15), "desktop_grid_size": (20,120), "animation_duration": (60,500), "dropdown_width": (40,100), "dropdown_height": (25,90), "lock_minutes": (1,120), "dpms_minutes": (0,120), "suspend_minutes": (0,240), "blur_size": (1,10), "blur_passes": (1,4), "agent_refresh_minutes": (5,60), "nightlight_temperature": (1000,6500)}
     for key, (low, high) in ranges.items():
         look[key] = round(clamp(look[key], low, high, base[key]))
     for key, low, high in [('bar_padding',2,16),('bar_group_gap',4,40),('bar_border',0,4),('bar_window_gap',0,32),('wallpaper_duration',450,1000)]:

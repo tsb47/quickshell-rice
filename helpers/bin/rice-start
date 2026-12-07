@@ -78,4 +78,5 @@ fi
 # Waybar and Blueman are intentionally not started; Quickshell owns the bar,
 # Bluetooth and power entry points. hypridle and cliphist are user services.
 systemctl --user start --no-block rice-watch.service 2>/dev/null || true
+"$home/.local/bin/rice-nightlight" apply >/dev/null 2>&1 &
 exit 0
