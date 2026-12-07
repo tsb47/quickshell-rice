@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="/qt/qml/Quickshell">/tmp/quickshell-build/qml_modules/Quickshell</file>
+
+  </qresource>
+</RCC>

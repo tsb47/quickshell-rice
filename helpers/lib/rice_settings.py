@@ -78,6 +78,7 @@ BASE_DEFAULTS = {'wallpaper': '',
  'desktop_grid': False,
  'desktop_grid_size': 40,
  'monitor_interval': 3,
+ 'display_auto_profiles': False,
  'animations_enabled': True,
  'animation_duration': 160,
  'animation_curve': 'quick',
@@ -127,6 +128,7 @@ BASE_DEFAULTS = {'wallpaper': '',
  'bar_all_monitors': True,
  'bar_hide_fullscreen': True,
  'wallpaper_duration': 600,
+ 'wallpaper_outputs': {},
  'wallpaper_favourites': [],
  'wallpaper_recent': [],
  'audio_auto_headphones': True,
@@ -247,7 +249,7 @@ def clean(data):
         look[key] = round(clamp(look[key], 0, high, base[key]))
     for key in ("opacity", "inactive_opacity"):
         look[key] = round(clamp(look[key], 0.55, 1, base[key]), 2)
-    for key in ("bar_link_windows", "bar_all_monitors", "bar_hide_fullscreen", "audio_auto_headphones", "blur", "bar_visible", "bar_title", "shadows", "desktop_visible", "desktop_grid", "animations_enabled", "animate_windows", "animate_workspaces", "animate_layers", "animate_fade", "animate_ui", "fetch_enabled", "fetch_compact", "theme_auto", "theme_bar_override", "theme_font_override", "agent_show_local_models", "edge_drawers", "glass_blur", "edge_drawer_handles", "edge_drawer_settings", "edge_drawer_media", "edge_drawer_power"):
+    for key in ("bar_link_windows", "bar_all_monitors", "bar_hide_fullscreen", "audio_auto_headphones", "blur", "bar_visible", "bar_title", "shadows", "desktop_visible", "desktop_grid", "animations_enabled", "animate_windows", "animate_workspaces", "animate_layers", "animate_fade", "animate_ui", "fetch_enabled", "fetch_compact", "theme_auto", "theme_bar_override", "theme_font_override", "agent_show_local_models", "display_auto_profiles", "edge_drawers", "glass_blur", "edge_drawer_handles", "edge_drawer_settings", "edge_drawer_media", "edge_drawer_power"):
         if type(look[key]) is not bool:
             look[key] = base[key]
     look["bar_density"] = "compact" if look["bar_density"] == "compact" else "comfortable"
@@ -348,6 +350,18 @@ def clean(data):
             monitor = ""
         widgets.append({"id":identifier, "type":widget["type"], "monitor":monitor, "x":round(clamp(widget.get("x"),0,1,.06),4), "y":round(clamp(widget.get("y"),0,1,.08),4), "width":round(clamp(widget.get("width"),160,800,280)), "height":round(clamp(widget.get("height"),100,600,160)), "settings":settings})
     look["desktop_widgets"] = widgets
+    outputs = {}
+    supplied_outputs = look.get("wallpaper_outputs")
+    if isinstance(supplied_outputs, dict):
+        for name, value in supplied_outputs.items():
+            if not isinstance(name, str) or not re.fullmatch(r'[A-Za-z0-9._:-]{1,64}', name):
+                continue
+            if not isinstance(value, str):
+                continue
+            path = Path(value).expanduser()
+            if path.is_file() and path.suffix.lower() in IMAGE_SUFFIXES:
+                outputs[name] = str(path.resolve())
+    look["wallpaper_outputs"] = outputs
     if look["wallpaper"]:
         wall = Path(str(look["wallpaper"])).expanduser()
         if not wall.is_file() or wall.suffix.lower() not in IMAGE_SUFFIXES:

@@ -339,10 +339,14 @@ PanelWindow {
     function close() {
         paletteTimer.stop();
         const target = picked ? pickedPath : "";
-        const commit = target && target !== currentPath;
+        const overrides = settings.data.wallpaper_outputs || ({});
+        const commit = target && (target !== currentPath || Object.keys(overrides).length > 0);
         if (commit) {
             committed = true;
-            settings.change("wallpaper", target);
+            settings.patch({
+                wallpaper: target,
+                wallpaper_outputs: ({})
+            });
         } else if (!picked && currentPath === originalWallpaper) {
             restoreTheme();
         }

@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="/qt/qml/Quickshell/Wayland/_ToplevelManagement">/tmp/quickshell-build/qml_modules/Quickshell/Wayland/_ToplevelManagement</file>
+
+  </qresource>
+</RCC>

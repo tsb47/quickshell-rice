@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="/qt/qml/Quickshell/Wayland/_BackgroundEffect">/tmp/quickshell-build/qml_modules/Quickshell/Wayland/_BackgroundEffect</file>
+
+  </qresource>
+</RCC>

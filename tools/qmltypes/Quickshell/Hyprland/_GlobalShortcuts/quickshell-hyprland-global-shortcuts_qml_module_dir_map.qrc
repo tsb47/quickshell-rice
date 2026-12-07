@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="/qt/qml/Quickshell/Hyprland/_GlobalShortcuts">/tmp/quickshell-build/qml_modules/Quickshell/Hyprland/_GlobalShortcuts</file>
+
+  </qresource>
+</RCC>

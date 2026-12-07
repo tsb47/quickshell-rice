@@ -188,6 +188,23 @@ PanelWindow {
         };
         Qt.callLater(run);
     }
+    function setWallpaperGlobal(path) {
+        settings.patch({
+            wallpaper: path,
+            wallpaper_outputs: ({})
+        });
+    }
+    function setWallpaperFor(screen, path) {
+        if (!screen || screen === "*") {
+            root.setWallpaperGlobal(path);
+            return;
+        }
+        const outputs = Object.assign({}, settings.data.wallpaper_outputs || ({}));
+        outputs[screen] = path;
+        settings.patch({
+            wallpaper_outputs: outputs
+        });
+    }
     function refreshWallpapers(thumbnails) {
         WallpaperLibrary.refresh(true);
         if (thumbnails)
@@ -470,7 +487,7 @@ PanelWindow {
                             text: "Stage & Settings"
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 22
+                            font.pixelSize: Theme.typeHero
                             font.weight: Font.DemiBold
                         }
                         BodyText {
@@ -669,7 +686,7 @@ PanelWindow {
                                     text: "12:30"
                                     color: Theme.text
                                     font.family: Theme.mono
-                                    font.pixelSize: 7
+                                    font.pixelSize: Theme.typeTiny
                                 }
                             }
                             Rectangle {
@@ -900,7 +917,7 @@ PanelWindow {
                 }
                 Rectangle {
                     Layout.fillWidth: true
-                    height: 1
+                    Layout.preferredHeight: 1
                     color: Theme.ink(0.10)
                 }
                 RowLayout {

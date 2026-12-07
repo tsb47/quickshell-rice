@@ -16,6 +16,7 @@ Item {
     property bool restored: false
     property string message: ""
     property string pendingSelection: ""
+    property string applyTo: "*"
     readonly property string currentPath: editor.draft.wallpaper
     readonly property var selected: editor.walls.find(w => w.path === selectedPath) || null
     readonly property int thumbnailItems: grid.contentItem.children.length
@@ -37,8 +38,12 @@ Item {
             applySelection();
     }
     function applySelection() {
-        if (selectedPath)
-            editor.setValue("wallpaper", selectedPath);
+        if (!selectedPath)
+            return;
+        if (root.applyTo && root.applyTo !== "*")
+            root.editor.setWallpaperFor(root.applyTo, root.selectedPath);
+        else
+            root.editor.setWallpaperGlobal(root.selectedPath);
     }
     function step(delta, apply) {
         if (!filteredWalls.length)
@@ -218,6 +223,20 @@ Item {
             Flow {
                 Layout.fillWidth: true
                 spacing: 8
+                Choice {
+                    width: 220
+                    value: root.applyTo
+                    choices: [
+                        {
+                            label: "All screens",
+                            value: "*"
+                        }
+                    ].concat(Quickshell.screens.map(screen => ({
+                                label: screen.name,
+                                value: screen.name
+                            })))
+                    onChosen: value => root.applyTo = value
+                }
                 Choice {
                     width: 240
                     value: root.editor.draft.wallpaper_apply_mode

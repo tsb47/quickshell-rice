@@ -60,7 +60,7 @@ Card {
                 text: WeatherState.icon || "—"
                 color: Theme.accent
                 font.family: Theme.mono
-                font.pixelSize: 46
+                font.pixelSize: Theme.typeGlyphHuge
             }
 
             Row {
@@ -71,7 +71,7 @@ Card {
                     text: WeatherState.temperature === "" ? "—" : WeatherState.temperature
                     color: Theme.text
                     font.family: Theme.mono
-                    font.pixelSize: 38
+                    font.pixelSize: Theme.typeGlyphXL
                     font.bold: true
                 }
                 Text {
@@ -166,7 +166,7 @@ Card {
                         text: modelData.icon || "—"
                         color: Theme.accent
                         font.family: Theme.mono
-                        font.pixelSize: 22
+                        font.pixelSize: Theme.typeHero
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter

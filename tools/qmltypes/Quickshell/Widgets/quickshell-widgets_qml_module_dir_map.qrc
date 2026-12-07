@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="/qt/qml/Quickshell/Widgets">/tmp/quickshell-build/qml_modules/Quickshell/Widgets</file>
+
+  </qresource>
+</RCC>

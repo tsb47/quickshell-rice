@@ -220,7 +220,7 @@ Item {
                         text: root.batteryReady ? root.batteryPct + "%" : "—"
                         color: Theme.text
                         font.family: Theme.mono
-                        font.pixelSize: 26
+                        font.pixelSize: Theme.typeDisplayLarge
                         font.bold: true
                     }
                     Text {

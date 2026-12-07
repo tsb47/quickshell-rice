@@ -118,7 +118,7 @@ Card {
                             text: root.batteryReady ? root.batteryPct + "%" : "—"
                             color: Theme.text
                             font.family: Theme.mono
-                            font.pixelSize: 22
+                            font.pixelSize: Theme.typeHero
                             font.bold: true
                         }
                         Text {

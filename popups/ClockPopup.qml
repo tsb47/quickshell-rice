@@ -33,7 +33,7 @@ Card {
             visible: Theme.calendarStyle !== "compact"
             text: Qt.formatDateTime(root.now, root.options.format24 ? "HH:mm" : "h:mm AP")
             font.family: Theme.mono
-            font.pixelSize: 28
+            font.pixelSize: Theme.typeGlyph
             color: Theme.text
         }
         CalendarView {

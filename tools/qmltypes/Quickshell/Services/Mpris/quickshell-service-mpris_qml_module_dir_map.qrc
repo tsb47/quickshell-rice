@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="/qt/qml/Quickshell/Services/Mpris">/tmp/quickshell-build/qml_modules/Quickshell/Services/Mpris</file>
+
+  </qresource>
+</RCC>

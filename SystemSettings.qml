@@ -147,7 +147,9 @@ Item {
     }
     Component {
         id: displayPage
-        DisplaySettings {}
+        DisplaySettings {
+            settings: root.settings
+        }
     }
     Component {
         id: healthPage

@@ -746,7 +746,7 @@ PanelWindow {
                     text: launcherState.modeMeta.glyph
                     color: root.accent
                     font.family: Theme.mono
-                    font.pixelSize: 26
+                    font.pixelSize: Theme.typeDisplayLarge
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter

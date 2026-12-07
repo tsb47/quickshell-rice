@@ -8,6 +8,7 @@ import "."
 
 Flickable {
     id: root
+    property var settings: null
     property var monitors: []
     property var layout: []
     property string output: ""
@@ -599,6 +600,20 @@ Flickable {
                 enabled: !root.busy && !root.pending && !root.dirty && !!root.selectedProfile
                 onClicked: root.profileAction("profile-load", root.selectedProfile)
             }
+        }
+        SettingToggle {
+            width: parent.width
+            label: "Reuse matching profiles when displays connect"
+            value: root.settings && root.settings.data.display_auto_profiles === true
+            onChanged: value => {
+                if (root.settings)
+                    root.settings.change("display_auto_profiles", value);
+            }
+        }
+        BodyText {
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: "When enabled, a saved profile is applied automatically after a monitor is connected or removed and the same set of displays and ports is present. Leave off if you prefer to choose profiles manually."
         }
         Rectangle {
             width: parent.width

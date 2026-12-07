@@ -45,6 +45,7 @@ Singleton {
     readonly property int rowHeight: 34
     readonly property int controlHeight: 32
     readonly property int windowRadius: 12
+    readonly property int typeTiny: 7
     readonly property int typeNano: 8
     readonly property int typeMicro: 9
     readonly property int typeCaption: 10
@@ -57,7 +58,13 @@ Singleton {
     readonly property int typeHeading: 17
     readonly property int typeSection: 18
     readonly property int typeTitle: 20
+    readonly property int typeHero: 22
     readonly property int typeDisplay: 24
+    readonly property int typeDisplayLarge: 26
+    readonly property int typeGlyph: 28
+    readonly property int typeGlyphLarge: 36
+    readonly property int typeGlyphXL: 38
+    readonly property int typeGlyphHuge: 46
     function surfaceFill(alpha) {
         return Qt.rgba(panel.r, panel.g, panel.b, Math.max(0, Math.min(1, alpha)));
     }

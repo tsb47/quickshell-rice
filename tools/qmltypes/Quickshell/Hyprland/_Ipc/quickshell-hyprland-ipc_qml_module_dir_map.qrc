@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="/qt/qml/Quickshell/Hyprland/_Ipc">/tmp/quickshell-build/qml_modules/Quickshell/Hyprland/_Ipc</file>
+
+  </qresource>
+</RCC>

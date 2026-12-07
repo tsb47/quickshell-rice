@@ -154,11 +154,47 @@ def apply(data):
         fcntl.flock(lock,fcntl.LOCK_EX)
         return apply_unlocked(data)
 
+def active_outputs():
+    ok, detail = command(["hyprctl", "monitors", "-j"])
+    if not ok:
+        return []
+    try:
+        return [m["name"] for m in json.loads(detail) if not m.get("disabled")]
+    except (ValueError, TypeError):
+        return []
+
+
+def apply_wallpaper(look, transition, duration):
+    """Apply the global wallpaper plus any per-output overrides."""
+    fallback = look.get("wallpaper") or ""
+    overrides = look.get("wallpaper_outputs") or {}
+    monitors = active_outputs()
+    common = ["--resize", look["wallpaper_fit"], "--transition-type", transition,
+              "--transition-duration", str(duration), "--transition-fps", "60"]
+    if not overrides or not monitors:
+        path = fallback or next(iter(overrides.values()), "")
+        if not path:
+            return True, ""
+        return command(["awww", "img", path] + common)
+    grouped = {}
+    for name in monitors:
+        path = overrides.get(name, fallback)
+        if path and Path(path).is_file():
+            grouped.setdefault(path, []).append(name)
+    errors = []
+    for path, names in grouped.items():
+        ok, detail = command(["awww", "img", path, "--outputs", ",".join(names)] + common)
+        if not ok:
+            errors.append(detail)
+    return (not errors), "; ".join(errors)
+
+
 def apply_unlocked(data):
     look = clean(data)
     old = clean({})
     image_changed = look['wallpaper'] != old['wallpaper']
-    wallpaper_changed = image_changed or look['wallpaper_fit']!=old['wallpaper_fit']
+    outputs_changed = look.get('wallpaper_outputs') != old.get('wallpaper_outputs')
+    wallpaper_changed = image_changed or look['wallpaper_fit'] != old['wallpaper_fit'] or outputs_changed
     if image_changed:
         look['wallpaper_recent'] = list(dict.fromkeys([old['wallpaper']] + old['wallpaper_recent']))[:30]
     for key in ('bar_background','bar_accent'):
@@ -192,17 +228,17 @@ def apply_unlocked(data):
         if compositor_changed: command(["hyprctl", "eval", 'do\n'+generated_lua(old)+'\nend'])
         if idle_changed and not preview: command(['systemctl','--user','restart','hypridle.service'])
         raise
-    if look["wallpaper"] and wallpaper_changed:
+    if wallpaper_changed and (look["wallpaper"] or look.get("wallpaper_outputs")):
         # Wallpaper changes always use the same smooth crossfade.  Keeping the
         # transition fixed avoids the random/slide variants feeling like a
         # different action every time; motion-off still means an instant swap.
         transition = 'fade' if look['animations_enabled'] else 'none'
         duration = max(0.45, min(1.2, float(look.get('wallpaper_duration') or 300) / 1000))
-        ok, detail = command(["awww", "img", look["wallpaper"], '--resize',look['wallpaper_fit'],'--transition-type', transition, '--transition-duration', str(duration), '--transition-fps', '60'])
+        ok, detail = apply_wallpaper(look, transition, duration)
         if not ok:
             latest=read_config()
             if latest.get('wallpaper')==look['wallpaper']:
-                latest.update(wallpaper=old['wallpaper'],wallpaper_fit=old['wallpaper_fit'],wallpaper_recent=old['wallpaper_recent'])
+                latest.update(wallpaper=old['wallpaper'],wallpaper_fit=old['wallpaper_fit'],wallpaper_recent=old['wallpaper_recent'],wallpaper_outputs=old.get('wallpaper_outputs',{}))
                 atomic_write(CONFIG,json.dumps(latest,indent=2)+'\n')
             return {"ok": False, "saved": True,
                     "settings":latest,"message": "Could not display that image. The previous wallpaper was kept; retry when the wallpaper daemon is ready.", "detail": detail}

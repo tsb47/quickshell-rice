@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="/qt/qml/Quickshell/Services/UPower">/tmp/quickshell-build/qml_modules/Quickshell/Services/UPower</file>
+
+  </qresource>
+</RCC>

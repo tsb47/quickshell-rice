@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="/qt/qml/Quickshell/Networking">/tmp/quickshell-build/qml_modules/Quickshell/Networking</file>
+
+  </qresource>
+</RCC>

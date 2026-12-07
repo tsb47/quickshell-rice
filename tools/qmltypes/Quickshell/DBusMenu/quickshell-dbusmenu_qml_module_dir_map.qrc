@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="/qt/qml/Quickshell/DBusMenu">/tmp/quickshell-build/qml_modules/Quickshell/DBusMenu</file>
+
+  </qresource>
+</RCC>

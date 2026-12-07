@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="/qt/qml/Quickshell/Services/Pipewire">/tmp/quickshell-build/qml_modules/Quickshell/Services/Pipewire</file>
+
+  </qresource>
+</RCC>

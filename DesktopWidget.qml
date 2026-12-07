@@ -242,7 +242,7 @@ Rectangle {
         Text {
             text: root.battery && root.battery.ready ? Math.round(root.battery.percentage * 100) + "%" : "—"
             font.family: Theme.mono
-            font.pixelSize: 36 * root.fontScale
+            font.pixelSize: Theme.typeGlyphLarge * root.fontScale
             color: root.inkColor
         }
         SectionLabel {

@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="/qt/qml/Quickshell/Hyprland/_SurfaceExtensions">/tmp/quickshell-build/qml_modules/Quickshell/Hyprland/_SurfaceExtensions</file>
+
+  </qresource>
+</RCC>

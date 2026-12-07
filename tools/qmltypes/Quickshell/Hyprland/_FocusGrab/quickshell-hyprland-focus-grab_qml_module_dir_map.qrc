@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="/qt/qml/Quickshell/Hyprland/_FocusGrab">/tmp/quickshell-build/qml_modules/Quickshell/Hyprland/_FocusGrab</file>
+
+  </qresource>
+</RCC>

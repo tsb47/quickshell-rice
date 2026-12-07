@@ -23,7 +23,7 @@ make check          # schema drift, generated defaults, helper compile
 make smoke          # private nested Hyprland, isolated settings, UI/provider checks
 make fmt            # qmlformat -i (Qt 6.10)
 make fmt-check      # fail if a tracked QML file is not qmlformat-clean
-make lint           # qmllint when QMLTYPES=/path/to/Quickshell/qmltypes is set
+make lint           # type-aware qmllint using tools/qmltypes
 make test-js        # pure JS unit tests (score, prefix, calc, web, wallpaper, schema)
 make install-helpers
 make sync-helpers
@@ -37,7 +37,8 @@ binding loops. The harness needs the live graphical
 session and `grim`, `Hyprland`, and the Ryoku native runtime.
 
 A pre-commit hook (`.githooks/pre-commit`, enabled with
-`git config core.hooksPath .githooks`) runs `make check`.
+`git config core.hooksPath .githooks`) runs `make check`, including the
+type-aware qmllint pass.
 
 ## Runtime helper locations
 

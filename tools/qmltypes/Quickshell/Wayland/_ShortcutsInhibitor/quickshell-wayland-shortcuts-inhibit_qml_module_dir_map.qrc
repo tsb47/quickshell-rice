@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="/qt/qml/Quickshell/Wayland/_ShortcutsInhibitor">/tmp/quickshell-build/qml_modules/Quickshell/Wayland/_ShortcutsInhibitor</file>
+
+  </qresource>
+</RCC>

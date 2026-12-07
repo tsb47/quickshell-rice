@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="/qt/qml/Quickshell/Bluetooth">/tmp/quickshell-build/qml_modules/Quickshell/Bluetooth</file>
+
+  </qresource>
+</RCC>

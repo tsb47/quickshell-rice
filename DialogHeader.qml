@@ -36,7 +36,7 @@ Item {
             text: root.glyph
             color: root.accent
             font.family: Theme.mono
-            font.pixelSize: 22
+            font.pixelSize: Theme.typeHero
         }
     }
 
