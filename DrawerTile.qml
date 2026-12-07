@@ -56,7 +56,7 @@ Controls.AbstractButton {
                 elide: Text.ElideRight
                 color: root.danger && root.hovered ? Theme.red : Theme.text
                 font.family: Theme.font
-                font.pixelSize: 13
+                font.pixelSize: Theme.typeBody
                 font.weight: Font.Medium
             }
             Text {
@@ -66,7 +66,7 @@ Controls.AbstractButton {
                 elide: Text.ElideRight
                 color: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 11
+                font.pixelSize: Theme.typeSmall
             }
         }
     }

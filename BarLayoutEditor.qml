@@ -73,7 +73,7 @@ Item {
                                     text: Schema.names[chip.modelData]
                                     color: Theme.text
                                     font.family: Theme.font
-                                    font.pixelSize: 12
+                                    font.pixelSize: Theme.typeCompact
                                     elide: Text.ElideRight
                                     verticalAlignment: Text.AlignVCenter
                                     leftPadding: 8
@@ -150,7 +150,7 @@ Item {
             text: Schema.names[root.dragging] || ""
             color: Theme.bg
             font.family: Theme.font
-            font.pixelSize: 12
+            font.pixelSize: Theme.typeCompact
         }
     }
 }

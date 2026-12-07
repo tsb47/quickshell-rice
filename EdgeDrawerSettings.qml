@@ -45,7 +45,7 @@ Flickable {
                 text: "Edge drawers"
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 20
+                font.pixelSize: Theme.typeTitle
                 font.weight: Font.DemiBold
                 anchors.verticalCenter: parent.verticalCenter
             }

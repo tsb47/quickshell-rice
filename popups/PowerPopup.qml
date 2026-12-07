@@ -125,7 +125,7 @@ Card {
                             text: root.batteryState
                             color: Theme.subtext
                             font.family: Theme.font
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.typeCompact
                         }
                     }
                     Column {
@@ -134,14 +134,14 @@ Card {
                             text: "TIME"
                             color: Theme.faint
                             font.family: Theme.font
-                            font.pixelSize: 9
+                            font.pixelSize: Theme.typeMicro
                             font.letterSpacing: 1
                         }
                         Text {
                             text: root.batteryTime || "—"
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.typeCompact
                         }
                     }
                     Column {
@@ -151,14 +151,14 @@ Card {
                             text: "HEALTH"
                             color: Theme.faint
                             font.family: Theme.font
-                            font.pixelSize: 9
+                            font.pixelSize: Theme.typeMicro
                             font.letterSpacing: 1
                         }
                         Text {
                             text: root.batteryHealth
                             color: Theme.text
                             font.family: Theme.mono
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.typeCompact
                         }
                     }
                     Column {
@@ -168,14 +168,14 @@ Card {
                             text: "CYCLES"
                             color: Theme.faint
                             font.family: Theme.font
-                            font.pixelSize: 9
+                            font.pixelSize: Theme.typeMicro
                             font.letterSpacing: 1
                         }
                         Text {
                             text: root.batteryCycles
                             color: Theme.text
                             font.family: Theme.mono
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.typeCompact
                         }
                     }
                     Column {
@@ -185,14 +185,14 @@ Card {
                             text: "DESIGN"
                             color: Theme.faint
                             font.family: Theme.font
-                            font.pixelSize: 9
+                            font.pixelSize: Theme.typeMicro
                             font.letterSpacing: 1
                         }
                         Text {
                             text: root.batteryDesign
                             color: Theme.text
                             font.family: Theme.mono
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.typeCompact
                         }
                     }
                 }
@@ -300,7 +300,7 @@ Card {
                 wrapMode: Text.WordWrap
                 color: Theme.red
                 font.family: Theme.font
-                font.pixelSize: 13
+                font.pixelSize: Theme.typeBody
             }
         }
     }

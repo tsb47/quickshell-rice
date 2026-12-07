@@ -104,14 +104,14 @@ Card {
                                 text: AgentState.money(modelData.data.cost)
                                 color: Theme.text
                                 font.family: Theme.mono
-                                font.pixelSize: 16
+                                font.pixelSize: Theme.typeSubtitle
                                 font.weight: Font.DemiBold
                             }
                             Text {
                                 text: AgentState.tokens(modelData.data.tokens ? modelData.data.tokens.total : 0) + " tokens · " + String(modelData.data.sessions || 0) + " sessions"
                                 color: Theme.subtext
                                 font.family: Theme.font
-                                font.pixelSize: 10
+                                font.pixelSize: Theme.typeCaption
                                 elide: Text.ElideRight
                                 width: parent.width
                             }
@@ -195,7 +195,7 @@ Card {
                                 text: modelData.name
                                 color: Theme.text
                                 font.family: Theme.font
-                                font.pixelSize: 12
+                                font.pixelSize: Theme.typeCompact
                                 width: Math.max(80, parent.width - detail.width - 10)
                                 elide: Text.ElideRight
                             }
@@ -204,7 +204,7 @@ Card {
                                 text: root.providerDetail(modelData)
                                 color: modelData.balance && modelData.balance.available ? Theme.accent : Theme.faint
                                 font.family: Theme.font
-                                font.pixelSize: 10
+                                font.pixelSize: Theme.typeCaption
                                 elide: Text.ElideRight
                             }
                         }
@@ -213,7 +213,7 @@ Card {
                             text: "local " + AgentState.money(modelData.cost) + " · " + AgentState.tokens(modelData.tokens ? modelData.tokens.total : 0) + " tokens · " + String(modelData.sessions || 0) + " sessions"
                             color: Theme.subtext
                             font.family: Theme.font
-                            font.pixelSize: 10
+                            font.pixelSize: Theme.typeCaption
                             elide: Text.ElideRight
                         }
                     }
@@ -238,7 +238,7 @@ Card {
                                 text: modelData.label
                                 color: Theme.text
                                 font.family: Theme.font
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.typeSmall
                                 width: parent.width - pct.width - reset.width - 16
                                 elide: Text.ElideRight
                             }
@@ -247,14 +247,14 @@ Card {
                                 text: AgentState.percent(modelData.percent)
                                 color: Theme.accent
                                 font.family: Theme.mono
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.typeSmall
                             }
                             Text {
                                 id: reset
                                 text: root.resetText(modelData)
                                 color: Theme.faint
                                 font.family: Theme.font
-                                font.pixelSize: 10
+                                font.pixelSize: Theme.typeCaption
                             }
                         }
                         Rectangle {
@@ -306,7 +306,7 @@ Card {
                             text: modelData.model
                             color: Theme.text
                             font.family: Theme.mono
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.typeSmall
                             width: parent.width - cost.width - 12
                             elide: Text.ElideRight
                         }
@@ -315,7 +315,7 @@ Card {
                             text: AgentState.money(modelData.cost) + " · " + AgentState.tokens(modelData.tokens ? modelData.tokens.total : 0)
                             color: Theme.subtext
                             font.family: Theme.font
-                            font.pixelSize: 10
+                            font.pixelSize: Theme.typeCaption
                         }
                     }
                 }

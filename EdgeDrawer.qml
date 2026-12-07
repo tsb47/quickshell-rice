@@ -85,12 +85,12 @@ Item {
         // mapped at login built every drawer body and started its services.
         visible: root.drawerEnabled && !!root.screenInfo && (root.open || root.slide > 0.001)
         color: "transparent"
-        focusable: false
+        focusable: root.open
         exclusionMode: ExclusionMode.Ignore
         exclusiveZone: 0
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "rice-drawer-" + root.drawerId
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
         anchors {
             top: !root.atBottom
@@ -112,6 +112,9 @@ Item {
             anchors.fill: parent
             edge: root.edge
             opacity: 1
+            focus: root.open
+            Keys.onEscapePressed: if (root.ui)
+                root.ui.closeDrawer()
 
             HoverHandler {
                 id: cardHover
@@ -172,8 +175,11 @@ Item {
         }
         margins.top: 0
         margins.bottom: 0
-        margins.left: 0
-        margins.right: 0
+        // Keep the bottom strip out of the side-strip corners. Otherwise both
+        // the bottom and side sensors start their open timers in the same 5x5
+        // corner and the drawers open in sequence.
+        margins.left: root.atBottom ? root.edgeThickness : 0
+        margins.right: root.atBottom ? root.edgeThickness : 0
         implicitWidth: root.atBottom ? 800 : root.edgeThickness
         implicitHeight: root.atBottom ? root.edgeThickness : 520
 
@@ -290,7 +296,7 @@ Item {
                         text: root.handleLabel || "Open"
                         color: Theme.text
                         font.family: Theme.font
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.typeSmall
                         font.weight: Font.Medium
                         anchors.verticalCenter: parent.verticalCenter
                     }

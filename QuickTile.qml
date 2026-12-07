@@ -48,7 +48,7 @@ Controls.AbstractButton {
                 text: root.label
                 color: root.active ? Theme.text : Theme.subtext
                 font.family: Theme.font
-                font.pixelSize: 11
+                font.pixelSize: Theme.typeSmall
                 font.weight: Font.Medium
             }
             Text {
@@ -57,7 +57,7 @@ Controls.AbstractButton {
                 text: root.meta
                 color: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 9
+                font.pixelSize: Theme.typeMicro
             }
         }
     }

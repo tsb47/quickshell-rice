@@ -46,7 +46,7 @@ Controls.AbstractButton {
                 text: root.text
                 color: root.textColor
                 font.family: Theme.font
-                font.pixelSize: 13
+                font.pixelSize: Theme.typeBody
                 font.weight: root.active ? Font.Medium : Font.Normal
                 elide: Text.ElideRight
             }
@@ -56,7 +56,7 @@ Controls.AbstractButton {
                 text: root.subtext
                 color: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 12
+                font.pixelSize: Theme.typeCompact
                 elide: Text.ElideRight
             }
         }
@@ -68,7 +68,7 @@ Controls.AbstractButton {
             text: root.trailing || (root.active ? "✓" : "")
             color: root.active ? Theme.accent : Theme.subtext
             font.family: Theme.font
-            font.pixelSize: 12
+            font.pixelSize: Theme.typeCompact
         }
     }
 }

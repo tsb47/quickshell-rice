@@ -96,7 +96,7 @@ Column {
                 verticalAlignment: Text.AlignVCenter
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 14
+                font.pixelSize: Theme.typeLabel
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
@@ -127,7 +127,7 @@ Column {
                 horizontalAlignment: Text.AlignHCenter
                 color: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 10
+                font.pixelSize: Theme.typeCaption
             }
             Repeater {
                 model: root.style === "week" ? 1 : 6
@@ -140,7 +140,7 @@ Column {
                     verticalAlignment: Text.AlignVCenter
                     color: Theme.faint
                     font.family: Theme.font
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.typeCaption
                 }
             }
         }
@@ -158,7 +158,7 @@ Column {
                     horizontalAlignment: Text.AlignHCenter
                     color: Theme.faint
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.typeCompact
                 }
             }
             Repeater {
@@ -209,7 +209,7 @@ Column {
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                         font.family: Theme.font
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.typeBody
                         font.weight: cell.today ? Font.Bold : Font.Normal
                         color: cell.today ? (root.marker === "filled" ? Theme.bg : Theme.accent) : root.style === "week" || cell.day.getMonth() === root.reference.getMonth() ? Theme.text : Theme.faint
                     }

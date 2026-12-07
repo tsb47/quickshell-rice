@@ -118,7 +118,7 @@ Flickable {
                             text: modelData
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.typeBody
                             font.weight: Font.Medium
                             elide: Text.ElideRight
                             width: parent.width

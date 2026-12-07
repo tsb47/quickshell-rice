@@ -30,9 +30,10 @@ make sync-helpers
 ```
 
 `make smoke` boots this shell in a private nested compositor with an isolated
-copy of `look.json`, exercises the design/system routes, launcher providers,
-drawers, per-monitor desktop surfaces, the solid-bar edge-to-edge screenshot,
-and fails on QML errors or binding loops. The harness needs the live graphical
+copy of `look.json` and fixture wallpapers, exercises the design/system routes,
+launcher providers, drawers, per-monitor desktop surfaces, the solid-bar
+edge-to-edge screenshot, wallpaper catalogue loading, and fails on QML errors or
+binding loops. The harness needs the live graphical
 session and `grim`, `Hyprland`, and the Ryoku native runtime.
 
 A pre-commit hook (`.githooks/pre-commit`, enabled with

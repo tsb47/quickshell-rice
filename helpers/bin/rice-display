@@ -1,0 +1,343 @@
+#!/usr/bin/python3
+"""Dock-aware display layouts, persisted only after independent timed rollback."""
+import fcntl
+import json
+import math
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+import uuid
+
+ROOT = Path(os.environ.get('XDG_CONFIG_HOME', Path.home() / '.config')) / 'hypr/rice'
+STATE = Path(os.environ.get('XDG_RUNTIME_DIR', f'/run/user/{os.getuid()}')) / 'rice-display-pending.json'
+MODE = re.compile(r'^(\d+)x(\d+)@(\d+(?:\.\d+)?)(?:Hz)?$')
+SESSION = Path(os.environ.get('XDG_RUNTIME_DIR', f'/run/user/{os.getuid()}')) / 'rice-display-session.json'
+
+
+def ctl(*args):
+    result = subprocess.run(['hyprctl', *args], capture_output=True, text=True, timeout=8)
+    if result.returncode or 'error' in result.stdout.lower():
+        raise RuntimeError((result.stderr or result.stdout).strip())
+    return result.stdout
+
+
+def monitors():
+    return json.loads(ctl('monitors', 'all', '-j'))
+
+
+def atomic(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = value if isinstance(value, str) else json.dumps(value, indent=2) + '\n'
+    temp = path.with_name(path.name + '.tmp')
+    with temp.open('w') as stream:
+        stream.write(data)
+        stream.flush()
+        os.fsync(stream.fileno())
+    assert temp.read_text() == data
+    os.replace(temp, path)
+
+
+def identity(m):
+    return '|'.join(str(m.get(key, '')) for key in ('name', 'make', 'model', 'serial'))
+
+
+def current_mode(m):
+    matches = [mode for mode in m.get('availableModes', []) if MODE.fullmatch(mode)]
+    sizes = {(m['width'], m['height'])}
+    if m.get('transform', 0) % 2:
+        sizes.add((m['height'], m['width']))
+    same = [mode for mode in matches if tuple(map(int, MODE.fullmatch(mode).groups()[:2])) in sizes]
+    if same:
+        return min(same, key=lambda mode: abs(float(MODE.fullmatch(mode)[3]) - m['refreshRate']))
+    return f"{m['width']}x{m['height']}@{m['refreshRate']:.2f}"
+
+
+def monitor_names():
+    return {m['id']: m['name'] for m in monitors()}
+
+
+def snapshot(m, names=None):
+    value = dict(output=m['name'], mode=current_mode(m), scale=m['scale'],
+                 position=f"{m['x']}x{m['y']}", transform=m.get('transform', 0))
+    mirror = m.get('mirrorOf')
+    if names and mirror not in (None, 'none', ''):
+        name = names.get(mirror) or names.get(str(mirror))
+        if name:
+            value['mirror'] = name
+    return value
+
+
+def lua(value):
+    # Never interpolate unvalidated Lua identifiers or booleans from UI input.
+    parts = [key + '=' + json.dumps(value[key]) for key in ('output', 'mode', 'scale', 'position', 'transform')]
+    mirror = value.get('mirror')
+    if mirror:
+        if not isinstance(mirror, str) or not re.fullmatch(r'[A-Za-z0-9._:-]{1,64}', mirror):
+            raise ValueError('Invalid mirror source')
+        parts.append('mirror=' + json.dumps(mirror))
+    parts.append('disabled=' + ('true' if value.get('disabled') is True else 'false'))
+    return 'hl.monitor({' + ','.join(parts) + '})'
+
+
+def geometry(value):
+    match = MODE.fullmatch(value['mode'])
+    width, height = int(match[1]), int(match[2])
+    if value['transform'] % 2:
+        width, height = height, width
+    x, y = map(int, value['position'].split('x'))
+    return x, y, width / value['scale'], height / value['scale']
+
+
+def validate(values, connected):
+    if not isinstance(values, list) or not values:
+        raise ValueError('Choose at least one connected display')
+    active = {m['name']: m for m in connected if not m.get('disabled')}
+    seen, result = set(), []
+    for value in values:
+        name = value.get('output')
+        if name not in active or name in seen:
+            raise ValueError('Display disconnected or repeated; refresh the screen list')
+        seen.add(name)
+        mirror = value.get('mirror')
+        if mirror:
+            if mirror == name or mirror not in active:
+                raise ValueError('Choose a connected display to mirror')
+            if value.get('mode') not in active[name].get('availableModes', []) or not MODE.fullmatch(value['mode']):
+                raise ValueError('Choose an advertised display mode')
+            scale = float(value.get('scale', 1))
+            rotation = value.get('transform', 0)
+            if not math.isfinite(scale) or not .5 <= scale <= 3 or type(rotation) is not int or rotation not in range(4):
+                raise ValueError('Invalid scale or orientation')
+            result.append(dict(output=name, mode=value['mode'], scale=scale, position='0x0',
+                               transform=rotation, mirror=mirror))
+            continue
+        if value['mode'] not in active[name].get('availableModes', []) or not MODE.fullmatch(value['mode']):
+            raise ValueError('Choose an advertised display mode')
+        scale = float(value['scale'])
+        rotation = value['transform']
+        if not math.isfinite(scale) or not .5 <= scale <= 3 or type(rotation) is not int or rotation not in range(4):
+            raise ValueError('Invalid scale or orientation')
+        x, y = value['x'], value['y']
+        if type(x) is not int or type(y) is not int or abs(x) > 32000 or abs(y) > 32000:
+            raise ValueError('Display positions must be whole logical pixels from -32000 to 32000')
+        result.append(dict(output=name, mode=value['mode'], scale=scale, position=f'{x}x{y}', transform=rotation))
+    names = {m['id']: m['name'] for m in connected}
+    combined = result + [snapshot(m, names) for name, m in active.items() if name not in seen]
+    # Mirrored outputs intentionally overlap their source; only test the
+    # geometry of independent outputs.
+    independent = [value for value in combined if not value.get('mirror')]
+    for i, a in enumerate(independent):
+        ax, ay, aw, ah = geometry(a)
+        for b in independent[i + 1:]:
+            bx, by, bw, bh = geometry(b)
+            if min(ax + aw, bx + bw) - max(ax, bx) > 1 and min(ay + ah, by + bh) - max(ay, by) > 1:
+                raise ValueError('Displays overlap. Place them beside or above one another before testing.')
+    return result
+
+
+def session_state():
+    try:
+        value = json.loads(SESSION.read_text())
+        return value if isinstance(value, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def session_disable(names):
+    connected = monitors()
+    active = {m['name']: m for m in connected if not m.get('disabled')}
+    names = [name for name in names if name in active]
+    if not names:
+        raise ValueError('No connected output to disable')
+    ident = {m['id']: m['name'] for m in connected}
+    state = session_state()
+    before = state.get('before', [])
+    known = {value['output'] for value in before}
+    before += [snapshot(active[name], ident) for name in names if name not in known]
+    atomic(SESSION, {'before': before})
+    try:
+        for name in names:
+            ctl('eval', 'hl.monitor({output=' + json.dumps(name) + ', disabled=true})')
+    except Exception:
+        session_restore()
+        raise
+    return {'ok': True, 'message': 'Disabled ' + ', '.join(names) + ' for this session. Restore or reload the config to bring it back.'}
+
+
+def session_laptop_only():
+    connected = monitors()
+    external = [m['name'] for m in connected if not m.get('disabled') and not re.match(r'^(eDP|LVDS|DSI)', m['name'])]
+    if not external:
+        raise ValueError('No external outputs are active')
+    return session_disable(external)
+
+
+def session_restore():
+    state = session_state()
+    before = state.get('before', [])
+    errors = []
+    for value in before:
+        try:
+            ctl('eval', lua(value))
+        except Exception as error:
+            errors.append(str(error))
+    SESSION.unlink(missing_ok=True)
+    if errors:
+        raise RuntimeError('Could not restore every output: ' + '; '.join(errors))
+    return {'ok': True, 'message': 'Session outputs restored'}
+
+
+def revert(token=None):
+    if not STATE.exists():
+        return
+    state = json.loads(STATE.read_text())
+    if token and state['token'] != token:
+        return
+    before = state['before'] if isinstance(state['before'], list) else [state['before']]
+    for name, content in state.get('filesBefore', {}).items():
+        path = ROOT / name
+        if content is None:
+            path.unlink(missing_ok=True)
+        else:
+            atomic(path, content)
+    present = {m['name'] for m in monitors()}
+    errors = []
+    for value in before:
+        if value['output'] in present:
+            try:
+                ctl('eval', lua(value))
+            except Exception as error:
+                errors.append(str(error))
+    if errors:
+        raise RuntimeError('Could not restore all screens: ' + '; '.join(errors))
+    STATE.unlink(missing_ok=True)
+
+
+def apply(values):
+    if STATE.exists():
+        raise ValueError('Keep or revert the pending layout first')
+    connected = monitors()
+    after = validate(values, connected)
+    names = {m['id']: m['name'] for m in connected}
+    before = [snapshot(m, names) for m in connected if not m.get('disabled')]
+    token = uuid.uuid4().hex
+    atomic(STATE, dict(token=token, before=before, after=after, expires=time.time() + 20,
+                       identities={m['name']: identity(m) for m in connected if not m.get('disabled')}))
+    # Start the guard before touching any display. It survives a shell/UI crash.
+    try:
+        subprocess.Popen([sys.executable, __file__, 'guard', token], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        for value in after:
+            ctl('eval', lua(value))
+    except Exception:
+        revert(token)
+        raise
+    return {'ok': True, 'message': 'Testing the layout. Keep within 20 seconds or all available screens are restored.'}
+
+
+def keep():
+    if not STATE.exists():
+        raise ValueError('No pending display layout')
+    state = json.loads(STATE.read_text())
+    if time.time() >= state['expires']:
+        revert()
+        raise ValueError('Confirmation expired; layout restored')
+    connected = {m['name']: identity(m) for m in monitors() if not m.get('disabled')}
+    if 'identities' in state and connected != state['identities']:
+        revert()
+        raise ValueError('Connected screens changed during testing; available screens restored')
+    store = ROOT / 'display-overrides.json'
+    values = json.loads(store.read_text()) if store.exists() else {}
+    after = state['after'] if isinstance(state['after'], list) else [state['after']]
+    values.update({value['output']: value for value in after})
+    # JSON is a catalogue; Lua is the compositor's authoritative saved config.
+    # Do not clear the rollback state until both files have been saved.
+    state['filesBefore'] = {name: (ROOT / name).read_text() if (ROOT / name).exists() else None for name in ('display-overrides.json', 'display-overrides.lua')}
+    atomic(STATE, state)
+    try:
+        atomic(store, values)
+        atomic(ROOT / 'display-overrides.lua', '-- Saved by Screen setup after Keep\n' + '\n'.join(lua(value) for value in values.values()) + '\n')
+    except Exception:
+        revert()
+        raise
+    STATE.unlink(missing_ok=True)
+    return {'ok': True, 'message': 'Screen layout saved. These connector settings are reused when displays reconnect.'}
+
+
+def profile(action, name=''):
+    path = ROOT / 'display-profiles.json'
+    profiles = json.loads(path.read_text()) if path.exists() else {}
+    if action == 'profile-list':
+        return {'ok': True, 'profiles': sorted(profiles)}
+    name = name.strip()
+    if not name or len(name) > 60 or any(ord(char) < 32 for char in name):
+        raise ValueError('Choose a profile name of 1–60 characters')
+    if STATE.exists():
+        raise ValueError('Keep or revert the pending screen layout first')
+    connected = [m for m in monitors() if not m.get('disabled')]
+    identities = {m['name']: identity(m) for m in connected}
+    if action == 'profile-save':
+        layout = []
+        names = {m['id']: m['name'] for m in connected}
+        for m in connected:
+            value = snapshot(m, names)
+            x, y = map(int, value.pop('position').split('x'))
+            value.update(x=x, y=y)
+            layout.append(value)
+        profiles[name] = {'identities': identities, 'layout': layout}
+        atomic(path, profiles)
+        return {'ok': True, 'message': 'Saved current screen layout as ' + name}
+    if action == 'profile-load':
+        if name not in profiles:
+            raise ValueError('Screen profile not found')
+        saved = profiles[name]
+        if saved['identities'] != identities:
+            raise ValueError('Connect the same displays and dock ports used by this profile before loading it')
+        validate(saved['layout'], connected)
+        return {'ok': True, 'layout': saved['layout'], 'message': 'Profile loaded into the draft. Test and Keep to apply it.'}
+    raise ValueError('Unknown profile action')
+
+
+def main():
+    action = sys.argv[1]
+    if action == 'list':
+        return monitors()
+    if action in ('profile-list', 'profile-save', 'profile-load'):
+        return profile(action, sys.argv[2] if len(sys.argv) > 2 else '')
+    if action == 'status':
+        return json.loads(STATE.read_text()) if STATE.exists() else {}
+    if action == 'revert':
+        revert()
+        return {'ok': True, 'message': 'Available screens restored'}
+    if action == 'guard':
+        revert(sys.argv[2])
+        return {'ok': True}
+    if action == 'keep':
+        return keep()
+    if action == 'session-disable':
+        return session_disable([sys.argv[2]] if len(sys.argv) > 2 else [])
+    if action == 'session-laptop-only':
+        return session_laptop_only()
+    if action == 'session-restore':
+        return session_restore()
+    if action == 'session-status':
+        return {'ok': True, 'before': session_state().get('before', [])}
+    if action in ('apply', 'apply-layout'):
+        values = json.loads(sys.argv[2])
+        return apply([values] if action == 'apply' else values)
+    raise ValueError('Unknown display action')
+
+
+if __name__ == '__main__':
+    try:
+        if sys.argv[1] == 'guard':
+            time.sleep(20)
+        with STATE.with_suffix('.lock').open('w') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            print(json.dumps(main()))
+    except Exception as error:
+        print(json.dumps({'ok': False, 'message': str(error)}))
+        sys.exit(1)

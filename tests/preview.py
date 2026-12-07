@@ -72,6 +72,7 @@ def _shell_env(env, signature):
         RICE_STAGE_HELPER=str(REAL_HOME / ".local/bin/rice-stage"),
         RICE_SETTINGS_LIB=str(REAL_HOME / ".local/share/rice"),
         RICE_MODULE_FILE=str(SHELL / "bar-modules.json"),
+        RICE_WALLPAPER_ROOT=str(WORK / "wallpapers"),
         RICE_SYSTEM_HELPER=str(Path.home() / ".local/bin/rice-system"),
         RICE_THEME_HELPER="/nonexistent",
     )
@@ -101,9 +102,21 @@ def _wait_socket(deadline):
     return None
 
 
+def _fixtures():
+    from PIL import Image
+    folder = WORK / "wallpapers"
+    folder.mkdir(parents=True, exist_ok=True)
+    for index, colour in enumerate(((40, 80, 120), (150, 90, 40), (60, 120, 70)), start=1):
+        target = folder / f"Preview {index}.png"
+        if not target.exists():
+            Image.new("RGB", (320, 180), colour).save(target)
+    return folder
+
+
 def start():
     stop(quiet=True)
     shutil.rmtree(RUNTIME, ignore_errors=True)
+    _fixtures()
     HOME.mkdir(parents=True, exist_ok=True)
     for sub in (".config", ".cache", ".local/state", ".local/share"):
         (HOME / sub).mkdir(parents=True, exist_ok=True)

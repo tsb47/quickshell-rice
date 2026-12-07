@@ -130,7 +130,7 @@ Item {
                     text: root.hasPlayer ? (root.player.trackArtist || "Unknown artist") : "Start a track in any media player and it will appear here."
                     color: Theme.subtext
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.typeCompact
                     elide: Text.ElideRight
                 }
                 Text {
@@ -138,7 +138,7 @@ Item {
                     text: root.hasPlayer ? (root.player.identity || "") : ""
                     color: Theme.faint
                     font.family: Theme.font
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.typeCaption
                     elide: Text.ElideRight
                     width: 180
                     horizontalAlignment: Text.AlignRight
@@ -150,7 +150,7 @@ Item {
                 text: root.hasPlayer ? (root.player.trackAlbum || "") : ""
                 color: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 11
+                font.pixelSize: Theme.typeSmall
                 elide: Text.ElideRight
             }
 
@@ -178,7 +178,7 @@ Item {
                     text: root.clock(root.position)
                     color: Theme.faint
                     font.family: Theme.mono
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.typeCaption
                 }
                 Item {
                     width: parent.width - 90
@@ -188,7 +188,7 @@ Item {
                     text: root.clock(root.length)
                     color: Theme.faint
                     font.family: Theme.mono
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.typeCaption
                 }
             }
 
@@ -262,7 +262,7 @@ Item {
                 text: root.volume + "%"
                 color: Theme.subtext
                 font.family: Theme.mono
-                font.pixelSize: 11
+                font.pixelSize: Theme.typeSmall
             }
             Item {
                 width: 1

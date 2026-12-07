@@ -1,0 +1,151 @@
+#!/usr/bin/python3
+"""Mirror the notification daemon's Notify stream as JSON lines for the bar.
+
+SwayNC already owns org.freedesktop.Notifications. We eavesdrop on its D-Bus
+traffic without becoming a second daemon: Notify calls give the content, the
+reply gives the daemon's id, and NotificationClosed removes entries.
+
+A small rolling history is kept in XDG_RUNTIME_DIR (tmpfs, mode 0600) so the
+bar can repopulate after a shell reload. It is never written to persistent
+storage or logged.
+"""
+import json
+import os
+import signal
+import subprocess
+import time
+from pathlib import Path
+
+IFACE = "org.freedesktop.Notifications"
+LIMIT = 24
+STATE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "rice" / "notification-recent.json"
+HISTORY = []
+
+
+def emit(event):
+    print(json.dumps(event, ensure_ascii=False), flush=True)
+
+
+def load_history():
+    try:
+        data = json.loads(STATE.read_text())
+    except Exception:
+        return []
+    if not isinstance(data, list):
+        return []
+    return [e for e in data if isinstance(e, dict) and e.get("event") == "upsert"][:LIMIT]
+
+
+def save_history(items):
+    try:
+        STATE.parent.mkdir(parents=True, exist_ok=True)
+        temporary = STATE.with_suffix(".tmp")
+        temporary.write_text(json.dumps(items[:LIMIT], ensure_ascii=False))
+        os.chmod(temporary, 0o600)
+        temporary.replace(STATE)
+    except Exception:
+        pass
+
+
+def clear_history(signum=None, frame=None):
+    HISTORY[:] = []
+    save_history(HISTORY)
+    emit({"event": "clear"})
+
+
+def forget(items, notification_id):
+    items[:] = [e for e in items if e.get("id") != notification_id]
+
+
+def remember(items, entry):
+    current = entry.get("id")
+    replaced = entry.get("replacesId")
+    items[:] = [e for e in items if e.get("id") not in (current, replaced)]
+    items.insert(0, entry)
+    del items[LIMIT:]
+
+
+def urgency_of(hints):
+    value = (hints or {}).get("urgency")
+    if isinstance(value, dict):
+        value = value.get("data", 1)
+    try:
+        return int(value)
+    except Exception:
+        return 1
+
+
+def payload(message):
+    data = (message.get("payload") or {}).get("data") or []
+    return data if isinstance(data, list) else []
+
+
+def run(history):
+    monitor = subprocess.Popen(
+        ["busctl", "--user", "monitor", "--json=short", IFACE],
+        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+    pending = {}
+    for line in monitor.stdout:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            message = json.loads(line)
+        except Exception:
+            continue
+        kind = message.get("type")
+        iface = message.get("interface")
+        member = message.get("member")
+
+        if kind == "method_call" and iface == IFACE and member == "Notify":
+            values = payload(message)
+            if len(values) < 5:
+                continue
+            hints = values[6] if len(values) > 6 and isinstance(values[6], dict) else {}
+            pending[(message.get("sender"), message.get("cookie"))] = {
+                "appName": str(values[0] or "Notification"),
+                "summary": str(values[3] or values[0] or "Notification"),
+                "body": str(values[4] or ""),
+                "urgency": urgency_of(hints),
+                "replacesId": int(values[1] or 0),
+                "timestamp": int(time.time() * 1000),
+            }
+        elif kind == "method_call" and iface == IFACE and member == "CloseNotification":
+            values = payload(message)
+            if values:
+                forget(history, values[0])
+                save_history(history)
+                emit({"event": "remove", "id": values[0]})
+        elif kind == "method_return":
+            key = (message.get("destination"), message.get("reply_cookie"))
+            entry = pending.pop(key, None)
+            values = payload(message)
+            if entry is not None and values:
+                entry.update(event="upsert", id=values[0])
+                remember(history, entry)
+                save_history(history)
+                emit(entry)
+        elif kind == "signal" and iface == IFACE and member == "NotificationClosed":
+            values = payload(message)
+            if values:
+                forget(history, values[0])
+                save_history(history)
+                emit({"event": "remove", "id": values[0]})
+    return monitor.wait()
+
+
+if __name__ == "__main__":
+    history = load_history()
+    HISTORY[:] = history
+    signal.signal(signal.SIGUSR1, clear_history)
+    # Seed the bar with retained entries, oldest first so newest lands on top.
+    for entry in reversed(history):
+        emit(entry)
+    while True:
+        try:
+            code = run(history)
+        except Exception:
+            code = 1
+        if code == 0:
+            break
+        time.sleep(1)

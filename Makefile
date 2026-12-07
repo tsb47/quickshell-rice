@@ -40,10 +40,11 @@ install-helpers:
 sync-helpers:
 	@for f in rice-stage rice-agent rice-fetch rice-dropdown rice-launcher \
 	          rice-battery-effects rice-power-policy rice-audio-watch rice-health \
-	          rice-wallpaper rice-wallpaper-sync rice-lock-theme rice-weather; do \
+	          rice-wallpaper rice-wallpaper-sync rice-lock-theme rice-weather \
+	          rice-display rice-notifications rice-notification-feed; do \
 	    cp "$(HOME)/.local/bin/$$f" helpers/bin/; \
 	done
-	@for f in rice_settings.py rice_config.py rice_wallpapers.py; do \
+	@for f in rice_settings.py rice_config.py rice_wallpapers.py rice_presets.py; do \
 	    cp "$(HOME)/.local/share/rice/$$f" helpers/lib/; \
 	done
 

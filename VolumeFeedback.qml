@@ -52,7 +52,7 @@ PanelWindow {
             text: root.muted ? "Output muted" : "Volume"
             color: Theme.text
             font.family: Theme.font
-            font.pixelSize: 13
+            font.pixelSize: Theme.typeBody
         }
         Text {
             anchors.right: parent.right
@@ -61,7 +61,7 @@ PanelWindow {
             text: root.value + "%"
             color: Theme.subtext
             font.family: Theme.mono
-            font.pixelSize: 13
+            font.pixelSize: Theme.typeBody
         }
         Rectangle {
             x: 16

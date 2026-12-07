@@ -78,7 +78,7 @@ Card {
                     text: WeatherState.current ? "°" + WeatherState.unitLetter : ""
                     color: Theme.subtext
                     font.family: Theme.mono
-                    font.pixelSize: 16
+                    font.pixelSize: Theme.typeSubtitle
                     anchors.top: parent.top
                     anchors.topMargin: 8
                 }
@@ -92,7 +92,7 @@ Card {
                     text: WeatherState.condition || ""
                     color: Theme.text
                     font.family: Theme.font
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.typeLabel
                     font.weight: Font.Medium
                     width: parent.width
                     elide: Text.ElideRight
@@ -101,7 +101,7 @@ Card {
                     text: "Feels like " + (WeatherState.feels || "—")
                     color: Theme.subtext
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.typeCompact
                     width: parent.width
                     elide: Text.ElideRight
                 }
@@ -109,7 +109,7 @@ Card {
                     text: "Wind " + (WeatherState.wind || "—")
                     color: Theme.subtext
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.typeCompact
                     width: parent.width
                     elide: Text.ElideRight
                 }
@@ -117,7 +117,7 @@ Card {
                     text: "Humidity " + (WeatherState.humidity || "—")
                     color: Theme.subtext
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.typeCompact
                     width: parent.width
                     elide: Text.ElideRight
                 }
@@ -129,7 +129,7 @@ Card {
             text: WeatherState.loading ? "Fetching forecast…" : "Weather unavailable" + (WeatherState.error ? " · " + WeatherState.error : "")
             color: Theme.subtext
             font.family: Theme.font
-            font.pixelSize: 12
+            font.pixelSize: Theme.typeCompact
             font.italic: true
         }
 
@@ -173,7 +173,7 @@ Card {
                         text: String(modelData.label || "").toUpperCase()
                         color: Theme.subtext
                         font.family: Theme.font
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.typeSmall
                         font.letterSpacing: 1
                     }
                     Row {
@@ -183,13 +183,13 @@ Card {
                             text: modelData.max
                             color: Theme.text
                             font.family: Theme.mono
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.typeBody
                         }
                         Text {
                             text: modelData.min
                             color: Theme.faint
                             font.family: Theme.mono
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.typeBody
                         }
                     }
                 }

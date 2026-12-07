@@ -306,7 +306,7 @@ PanelWindow {
                         text: launcherState.modeMeta.label.toUpperCase()
                         color: root.accent
                         font.family: Theme.mono
-                        font.pixelSize: 9
+                        font.pixelSize: Theme.typeMicro
                         font.letterSpacing: 1.1
                     }
                 }
@@ -316,7 +316,7 @@ PanelWindow {
                     text: "RICE RUNNER"
                     color: root.faint
                     font.family: Theme.mono
-                    font.pixelSize: 9
+                    font.pixelSize: Theme.typeMicro
                     font.letterSpacing: 1.5
                 }
 
@@ -330,7 +330,7 @@ PanelWindow {
                     text: Qt.formatDateTime(clock.date, "HH:mm")
                     color: root.foreground
                     font.family: Theme.mono
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.typeLabel
                     font.weight: Font.DemiBold
                 }
 
@@ -339,7 +339,7 @@ PanelWindow {
                     text: Qt.formatDateTime(clock.date, "ddd d MMM")
                     color: root.faint
                     font.family: Theme.mono
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.typeCaption
                 }
             }
 
@@ -373,7 +373,7 @@ PanelWindow {
                 text: launcherState.modeMeta.glyph
                 color: root.accent
                 font.family: Theme.mono
-                font.pixelSize: 15
+                font.pixelSize: Theme.typeLarge
             }
 
             Text {
@@ -535,7 +535,7 @@ PanelWindow {
                 text: input.text.length > 0 ? "ESC" : "F1"
                 color: root.faint
                 font.family: Theme.mono
-                font.pixelSize: 8
+                font.pixelSize: Theme.typeNano
                 font.letterSpacing: 1
             }
         }
@@ -573,7 +573,7 @@ PanelWindow {
                                 color: root.accent
                                 opacity: 0.9
                                 font.family: Theme.mono
-                                font.pixelSize: 9
+                                font.pixelSize: Theme.typeMicro
                                 font.weight: Font.DemiBold
                                 font.letterSpacing: 0.4
                             }
@@ -582,7 +582,7 @@ PanelWindow {
                                 color: root.faint
                                 opacity: 0.72
                                 font.family: Theme.mono
-                                font.pixelSize: 9
+                                font.pixelSize: Theme.typeMicro
                                 font.letterSpacing: 0.2
                             }
                         }
@@ -620,7 +620,7 @@ PanelWindow {
                         text: section.toUpperCase()
                         color: root.faint
                         font.family: Theme.mono
-                        font.pixelSize: 8
+                        font.pixelSize: Theme.typeNano
                         font.letterSpacing: 1.4
                     }
                 }
@@ -685,7 +685,7 @@ PanelWindow {
                                 color: index === launcherState.selected ? root.selectedForeground : root.accent
                                 opacity: index === launcherState.selected ? 1 : 0.85
                                 font.family: Theme.mono
-                                font.pixelSize: 13
+                                font.pixelSize: Theme.typeBody
                             }
                         }
 
@@ -721,7 +721,7 @@ PanelWindow {
                             text: index === launcherState.selected ? "↵" : ""
                             color: root.selectedForeground
                             font.family: Theme.mono
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.typeBody
                         }
                     }
 
@@ -753,14 +753,14 @@ PanelWindow {
                     text: launcherState.mode === "all" ? "Start typing to search" : launcherState.modeMeta.label + " mode"
                     color: root.foreground
                     font.family: root.interfaceFont
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.typeLabel
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: launcherState.modeMeta.hint + "  ·  F1 for help"
                     color: root.faint
                     font.family: Theme.mono
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.typeCaption
                 }
             }
         }
@@ -801,14 +801,14 @@ PanelWindow {
                             color: index === launcherState.actionIndex ? root.selectedForeground : root.accent
                             opacity: index === launcherState.actionIndex ? 1 : 0.85
                             font.family: Theme.mono
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.typeSmall
                         }
                         Text {
                             id: actionText
                             text: modelData.name || ""
                             color: index === launcherState.actionIndex ? root.selectedForeground : root.foreground
                             font.family: root.interfaceFont
-                            font.pixelSize: 10
+                            font.pixelSize: Theme.typeCaption
                         }
                     }
 
@@ -844,7 +844,7 @@ PanelWindow {
                     text: launcherState.modeMeta.label.toUpperCase()
                     color: root.accent
                     font.family: Theme.mono
-                    font.pixelSize: 8
+                    font.pixelSize: Theme.typeNano
                     font.letterSpacing: 1.2
                 }
 
@@ -855,7 +855,7 @@ PanelWindow {
                     text: launcherState.filesLoading || launcherState.clipboardLoading || launcherState.calcLoading ? "Loading…" : (launcherState.commandConfirm && launcherState.pendingCommand.length > 0 ? "ENTER AGAIN TO RUN" : "ENTER OPEN · CTRL+K ACTIONS · TAB SCOPE · F1 HELP")
                     color: root.faint
                     font.family: Theme.mono
-                    font.pixelSize: 8
+                    font.pixelSize: Theme.typeNano
                     font.letterSpacing: 0.8
                     elide: Text.ElideRight
                 }
@@ -866,7 +866,7 @@ PanelWindow {
                     text: launcherState.results.length + " RESULTS"
                     color: root.faint
                     font.family: Theme.mono
-                    font.pixelSize: 8
+                    font.pixelSize: Theme.typeNano
                     font.letterSpacing: 1
                 }
             }
@@ -909,7 +909,7 @@ PanelWindow {
                             text: "RUNNER MODES + KEYS"
                             color: root.accent
                             font.family: Theme.mono
-                            font.pixelSize: 10
+                            font.pixelSize: Theme.typeCaption
                             font.letterSpacing: 1.4
                         }
                         Item {
@@ -920,7 +920,7 @@ PanelWindow {
                             text: "F1 / ESC CLOSE"
                             color: root.faint
                             font.family: Theme.mono
-                            font.pixelSize: 9
+                            font.pixelSize: Theme.typeMicro
                         }
                     }
 
@@ -935,7 +935,7 @@ PanelWindow {
                                 text: modelData.hint
                                 color: root.accent
                                 font.family: Theme.mono
-                                font.pixelSize: 10
+                                font.pixelSize: Theme.typeCaption
                                 elide: Text.ElideRight
                             }
                             Text {
@@ -943,7 +943,7 @@ PanelWindow {
                                 text: modelData.label + "  ·  " + root.launcherStateModeHelp(modelData.id)
                                 color: root.subtle
                                 font.family: root.interfaceFont
-                                font.pixelSize: 10
+                                font.pixelSize: Theme.typeCaption
                                 wrapMode: Text.WordWrap
                             }
                         }
@@ -960,7 +960,7 @@ PanelWindow {
                         text: "Enter open · Ctrl+Enter alternate · Ctrl+K actions · Tab / Shift+Tab scope · Ctrl+1…9 direct scope · Ctrl+P pin · Ctrl+H hide · Esc clear then close"
                         color: root.faint
                         font.family: Theme.mono
-                        font.pixelSize: 9
+                        font.pixelSize: Theme.typeMicro
                         wrapMode: Text.WordWrap
                     }
                 }

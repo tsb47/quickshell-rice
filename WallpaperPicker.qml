@@ -89,12 +89,7 @@ Item {
         });
     }
     function importFiles(paths) {
-        if (importer.running)
-            return;
-        importer.command = ["python3", editor.helper, paths ? "import-files" : "import-wallpapers"];
-        if (paths)
-            importer.command = importer.command.concat([JSON.stringify(paths)]);
-        importer.running = true;
+        WallpaperLibrary.importFiles(paths);
     }
     Connections {
         target: root.editor
@@ -113,22 +108,16 @@ Item {
             }
         }
     }
-    Process {
-        id: importer
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const r = JSON.parse(text);
-                    root.message = r.message || "";
-                    if (r.ok && !r.cancelled) {
-                        root.pendingSelection = r.paths[0] || "";
-                        root.editor.query = "";
-                        root.editor.collection = "all";
-                        root.editor.refreshWallpapers(true);
-                    }
-                } catch (e) {
-                    root.message = "Could not import images";
-                }
+    Connections {
+        target: WallpaperLibrary
+        function onLastImportChanged() {
+            const result = WallpaperLibrary.lastImport || ({});
+            root.message = result.message || "";
+            if (result.ok && !result.cancelled) {
+                root.pendingSelection = result.paths && result.paths.length ? result.paths[0] : "";
+                root.editor.query = "";
+                root.editor.collection = "all";
+                root.editor.refreshWallpapers(true);
             }
         }
     }
@@ -152,8 +141,8 @@ Item {
                 onClicked: root.editor.query = ""
             }
             ActionButton {
-                text: importer.running ? "Adding…" : "Add images…"
-                enabled: !importer.running
+                text: WallpaperLibrary.importing ? "Adding…" : "Add images…"
+                enabled: !WallpaperLibrary.importing
                 onClicked: root.importFiles(null)
             }
             ActionButton {
@@ -381,7 +370,7 @@ Item {
                             visible: thumb.status !== Image.Ready
                             text: thumb.status === Image.Error ? "Image unavailable" : "Loading…"
                             font.family: Theme.font
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.typeCompact
                             color: Theme.faint
                         }
                         Text {
@@ -395,7 +384,7 @@ Item {
                             maximumLineCount: 2
                             elide: Text.ElideRight
                             font.family: Theme.font
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.typeCompact
                             color: Theme.text
                         }
                         Rectangle {
@@ -410,7 +399,7 @@ Item {
                                 anchors.centerIn: parent
                                 text: "Current"
                                 font.family: Theme.font
-                                font.pixelSize: 10
+                                font.pixelSize: Theme.typeCaption
                                 color: Theme.text
                             }
                         }
@@ -442,7 +431,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     text: !root.editor.catalogueLoaded ? "Loading wallpaper library…" : root.editor.libraryError || root.editor.query ? root.editor.libraryError || "No matches. Clear the search or choose another folder." : root.editor.collection === "favourites" ? "Star images to build your favourites." : "No images here. Add images or drop them into this window."
                     font.family: Theme.font
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.typeLabel
                     color: Theme.subtext
                 }
             }
@@ -483,7 +472,7 @@ Item {
                         text: root.selected ? root.selected.name : "Select an image"
                         wrapMode: Text.WordWrap
                         font.family: Theme.font
-                        font.pixelSize: 15
+                        font.pixelSize: Theme.typeLarge
                         color: Theme.text
                     }
                     SectionLabel {
@@ -536,7 +525,7 @@ Item {
     DropArea {
         id: drop
         anchors.fill: parent
-        enabled: root.visible && !importer.running
+        enabled: root.visible && !WallpaperLibrary.importing
         onDropped: event => {
             if (event.hasUrls) {
                 const paths = event.urls.filter(u => u.toString().startsWith("file://")).map(u => decodeURIComponent(u.toString().slice(7)));
@@ -557,7 +546,7 @@ Item {
             text: "Drop images to add them to the library"
             color: Theme.text
             font.family: Theme.font
-            font.pixelSize: 20
+            font.pixelSize: Theme.typeTitle
         }
     }
 }

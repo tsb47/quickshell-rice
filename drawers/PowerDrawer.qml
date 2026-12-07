@@ -227,7 +227,7 @@ Item {
                         text: root.batteryState
                         color: Theme.subtext
                         font.family: Theme.font
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.typeSmall
                     }
                 }
                 Icon {
@@ -247,7 +247,7 @@ Item {
                     text: root.batteryTime
                     color: Theme.faint
                     font.family: Theme.mono
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.typeCaption
                 }
             }
 
@@ -321,14 +321,14 @@ Item {
                 text: "Press " + root.actionTitle(root.pending) + " again to confirm. The confirmation clears after a few seconds."
                 color: Theme.yellow
                 font.family: Theme.font
-                font.pixelSize: 11
+                font.pixelSize: Theme.typeSmall
             }
             Text {
                 visible: runner.running
                 text: "Working…"
                 color: Theme.subtext
                 font.family: Theme.font
-                font.pixelSize: 12
+                font.pixelSize: Theme.typeCompact
             }
             Text {
                 visible: root.error.length > 0
@@ -337,7 +337,7 @@ Item {
                 text: root.error
                 color: Theme.red
                 font.family: Theme.font
-                font.pixelSize: 12
+                font.pixelSize: Theme.typeCompact
             }
 
             Rectangle {
@@ -360,7 +360,7 @@ Item {
                         text: root.batteryHealth || "—"
                         color: Theme.text
                         font.family: Theme.mono
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.typeCompact
                     }
                 }
                 Column {
@@ -372,7 +372,7 @@ Item {
                         text: root.batteryCycles || "—"
                         color: Theme.text
                         font.family: Theme.mono
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.typeCompact
                     }
                 }
                 Column {
@@ -384,7 +384,7 @@ Item {
                         text: root.batteryDesign || "—"
                         color: Theme.text
                         font.family: Theme.mono
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.typeCompact
                     }
                 }
             }
@@ -409,7 +409,7 @@ Item {
                         text: root.stats && root.stats.values.cpu !== null ? Math.round(root.stats.values.cpu) + "%" : "—"
                         color: Theme.text
                         font.family: Theme.mono
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.typeCompact
                     }
                 }
                 Column {
@@ -421,7 +421,7 @@ Item {
                         text: root.stats && root.stats.values.memoryUsed !== undefined ? root.stats.values.memoryUsed + " / " + root.stats.values.memoryTotal + " GiB" : "—"
                         color: Theme.text
                         font.family: Theme.mono
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.typeCompact
                     }
                 }
                 Column {
@@ -433,7 +433,7 @@ Item {
                         text: root.stats && root.stats.values.temperature !== null ? root.stats.values.temperature + " °C" : "—"
                         color: Theme.text
                         font.family: Theme.mono
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.typeCompact
                     }
                 }
             }

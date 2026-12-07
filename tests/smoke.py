@@ -81,6 +81,11 @@ def main():
             editor = status().get("editor")
             if not editor or editor.get("tab") != page:
                 failures.append(f"design tab {page} did not open")
+        preview.run_ipc("design", "wallpaper")
+        time.sleep(1.2)
+        wallpaper_editor = status().get("editor") or {}
+        if wallpaper_editor.get("wallpapers", 0) < 1:
+            failures.append("wallpaper library did not load the preview fixtures")
         for page in ("health", "agenda", "display", "sound", "notifications",
                      "power", "lock", "agents", "terminal", "shortcuts", "about"):
             preview.run_ipc("configure", page)

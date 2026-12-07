@@ -45,7 +45,7 @@ Item {
     TextMetrics {
         id: dateMeasure
         font.family: Theme.font
-        font.pixelSize: 10
+        font.pixelSize: Theme.typeCaption
         text: "Wed 28 Sept"
     }
     function cycleClock() {
@@ -402,7 +402,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             text: Qt.formatDateTime(parent.now, "ddd d MMM")
             font.family: Theme.font
-            font.pixelSize: 10
+            font.pixelSize: Theme.typeCaption
             color: root.itemSubtext
         }
     }

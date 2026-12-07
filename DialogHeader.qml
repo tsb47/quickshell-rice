@@ -57,7 +57,7 @@ Item {
                 text: root.title
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 16
+                font.pixelSize: Theme.typeSubtitle
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
                 width: Math.min(implicitWidth, Math.max(0, parent.width - (detailPill.visible ? detailPill.width + 8 : 0)))
@@ -79,7 +79,7 @@ Item {
                     text: root.detail
                     color: root.accent
                     font.family: Theme.font
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.typeCaption
                     font.weight: Font.DemiBold
                 }
             }
@@ -91,7 +91,7 @@ Item {
             text: root.meta.toUpperCase()
             color: Theme.faint
             font.family: Theme.font
-            font.pixelSize: 10
+            font.pixelSize: Theme.typeCaption
             font.weight: Font.DemiBold
             font.letterSpacing: 1.2
             elide: Text.ElideRight

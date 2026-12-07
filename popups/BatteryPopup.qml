@@ -34,7 +34,7 @@ Card {
         Text {
             text: root.ready ? root.pct + "%" : "—"
             font.family: Theme.mono
-            font.pixelSize: 24
+            font.pixelSize: Theme.typeDisplay
             color: root.ready && root.pct <= 15 && !root.charging ? Theme.red : Theme.text
         }
         Rectangle {
@@ -52,7 +52,7 @@ Card {
         Text {
             text: !root.ready ? "Battery status unavailable" : root.charging ? "Charging" : root.device.state === UPowerDeviceState.FullyCharged ? "Fully charged" : UPower.onBattery ? "On battery" : "Plugged in"
             font.family: Theme.font
-            font.pixelSize: 13
+            font.pixelSize: Theme.typeBody
             color: Theme.text
         }
         SectionLabel {

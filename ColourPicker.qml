@@ -110,7 +110,7 @@ Column {
             text: "Text contrast " + root.contrast.toFixed(1) + ":1"
             color: Theme.text
             font.family: Theme.font
-            font.pixelSize: 13
+            font.pixelSize: Theme.typeBody
         }
     }
     SectionLabel {

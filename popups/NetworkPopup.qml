@@ -236,14 +236,14 @@ Card {
                         text: "IP ADDRESS"
                         color: Theme.faint
                         font.family: Theme.font
-                        font.pixelSize: 9
+                        font.pixelSize: Theme.typeMicro
                         font.letterSpacing: 1
                     }
                     Text {
                         text: root.details.ip || "—"
                         color: Theme.text
                         font.family: Theme.mono
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.typeCompact
                     }
                 }
                 Column {
@@ -252,14 +252,14 @@ Card {
                         text: "GATEWAY"
                         color: Theme.faint
                         font.family: Theme.font
-                        font.pixelSize: 9
+                        font.pixelSize: Theme.typeMicro
                         font.letterSpacing: 1
                     }
                     Text {
                         text: root.details.gateway || "—"
                         color: Theme.text
                         font.family: Theme.mono
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.typeCompact
                     }
                 }
                 Column {
@@ -268,14 +268,14 @@ Card {
                         text: "SIGNAL"
                         color: Theme.faint
                         font.family: Theme.font
-                        font.pixelSize: 9
+                        font.pixelSize: Theme.typeMicro
                         font.letterSpacing: 1
                     }
                     Text {
                         text: (root.details.signal === null || root.details.signal === undefined) ? "—" : root.details.signal + "%"
                         color: Theme.text
                         font.family: Theme.mono
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.typeCompact
                     }
                 }
                 Column {
@@ -284,14 +284,14 @@ Card {
                         text: "BAND"
                         color: Theme.faint
                         font.family: Theme.font
-                        font.pixelSize: 9
+                        font.pixelSize: Theme.typeMicro
                         font.letterSpacing: 1
                     }
                     Text {
                         text: root.details.band || "—"
                         color: Theme.text
                         font.family: Theme.mono
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.typeCompact
                     }
                 }
             }
@@ -302,7 +302,7 @@ Card {
                     text: "DNS"
                     color: Theme.faint
                     font.family: Theme.font
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.typeCaption
                     font.letterSpacing: 1
                     anchors.verticalCenter: parent.verticalCenter
                 }
@@ -310,7 +310,7 @@ Card {
                     text: (root.details.dns || []).join(", ")
                     color: Theme.subtext
                     font.family: Theme.mono
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.typeCompact
                 }
             }
             Row {
@@ -377,7 +377,7 @@ Card {
                     width: parent.width
                     elide: Text.ElideRight
                     font.family: Theme.font
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.typeLabel
                     font.weight: Font.DemiBold
                     color: Theme.text
                 }
@@ -427,7 +427,7 @@ Card {
                 wrapMode: Text.WordWrap
                 color: Theme.red
                 font.family: Theme.font
-                font.pixelSize: 13
+                font.pixelSize: Theme.typeBody
             }
             ActionButton {
                 visible: root.compact

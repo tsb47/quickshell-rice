@@ -19,7 +19,7 @@ Controls.ToolTip {
         text: root.text
         color: Theme.text
         font.family: Theme.font
-        font.pixelSize: 12
+        font.pixelSize: Theme.typeCompact
         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
     }
     background: Rectangle {

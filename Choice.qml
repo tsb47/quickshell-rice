@@ -13,7 +13,7 @@ Controls.ComboBox {
     implicitHeight: Theme.rowHeight
     implicitWidth: 170
     font.family: Theme.font
-    font.pixelSize: 13
+    font.pixelSize: Theme.typeBody
     palette.buttonText: Theme.text
     palette.text: Theme.text
     palette.window: Theme.panel

@@ -125,7 +125,7 @@ Flickable {
             Text {
                 text: root.selected ? Schema.names[root.selected.type] + " settings" : ""
                 font.family: Theme.font
-                font.pixelSize: 18
+                font.pixelSize: Theme.typeSection
                 font.weight: Font.DemiBold
                 color: Theme.text
             }
@@ -353,7 +353,7 @@ Flickable {
                 color: Theme.text
                 placeholderTextColor: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 14
+                font.pixelSize: Theme.typeLabel
                 selectByMouse: true
                 background: Rectangle {
                     color: Theme.surface
@@ -387,7 +387,7 @@ Flickable {
         Text {
             text: "Automatic layout"
             font.family: Theme.font
-            font.pixelSize: 18
+            font.pixelSize: Theme.typeSection
             font.weight: Font.DemiBold
             color: Theme.text
         }
@@ -456,7 +456,7 @@ Flickable {
         Text {
             text: "Automatic appearance"
             font.family: Theme.font
-            font.pixelSize: 18
+            font.pixelSize: Theme.typeSection
             font.weight: Font.DemiBold
             color: Theme.text
         }
@@ -486,7 +486,7 @@ Flickable {
         Text {
             text: "Desktop grid"
             font.family: Theme.font
-            font.pixelSize: 18
+            font.pixelSize: Theme.typeSection
             font.weight: Font.DemiBold
             color: Theme.text
         }

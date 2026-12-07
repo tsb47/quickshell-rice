@@ -53,7 +53,7 @@ Item {
                         text: Qt.formatDateTime(clock.date, "dddd d MMMM")
                         color: Theme.text
                         font.family: Theme.font
-                        font.pixelSize: 15
+                        font.pixelSize: Theme.typeLarge
                         font.weight: Font.DemiBold
                     }
                 }
@@ -133,7 +133,7 @@ Item {
                     verticalAlignment: Text.AlignVCenter
                     color: Theme.subtext
                     font.family: Theme.mono
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.typeSmall
                 }
             }
             Text {
@@ -141,7 +141,7 @@ Item {
                 text: root.sink ? (root.sink.description || root.sink.name || "Audio output") : "No audio output found"
                 color: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 10
+                font.pixelSize: Theme.typeCaption
                 elide: Text.ElideRight
             }
 

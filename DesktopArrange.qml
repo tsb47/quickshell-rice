@@ -67,7 +67,7 @@ Item {
                         anchors.centerIn: parent
                         text: "↘"
                         color: Theme.bg
-                        font.pixelSize: 16
+                        font.pixelSize: Theme.typeSubtitle
                     }
                     MouseArea {
                         anchors.fill: parent

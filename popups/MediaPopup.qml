@@ -56,7 +56,7 @@ Card {
                     wrapMode: Text.WordWrap
                     color: Theme.text
                     font.family: Theme.font
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.typeLabel
                     font.weight: Font.DemiBold
                 }
                 Text {
@@ -66,7 +66,7 @@ Card {
                     elide: Text.ElideRight
                     color: Theme.faint
                     font.family: Theme.font
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.typeSmall
                 }
                 Text {
                     text: root.player ? root.player.trackArtist || "" : "Start music or a video to see it here."
@@ -74,7 +74,7 @@ Card {
                     wrapMode: Text.WordWrap
                     color: Theme.subtext
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.typeCompact
                 }
             }
         }

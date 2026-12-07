@@ -22,7 +22,7 @@ Column {
             height: 32
             verticalAlignment: Text.AlignVCenter
             font.family: Theme.font
-            font.pixelSize: 16
+            font.pixelSize: Theme.typeSubtitle
             color: Theme.text
         }
     }

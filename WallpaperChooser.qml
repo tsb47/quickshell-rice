@@ -11,14 +11,14 @@ PanelWindow {
     id: root
     property var ui
     property var settings
-    property var walls: []
+    readonly property var walls: WallpaperLibrary.walls
     property string query: ""
     property string collection: "all"
     property bool initialCollectionSet: false
     property string selectedPath: ""
     property string originalWallpaper: settings.data.wallpaper || ""
-    property bool catalogueLoaded: false
-    property string libraryError: ""
+    readonly property bool catalogueLoaded: WallpaperLibrary.loaded
+    readonly property string libraryError: WallpaperLibrary.error
     property bool picked: false
     property string pickedPath: ""
     property bool committed: false
@@ -40,8 +40,6 @@ PanelWindow {
     readonly property string helper: Quickshell.env("RICE_STAGE_HELPER") || Paths.helper("rice-stage")
     readonly property string themeHelper: Quickshell.env("RICE_THEME_HELPER") || Paths.helper("rice-theme")
     readonly property string currentPath: settings.data.wallpaper || ""
-    readonly property string cacheRoot: Paths.cache + "/rice"
-    readonly property string catalogueCachePath: cacheRoot + "/wallpapers.json"
     readonly property var folders: WallpaperModel.folders(walls)
     readonly property real cardWidth: Math.min(560, width * 0.35)
     readonly property real cardHeight: cardWidth * 9 / 16
@@ -76,13 +74,8 @@ PanelWindow {
         Theme.isLight = root.originalIsLight;
     }
     function adoptCatalogue(rows) {
-        if (!Array.isArray(rows)) {
-            root.libraryError = "Could not load the wallpaper library.";
+        if (!Array.isArray(rows))
             return;
-        }
-        root.walls = rows;
-        root.libraryError = "";
-        root.catalogueLoaded = true;
         if (!root.initialCollectionSet) {
             root.initialCollectionSet = true;
             const names = Array.from(new Set(rows.map(w => w.folder)));
@@ -95,16 +88,12 @@ PanelWindow {
             else
                 root.collection = "all";
         }
-        root.selectedPath = root.currentPath;
+        if (!rows.some(w => w.path === root.selectedPath))
+            root.selectedPath = root.currentPath;
         Qt.callLater(() => {
             root.relocate();
             root.ready = root.filteredWalls.length > 0;
         });
-    }
-    function startCatalogue() {
-        if (root.catalogueLoaded || catalogue.running)
-            return;
-        catalogue.running = true;
     }
     function applyPalette(roles, mode) {
         if (!roles || settings.data.theme_auto === false)
@@ -386,40 +375,16 @@ PanelWindow {
     WlrLayershell.namespace: "rice-wallpaper-chooser"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-    Process {
-        id: catalogue
-        command: ["/usr/bin/python3", root.helper, "wallpapers"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    root.adoptCatalogue(JSON.parse(text));
-                } catch (error) {
-                    root.libraryError = "Could not load the wallpaper library.";
-                }
-            }
+    Connections {
+        target: WallpaperLibrary
+        function onWallsChanged() {
+            if (WallpaperLibrary.loaded)
+                root.adoptCatalogue(WallpaperLibrary.walls);
         }
-    }
-    FileView {
-        id: catalogueCache
-        path: root.catalogueCachePath
-        blockLoading: true
-        printErrors: false
-        onLoaded: {
-            try {
-                const value = JSON.parse(text());
-                if (Array.isArray(value))
-                    root.adoptCatalogue(value);
-                else
-                    root.startCatalogue();
-            } catch (error) {
-                root.startCatalogue();
-            }
+        function onLoadedChanged() {
+            if (WallpaperLibrary.loaded)
+                root.adoptCatalogue(WallpaperLibrary.walls);
         }
-        onLoadFailed: root.startCatalogue()
-    }
-    Process {
-        id: thumbnailer
-        command: ["/usr/bin/python3", root.helper, "thumbnails"]
     }
     Timer {
         id: searchDebounce
@@ -542,7 +507,8 @@ PanelWindow {
     Component.onCompleted: {
         root.originalRoles = Object.assign({}, Theme.colors);
         root.originalIsLight = Theme.isLight;
-        thumbnailer.running = true;
+        WallpaperLibrary.refresh(false);
+        WallpaperLibrary.generateThumbnails();
         if (root.visible) {
             root.introFade = 1;
             introAnim.restart();
@@ -1134,7 +1100,7 @@ PanelWindow {
         text: !root.catalogueLoaded ? "Loading wallpaper library…" : root.libraryError ? root.libraryError : root.query.length ? "No matching wallpapers." : root.collection === "favourites" ? "No favourites yet. Choose another folder, then right-click a wallpaper to add it." : "No wallpapers in this folder."
         color: Theme.subtext
         font.family: Theme.font
-        font.pixelSize: 13
+        font.pixelSize: Theme.typeBody
         opacity: 0.75
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap

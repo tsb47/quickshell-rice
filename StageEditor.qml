@@ -32,6 +32,14 @@ PanelWindow {
         }
     ])
     readonly property int tabIndex: tabs.findIndex(t => t.id === root.tab)
+    Shortcut {
+        sequence: "Ctrl+Tab"
+        onActivated: root.stepTab(1)
+    }
+    Shortcut {
+        sequence: "Ctrl+Shift+Tab"
+        onActivated: root.stepTab(-1)
+    }
     property int searchIndex: 0
     readonly property var searchResults: root.settingQuery.length ? SettingsIndex.search(root.settingQuery).slice(0, 6) : []
     property string lastTab: ""
@@ -43,6 +51,8 @@ PanelWindow {
         lastTab = tab;
         searchIndex = 0;
         ui.stageTab = tab;
+        if (tab === "wallpaper")
+            WallpaperLibrary.refresh(false);
         if (tab === "system")
             ui.settingsPage = systemPage;
         if (tab === "widgets")
@@ -58,6 +68,12 @@ PanelWindow {
         if (index >= 0 && index < tabs.length)
             root.tab = tabs[index].id;
     }
+    function stepTab(delta) {
+        const count = root.tabs.length;
+        if (count === 0)
+            return;
+        root.gotoTab((Math.max(0, root.tabIndex) + delta + count) % count);
+    }
     function chooseSearch(index) {
         const result = searchResults[index];
         if (!result)
@@ -71,9 +87,9 @@ PanelWindow {
         }
     }
     readonly property bool closePending: false // Compatibility for shell status IPC.
-    property var walls: []
-    property bool catalogueLoaded: false
-    property string libraryError: ""
+    readonly property var walls: WallpaperLibrary.walls
+    readonly property bool catalogueLoaded: WallpaperLibrary.loaded
+    readonly property string libraryError: WallpaperLibrary.error
     property string settingQuery: ""
     property string collection: ui.wallpaperCollection
     readonly property int thumbnailItems: wallpaperPicker ? wallpaperPicker.thumbnailItems : 0
@@ -173,10 +189,9 @@ PanelWindow {
         Qt.callLater(run);
     }
     function refreshWallpapers(thumbnails) {
-        if (!wallpaperProcess.running)
-            wallpaperProcess.running = true;
-        if (thumbnails && !thumbnailProcess.running)
-            thumbnailProcess.running = true;
+        WallpaperLibrary.refresh(true);
+        if (thumbnails)
+            WallpaperLibrary.generateThumbnails();
     }
     function revert() {
         settings.undo();
@@ -286,6 +301,13 @@ PanelWindow {
     function apply() {
         settings.flush();
     }
+    Connections {
+        target: WallpaperLibrary
+        function onLoadedChanged() {
+            if (WallpaperLibrary.loaded && root.wallpaperPicker)
+                root.wallpaperPicker.restoreScroll();
+        }
+    }
     Component.onCompleted: {
         ui.stageEditor = root;
         if (ui.selectedDesktopWidget) {
@@ -296,6 +318,8 @@ PanelWindow {
             ui.selectedDesktopWidget = "";
             ui.desktopArrangeRequested = false;
         }
+        if (tab === "wallpaper")
+            WallpaperLibrary.refresh(false);
         content.forceActiveFocus();
         enter.start();
         popIn.start();
@@ -309,39 +333,6 @@ PanelWindow {
         }
         if (ui.stageEditor === root)
             ui.stageEditor = null;
-    }
-    Process {
-        id: wallpaperProcess
-        running: root.tab === "wallpaper" && !root.catalogueLoaded
-        command: ["/usr/bin/python3", root.helper, "wallpapers"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const result = JSON.parse(text);
-                    if (Array.isArray(result)) {
-                        root.walls = result;
-                        root.libraryError = "";
-                    } else
-                        root.libraryError = result.message || "Could not load the wallpaper library.";
-                } catch (e) {
-                    root.libraryError = "Could not load the wallpaper library.";
-                }
-                root.catalogueLoaded = true;
-                if (wallpaperPicker)
-                    wallpaperPicker.restoreScroll();
-            }
-        }
-        onExited: (code, status) => {
-            root.catalogueLoaded = true;
-            if (code !== 0 && !root.libraryError)
-                root.libraryError = "Could not read the wallpaper library. Try Refresh.";
-        }
-    }
-    Process {
-        id: thumbnailProcess
-        command: ["python3", root.helper, "thumbnails"]
-        onExited: if (root.tab === "wallpaper" && !wallpaperProcess.running)
-            wallpaperProcess.running = true
     }
     Rectangle {
         anchors.fill: parent
@@ -561,7 +552,7 @@ PanelWindow {
                                     text: tabItem.modelData.label
                                     color: root.tab === tabItem.modelData.id ? Theme.accent : tabMouse.containsMouse ? Theme.text : Theme.subtext
                                     font.family: Theme.font
-                                    font.pixelSize: 13
+                                    font.pixelSize: Theme.typeBody
                                     font.weight: root.tab === tabItem.modelData.id ? Font.DemiBold : Font.Normal
                                 }
                                 MouseArea {
@@ -727,7 +718,7 @@ PanelWindow {
                             elide: Text.ElideRight
                             color: Theme.subtext
                             font.family: Theme.font
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.typeBody
                         }
                         Row {
                             visible: root.tab === "colours"
@@ -936,7 +927,7 @@ PanelWindow {
                             text: root.settings.error ? root.settings.error : root.settings.busy ? "Saving…" : "Saved"
                             color: root.settings.error ? Theme.red : Theme.subtext
                             font.family: Theme.font
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.typeCompact
                             wrapMode: Text.WordWrap
                         }
                     }

@@ -13,7 +13,6 @@ Singleton {
     // history avoids the two mirrors drifting.
     readonly property int recentLimit: 24
     property int feedFailures: 0
-    property bool clearing: false
     function quiet(minutes) {
         Quickshell.execDetached(["python3", Paths.helper("rice-notifications"), "quiet", String(minutes)]);
     }
@@ -22,13 +21,9 @@ Singleton {
     }
     function clear() {
         recent = [];
-        clearing = true;
-        // The feed holds the list in memory; stop it before removing the file,
-        // otherwise the next notification rewrites the cleared entries.
-        feed.running = false;
-        Quickshell.execDetached(["rm", "-f", Quickshell.env("XDG_RUNTIME_DIR") + "/rice/notification-recent.json"]);
-        Quickshell.execDetached(["swaync-client", "-C"]);
-        feedRestart.restart();
+        // Signal the live feed to drop its in-memory history; no restart and no
+        // window where a new notification can resurrect the cleared list.
+        Quickshell.execDetached(["python3", Paths.helper("rice-notifications"), "clear"]);
     }
     function remove(id) {
         const kept = recent.filter(n => n.id !== id);
@@ -40,6 +35,10 @@ Singleton {
         try {
             value = JSON.parse(line);
         } catch (e) {
+            return;
+        }
+        if (value.event === "clear") {
+            root.recent = [];
             return;
         }
         if (value.event === "remove") {
@@ -80,28 +79,14 @@ Singleton {
             onRead: line => root.ingest(line)
         }
         onExited: if (Quickshell.env("RICE_STAGE_PREVIEW") !== "1") {
-            if (root.clearing) {
-                root.clearing = false;
-                feedRestart.restart();
-            } else {
-                root.feedFailures++;
-                feedRetry.restart();
-            }
-        }
-    }
-    Timer {
-        id: feedRestart
-        interval: 400
-        onTriggered: {
-            root.clearing = false;
-            if (!feed.running && Quickshell.env("RICE_STAGE_PREVIEW") !== "1")
-                feed.running = true;
+            root.feedFailures++;
+            feedRetry.restart();
         }
     }
     Timer {
         id: feedRetry
         interval: Math.min(60000, 1500 * Math.pow(2, Math.min(6, root.feedFailures)))
-        onTriggered: if (!root.clearing && Quickshell.env("RICE_STAGE_PREVIEW") !== "1")
+        onTriggered: if (Quickshell.env("RICE_STAGE_PREVIEW") !== "1")
             feed.running = true
     }
     Timer {
@@ -113,7 +98,6 @@ Singleton {
     Component.onDestruction: {
         retry.stop();
         feedRetry.stop();
-        feedRestart.stop();
         events.running = false;
         feed.running = false;
     }

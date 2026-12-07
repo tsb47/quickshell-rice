@@ -17,6 +17,7 @@ from rice_settings import (  # noqa: E402
     atomic_write, clean, defaults, js_defaults, read_config,
 )
 from rice_wallpapers import import_wallpapers, thumbnails, wallpapers  # noqa: E402
+import rice_presets  # noqa: E402
 GENERATED = CONFIG_ROOT / "hypr/rice/generated.lua"
 IDLE = CONFIG_ROOT / "hypr/hypridle.conf"
 
@@ -238,23 +239,17 @@ def main():
         elif verb == 'history':
             path=CONFIG.parent/'history.json';print(path.read_text() if path.exists() else '[]')
         elif verb == 'presets':
-            folder=CONFIG.parent/'presets'
-            print(json.dumps([p.stem for p in sorted(folder.glob('*.json'))]))
+            print(json.dumps(rice_presets.names()))
         elif verb in ('save-preset','load-preset','export-preset','import-preset','inspect-preset','inspect-file') and len(sys.argv)==3:
-            name=sys.argv[2]
-            if verb in ('save-preset','load-preset','inspect-preset'):
-                if not re.fullmatch(r'[\w -]{1,60}',name):raise ValueError('Use a short name containing letters, numbers, spaces or hyphens.')
-                path=CONFIG.parent/'presets'/(name+'.json')
-            else:path=Path(name).expanduser()
+            path=rice_presets.path_for(verb,sys.argv[2])
             if verb in ('save-preset','export-preset'):
-                values=clean({});values={k:v for k,v in values.items() if k not in ('power_auto_low_battery','lock_minutes','audio_auto_headphones','fetch_enabled','fetch_compact','wallpaper_recent','wallpaper_favourites')}
-                atomic_write(path,json.dumps(values,indent=2));print(json.dumps({'ok':True,'message':'Preset saved','path':str(path)}))
+                print(json.dumps(rice_presets.save(path)))
             else:
-                values=json.loads(path.read_text());values={k:v for k,v in values.items() if k not in ('power_auto_low_battery','lock_minutes','audio_auto_headphones','fetch_enabled','fetch_compact','wallpaper_recent','wallpaper_favourites')}
+                values=rice_presets.load(path)
                 if verb.startswith('inspect'):
-                    current=clean({});normalized=clean(values);patch={k:normalized[k] for k in values if k in normalized and normalized[k]!=current[k]}
-                    print(json.dumps({'ok':True,'values':patch,'message':f'{len(patch)} settings differ','changes':[{'key':k,'before':current[k],'after':v} for k,v in patch.items()]}))
-                else:print(json.dumps(apply(values)))
+                    print(json.dumps(rice_presets.inspect(clean({}),values)))
+                else:
+                    print(json.dumps(apply(values)))
         elif verb == "schema":
             flag = sys.argv[2] if len(sys.argv) > 2 else "--json"
             if flag == "--js":

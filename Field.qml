@@ -10,7 +10,7 @@ Controls.TextField {
     selectionColor: Theme.accent
     selectedTextColor: Theme.bg
     font.family: Theme.font
-    font.pixelSize: 13
+    font.pixelSize: Theme.typeBody
     leftPadding: 10
     rightPadding: 10
     selectByMouse: true

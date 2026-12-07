@@ -16,7 +16,7 @@ Controls.ComboBox {
     implicitHeight: 40
     padding: 0
     font.family: Theme.font
-    font.pixelSize: 14
+    font.pixelSize: Theme.typeLabel
 
     Component.onCompleted: currentIndex = selectedIndex
     onValueChanged: currentIndex = selectedIndex
@@ -38,7 +38,7 @@ Controls.ComboBox {
         text: root.value || (root.fonts.length ? root.fonts[0] : "")
         color: Theme.text
         font.family: root.value || Theme.font
-        font.pixelSize: 14
+        font.pixelSize: Theme.typeLabel
         elide: Text.ElideRight
         verticalAlignment: Text.AlignVCenter
     }
@@ -49,7 +49,7 @@ Controls.ComboBox {
         text: "▾"
         color: Theme.subtext
         font.family: Theme.font
-        font.pixelSize: 12
+        font.pixelSize: Theme.typeCompact
     }
 
     delegate: Controls.ItemDelegate {
@@ -64,7 +64,7 @@ Controls.ComboBox {
                 text: item.modelData
                 color: item.highlighted ? Theme.accent : Theme.text
                 font.family: item.modelData
-                font.pixelSize: 15
+                font.pixelSize: Theme.typeLarge
                 elide: Text.ElideRight
                 width: Math.max(0, parent.width - sample.width - parent.spacing)
                 anchors.verticalCenter: parent.verticalCenter
@@ -74,7 +74,7 @@ Controls.ComboBox {
                 text: "Aa 123"
                 color: Theme.faint
                 font.family: item.modelData
-                font.pixelSize: 13
+                font.pixelSize: Theme.typeBody
                 anchors.verticalCenter: parent.verticalCenter
             }
         }

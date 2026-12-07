@@ -126,7 +126,7 @@ Flickable {
             text: "Rice Runner"
             color: Theme.text
             font.family: Theme.font
-            font.pixelSize: 20
+            font.pixelSize: Theme.typeTitle
             font.weight: Font.DemiBold
         }
         BodyText {
@@ -508,7 +508,7 @@ Flickable {
                     text: modelData.name
                     color: root.isHidden(modelData.id) ? Theme.faint : Theme.text
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.typeCompact
                     elide: Text.ElideRight
                 }
 

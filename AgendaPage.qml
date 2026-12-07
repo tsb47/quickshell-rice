@@ -109,7 +109,7 @@ Flickable {
         Text {
             text: "Calendar agenda"
             font.family: Theme.font
-            font.pixelSize: 20
+            font.pixelSize: Theme.typeTitle
             color: Theme.text
         }
         SectionLabel {
@@ -184,7 +184,7 @@ Flickable {
                     textFormat: Text.PlainText
                     text: parent.modelData.title
                     font.family: Theme.font
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.typeLarge
                     color: Theme.text
                 }
                 SectionLabel {

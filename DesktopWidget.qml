@@ -205,27 +205,27 @@ Rectangle {
         Text {
             text: "System"
             font.family: Theme.font
-            font.pixelSize: 17 * root.fontScale
+            font.pixelSize: Theme.typeHeading * root.fontScale
             font.weight: Font.DemiBold
             color: root.inkColor
         }
         SectionLabel {
             text: "CPU    " + (root.stats.values.cpu === null ? "Measuring…" : Math.round(root.stats.values.cpu) + "%")
-            font.pixelSize: 13 * root.fontScale
+            font.pixelSize: Theme.typeBody * root.fontScale
         }
         SectionLabel {
             text: "RAM    " + root.stats.values.memoryUsed + " / " + root.stats.values.memoryTotal + " GiB"
-            font.pixelSize: 13 * root.fontScale
+            font.pixelSize: Theme.typeBody * root.fontScale
         }
         SectionLabel {
             visible: root.options.showStorage !== false
             text: "Disk     " + (root.stats.values.diskUsed || 0) + " / " + (root.stats.values.diskTotal || 0) + " GiB"
-            font.pixelSize: 13 * root.fontScale
+            font.pixelSize: Theme.typeBody * root.fontScale
         }
         SectionLabel {
             visible: root.options.showTemperature !== false && root.stats.values.temperature !== null
             text: "Temp   " + root.stats.values.temperature + " °C"
-            font.pixelSize: 13 * root.fontScale
+            font.pixelSize: Theme.typeBody * root.fontScale
         }
     }
     Column {
@@ -236,7 +236,7 @@ Rectangle {
         Text {
             text: "Battery"
             font.family: Theme.font
-            font.pixelSize: 16 * root.fontScale
+            font.pixelSize: Theme.typeSubtitle * root.fontScale
             color: root.subInkColor
         }
         Text {
@@ -257,7 +257,7 @@ Rectangle {
         Text {
             text: "Note"
             font.family: Theme.font
-            font.pixelSize: 15 * root.fontScale
+            font.pixelSize: Theme.typeLarge * root.fontScale
             font.weight: Font.DemiBold
             color: root.accentInkColor
         }
@@ -268,7 +268,7 @@ Rectangle {
             wrapMode: Text.Wrap
             color: root.inkColor
             font.family: Theme.font
-            font.pixelSize: 14 * root.fontScale
+            font.pixelSize: Theme.typeLabel * root.fontScale
         }
     }
     Column {
@@ -281,7 +281,7 @@ Rectangle {
             width: parent.width
             elide: Text.ElideRight
             font.family: Theme.font
-            font.pixelSize: 16 * root.fontScale
+            font.pixelSize: Theme.typeSubtitle * root.fontScale
             font.weight: Font.DemiBold
             color: root.inkColor
         }
@@ -357,7 +357,7 @@ Rectangle {
                     anchors.centerIn: parent
                     text: "\uf001"
                     font.family: Theme.mono
-                    font.pixelSize: 20
+                    font.pixelSize: Theme.typeTitle
                     color: Theme.accent
                 }
             }
@@ -367,14 +367,14 @@ Rectangle {
                 Text {
                     text: "Nothing playing"
                     font.family: Theme.font
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.typeLabel
                     font.weight: Font.DemiBold
                     color: Theme.text
                 }
                 Text {
                     text: "Play a track to expand"
                     font.family: Theme.font
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.typeSmall
                     color: Theme.subtext
                 }
             }

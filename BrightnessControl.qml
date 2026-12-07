@@ -35,7 +35,7 @@ Column {
         text: "Laptop brightness"
         color: Theme.text
         font.family: Theme.font
-        font.pixelSize: 18
+        font.pixelSize: Theme.typeSection
         font.weight: Font.DemiBold
     }
     Process {

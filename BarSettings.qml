@@ -228,7 +228,7 @@ Item {
                     Text {
                         text: Schema.names[root.selected] + " · " + root.section.charAt(0).toUpperCase() + root.section.slice(1)
                         font.family: Theme.font
-                        font.pixelSize: 17
+                        font.pixelSize: Theme.typeHeading
                         color: Theme.text
                     }
                     Column {

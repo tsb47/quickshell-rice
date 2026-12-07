@@ -258,27 +258,71 @@ asynchronous `look.json` read, so the panel surface was sized with the default
   to 74 declarations.
 - **Helper mirror:** `rice-weather` is now mirrored and `make check` compiles it.
 
+
+## Follow-up 4: drawers, notifications, displays, wallpaper library and keyboard
+
+- **Corner drawer conflict fixed:** the bottom edge sensor is inset by the side
+  strip thickness, so the bottom and side 5px strips no longer overlap at the
+  corners. A bottom-left hover now owns only the left (settings) drawer and a
+  bottom-right hover only the right (power) drawer. Live layer geometry confirms
+  `rice-drawer-edge-media` spans x=5..1595 while the side strips keep x=0..5 and
+  1595..1600.
+- **Notification clear command:** `rice-notification-feed` handles SIGUSR1 by
+  clearing its in-memory history and emitting `{"event":"clear"}`; the feed is
+  no longer restarted. `rice-notifications clear` signals only the exact feed
+  script (matched via `/proc/*/cmdline`, not a `pgrep -f` that can also match
+  the caller), clears swaync and the runtime file. `NotificationState.clear()`
+  calls it and `ingest` handles the clear event. One feed process remains.
+- **Display mirroring and session actions:** `rice-display` now accepts
+  `mirror` in layouts, validates mirror sources, writes `mirror` in Lua, and
+  includes `disabled=false` when re-applying snapshots. Verified in the private
+  compositor that a mirrored output reports `mirrorOf` and that
+  `session-disable`/`session-laptop-only`/`session-restore` work. Display
+  settings gained "Mirror others", "Stop mirroring", "Disable selected output",
+  "Laptop only" and "Restore session outputs". Session actions are explicitly
+  not persisted; the saved layout is changed only through Test/Keep.
+- **Keyboard navigation:** edge drawers are focusable while open and close on
+  Escape; Stage cycles tabs with Ctrl+Tab / Ctrl+Shift+Tab.
+- **Wallpaper library:** `WallpaperLibrary.qml` owns the catalogue cache,
+  helper scan, thumbnails and imports. Stage, the picker and the carousel use
+  it; Stage/Picker no longer carry duplicate catalogue processes. The preview
+  harness creates three fixture wallpapers and the smoke test asserts the
+  catalogue loads.
+- **Presets:** save/load/export/import/inspect moved from `rice-stage` to
+  `~/.local/share/rice/rice_presets.py`; `rice-stage` delegates and the
+  temp-config round trip was verified.
+- **Type tokens:** 178 literal `font.pixelSize` values were replaced with
+  `Theme.typeNano/Micro/…/Display`; remaining odd sizes are glyph-specific.
+- **Helper mirror:** display/notification helpers and `rice_presets.py` are
+  mirrored and installed by `make install-helpers`.
+
 ## Known limits / intentionally deferred
 
 - `LauncherState` still owns search state and process lifecycle; providers are
   split into `LauncherProviders.qml`, but the state object itself remains large.
 - `Bar.qml`/`BarWidget.qml` were reduced (popup metadata, surface fill, tokens)
   but not split into service/state components.
-- `SettingsStore` is still optimistic/live-apply; there is no true draft mode.
-  `StageEditor.dirty` now reports pending writes, but there is no
-  discard-confirmation UI.
+- `SettingsStore` is intentionally optimistic/live-apply; there is no separate
+  draft mode. A "Discard unsaved" action reverts to the last persisted file and
+  failed writes are notified and retryable.
 - Many QML font-size literals outside the touched files remain; `ui_font_size`
   continues to affect system/GTK/terminal fonts only.
 - `qmllint` cannot resolve the statically linked Quickshell modules on this
-  install; `make check` uses schema/helper checks and the runtime smoke test.
-- Per-monitor desktop widget assignment and the remaining queued features from
-  the previous audit are unchanged.
+  install; `make check` (including `fmt-check` and JS tests) and `make smoke`
+  cover the rest. `make lint` runs when `QMLTYPES` is supplied.
+- Automatic display-profile selection on hotplug is still not implemented; it
+  needs a monitor watcher service and a dedicated hardware test. Manual profile
+  load and Test/Keep remain.
+- Per-monitor wallpaper assignment and the remaining queued features from the
+  previous audit are unchanged.
 
 ## Repository map
 
-- `Makefile`, `tools/gen_schema.py`, `tests/{test_schema,check_helpers,preview,smoke}.py`
+- `Makefile`, `tools/gen_schema.py`,
+  `tests/{test_schema,test_js,check_helpers,preview,smoke}.*`
 - `Schema.js` (generated defaults block), `SettingsStore.qml` (renamed store),
   `Paths.qml`, `IconPaths.js`, `WallpaperModel.js`, `PageTitle.qml`,
-  `WindowLookPage.qml`, `BarPreview.qml`, `SettingsIndex.js` (registry)
+  `WindowLookPage.qml`, `BarPreview.qml`, `WallpaperLibrary.qml`,
+  `SettingsIndex.js` (registry)
 - `helpers/bin`, `helpers/lib` — versioned mirror of the installed helpers
 - `docs/IMPLEMENTATION-20261207.md` (this file)

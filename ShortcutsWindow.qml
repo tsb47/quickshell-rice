@@ -113,7 +113,7 @@ PanelWindow {
                             text: modelData.keys
                             wrapMode: Text.WordWrap
                             font.family: Theme.mono
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.typeCompact
                             color: Theme.accent
                         }
                         Column {
@@ -127,11 +127,11 @@ PanelWindow {
                                 elide: Text.ElideRight
                                 color: Theme.text
                                 font.family: Theme.font
-                                font.pixelSize: 13
+                                font.pixelSize: Theme.typeBody
                             }
                             SectionLabel {
                                 text: modelData.category
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.typeSmall
                             }
                         }
                     }

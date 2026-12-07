@@ -57,6 +57,32 @@ Flickable {
         if (selected && reference)
             patch(Layout.beside(selected, reference, direction));
     }
+    readonly property bool mirrored: layout.some(s => !!s.mirror)
+    function mirrorToSelected() {
+        if (!selected)
+            return;
+        const source = selected.output;
+        layout = layout.map(s => {
+            const next = Object.assign({}, s);
+            if (s.output === source) {
+                delete next.mirror;
+            } else {
+                next.x = 0;
+                next.y = 0;
+                next.mirror = source;
+            }
+            return next;
+        });
+        dirty = true;
+    }
+    function clearMirror() {
+        layout = Layout.arrange(layout.map(s => {
+            const next = Object.assign({}, s);
+            delete next.mirror;
+            return next;
+        }), false);
+        dirty = true;
+    }
     function action(name) {
         if (busy)
             return;
@@ -64,6 +90,15 @@ Flickable {
         operation.command = ["python3", helper, name];
         if (name === "apply-layout")
             operation.command = operation.command.concat([JSON.stringify(layout)]);
+        operation.running = true;
+    }
+    function sessionAction(name) {
+        if (busy)
+            return;
+        failed = false;
+        operation.command = ["python3", helper, name];
+        if (name === "session-disable")
+            operation.command.push(output);
         operation.running = true;
     }
     function profileAction(action, name) {
@@ -216,7 +251,7 @@ Flickable {
         Text {
             text: "Screen setup"
             font.family: Theme.font
-            font.pixelSize: 20
+            font.pixelSize: Theme.typeTitle
             color: Theme.text
         }
         SectionLabel {
@@ -235,6 +270,7 @@ Flickable {
                 text: "Side by side"
                 enabled: !root.busy && !root.pending && root.layout.length > 1
                 onClicked: {
+                    root.clearMirror();
                     root.layout = Layout.arrange(root.layout, false);
                     root.dirty = true;
                 }
@@ -243,9 +279,21 @@ Flickable {
                 text: "Stack vertically"
                 enabled: !root.busy && !root.pending && root.layout.length > 1
                 onClicked: {
+                    root.clearMirror();
                     root.layout = Layout.arrange(root.layout, true);
                     root.dirty = true;
                 }
+            }
+            ActionButton {
+                text: "Mirror others"
+                enabled: !!root.selected && !root.busy && !root.pending && root.layout.length > 1 && !root.mirrored
+                onClicked: root.mirrorToSelected()
+            }
+            ActionButton {
+                text: "Stop mirroring"
+                visible: root.mirrored
+                enabled: !root.busy && !root.pending
+                onClicked: root.clearMirror()
             }
         }
         Rectangle {
@@ -278,7 +326,7 @@ Flickable {
                         text: parent.modelData.output
                         color: Theme.text
                         font.family: Theme.font
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.typeCompact
                     }
                     MouseArea {
                         anchors.fill: parent
@@ -350,6 +398,10 @@ Flickable {
                 onChosen: value => root.patch({
                         transform: value
                     })
+            }
+            SectionLabel {
+                visible: !!root.selected && !!root.selected.mirror
+                text: "Mirroring " + (root.selected ? root.selected.mirror : "")
             }
             SectionLabel {
                 text: "Position · X / Y in logical pixels"
@@ -471,6 +523,33 @@ Flickable {
             color: root.failed ? Theme.red : Theme.subtext
             text: root.message || "Choose a screen in the diagram, then set its position and scale. Keep saves the layout for these connectors; closing Settings does not cancel the rollback timer."
         }
+        SectionLabel {
+            text: "Session-only actions"
+        }
+        BodyText {
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: "Disable an output or keep only the laptop panel until the next config reload. These do not change the saved layout; use Restore session outputs to bring screens back immediately."
+        }
+        Flow {
+            width: parent.width
+            spacing: 8
+            ActionButton {
+                text: "Disable selected output"
+                enabled: !!root.selected && !root.busy && !root.pending && root.layout.length > 1
+                onClicked: root.sessionAction("session-disable")
+            }
+            ActionButton {
+                text: "Laptop only"
+                enabled: !root.busy && !root.pending && root.monitors.length > 1
+                onClicked: root.sessionAction("session-laptop-only")
+            }
+            ActionButton {
+                text: "Restore session outputs"
+                enabled: !root.busy && !root.pending
+                onClicked: root.sessionAction("session-restore")
+            }
+        }
         Rectangle {
             width: parent.width
             height: 1
@@ -480,7 +559,7 @@ Flickable {
             text: "Dock & screen profiles"
             color: Theme.text
             font.family: Theme.font
-            font.pixelSize: 18
+            font.pixelSize: Theme.typeSection
         }
         SectionLabel {
             width: parent.width

@@ -326,7 +326,7 @@ Card {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     font.family: Theme.font
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.typeLabel
                     font.weight: Font.DemiBold
                     color: Theme.text
                 }
@@ -416,7 +416,7 @@ Card {
                 wrapMode: Text.WordWrap
                 color: Theme.red
                 font.family: Theme.font
-                font.pixelSize: 13
+                font.pixelSize: Theme.typeBody
             }
             ActionButton {
                 visible: root.compact

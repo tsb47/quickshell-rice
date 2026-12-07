@@ -111,7 +111,7 @@ Flickable {
                     }
                     SectionLabel {
                         text: parent.modelData
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.typeSmall
                     }
                 }
             }

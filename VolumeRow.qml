@@ -30,7 +30,7 @@ Row {
         horizontalAlignment: Text.AlignRight
         text: root.node && root.node.audio ? Math.round(root.node.audio.volume * 100) + "%" : "—"
         font.family: Theme.mono
-        font.pixelSize: 12
+        font.pixelSize: Theme.typeCompact
         color: Theme.text
     }
 }

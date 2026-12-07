@@ -134,7 +134,7 @@ Item {
         text: root.error ? "Widget could not load\n" + root.error : !root.entry ? "Widget is unavailable in the installed Ryoku catalogue." : "Loading widget…"
         color: Theme.subtext
         font.family: Theme.font
-        font.pixelSize: 12
+        font.pixelSize: Theme.typeCompact
         wrapMode: Text.Wrap
         elide: Text.ElideRight
         maximumLineCount: 6

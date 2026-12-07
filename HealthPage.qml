@@ -59,7 +59,7 @@ Flickable {
             text: "Desktop health"
             color: Theme.text
             font.family: Theme.font
-            font.pixelSize: 20
+            font.pixelSize: Theme.typeTitle
         }
         SectionLabel {
             width: parent.width
@@ -91,7 +91,7 @@ Flickable {
                 Text {
                     text: parent.modelData.id
                     font.family: Theme.font
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.typeLabel
                     color: Theme.text
                 }
                 SectionLabel {

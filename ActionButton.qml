@@ -56,7 +56,7 @@ Controls.AbstractButton {
             anchors.verticalCenter: parent.verticalCenter
             color: root.primary ? Theme.bg : root.danger ? Theme.red : Theme.text
             font.family: Theme.font
-            font.pixelSize: 12
+            font.pixelSize: Theme.typeCompact
             font.weight: Font.Medium
         }
     }

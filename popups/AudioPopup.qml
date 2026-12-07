@@ -153,7 +153,7 @@ Card {
                             text: group.node && group.node.audio ? Math.round(group.node.audio.volume * 100) + "%" : "—"
                             color: Theme.text
                             font.family: Theme.mono
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.typeCompact
                         }
                     }
                     Text {
@@ -161,7 +161,7 @@ Card {
                         text: root.label(null, group.modelData)
                         color: Theme.faint
                         font.family: Theme.font
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.typeBody
                     }
                     Repeater {
                         model: root.devices(group.modelData)

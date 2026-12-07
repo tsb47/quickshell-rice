@@ -87,7 +87,7 @@ Card {
                                 text: notice.modelData.appName || "Notification"
                                 color: Theme.faint
                                 font.family: Theme.font
-                                font.pixelSize: 10
+                                font.pixelSize: Theme.typeCaption
                                 font.letterSpacing: 1
                                 font.capitalization: Font.AllUppercase
                                 elide: Text.ElideRight
@@ -102,7 +102,7 @@ Card {
                                 text: root.timeLabel(notice.modelData.timestamp)
                                 color: Theme.faint
                                 font.family: Theme.mono
-                                font.pixelSize: 10
+                                font.pixelSize: Theme.typeCaption
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
@@ -111,7 +111,7 @@ Card {
                             text: notice.modelData.summary || "Notification"
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.typeBody
                             font.weight: Font.DemiBold
                             elide: Text.ElideRight
                             maximumLineCount: 1
@@ -122,7 +122,7 @@ Card {
                             text: notice.modelData.body || ""
                             color: Theme.subtext
                             font.family: Theme.font
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.typeCompact
                             wrapMode: Text.Wrap
                             maximumLineCount: 2
                             elide: Text.ElideRight
