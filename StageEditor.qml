@@ -531,12 +531,10 @@ PanelWindow {
                 }
                 Item {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 38
-                    Row {
-                        id: tabRow
-                        anchors.left: parent.left
-                        anchors.top: parent.top
-                        height: 34
+                    Layout.preferredHeight: tabFlow.implicitHeight + 4
+                    Flow {
+                        id: tabFlow
+                        width: parent.width
                         spacing: 2
                         Repeater {
                             model: root.tabs
@@ -544,8 +542,8 @@ PanelWindow {
                                 id: tabItem
                                 required property var modelData
                                 required property int index
-                                width: tabLabel.implicitWidth + 26
-                                height: parent.height
+                                width: tabLabel.implicitWidth + 24
+                                height: 32
                                 activeFocusOnTab: true
                                 Keys.onLeftPressed: root.gotoTab(tabItem.index - 1)
                                 Keys.onRightPressed: root.gotoTab(tabItem.index + 1)
@@ -572,6 +570,15 @@ PanelWindow {
                                     font.pixelSize: Theme.typeBody
                                     font.weight: root.tab === tabItem.modelData.id ? Font.DemiBold : Font.Normal
                                 }
+                                Rectangle {
+                                    visible: root.tab === tabItem.modelData.id
+                                    anchors.bottom: parent.bottom
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: parent.width - 14
+                                    height: 2
+                                    radius: 1
+                                    color: Theme.accent
+                                }
                                 MouseArea {
                                     id: tabMouse
                                     anchors.fill: parent
@@ -579,28 +586,6 @@ PanelWindow {
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: root.tab = tabItem.modelData.id
                                 }
-                            }
-                        }
-                    }
-                    Rectangle {
-                        id: tabIndicator
-                        readonly property var activeItem: root.tabIndex >= 0 && tabRow.children.length > root.tabIndex ? tabRow.children[root.tabIndex] : null
-                        x: activeItem ? tabRow.x + activeItem.x : 0
-                        width: activeItem ? activeItem.width : 0
-                        height: 2
-                        radius: 1
-                        color: Theme.accent
-                        anchors.bottom: parent.bottom
-                        Behavior on x {
-                            NumberAnimation {
-                                duration: Motion.duration(180)
-                                easing.type: Easing.OutCubic
-                            }
-                        }
-                        Behavior on width {
-                            NumberAnimation {
-                                duration: Motion.duration(180)
-                                easing.type: Easing.OutCubic
                             }
                         }
                     }
