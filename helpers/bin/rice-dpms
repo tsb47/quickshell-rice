@@ -4,7 +4,13 @@
 # lid, short power press) lands on the fingerprint lock screen.
 set -u
 case "${1:-toggle}" in
-  off) /home/tom/.local/bin/rice-lock lock >/dev/null 2>&1 || true ;;
+  off)
+    # Never blank the panel while the lock surface owns the session. Hypridle
+    # already pauses behind rice-lock's idle inhibitor; this guard also covers
+    # manual locks and any stale timer that slips through.
+    if pgrep -x hyprlock >/dev/null 2>&1; then exit 0; fi
+    /home/tom/.local/bin/rice-lock lock >/dev/null 2>&1 || true
+    ;;
   on|toggle) ;;
   *) echo "usage: rice-dpms [on|off|toggle]" >&2; exit 2 ;;
 esac
