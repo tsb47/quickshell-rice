@@ -4,14 +4,10 @@
 # Keep open-fprintd alive: restarting it invalidates the lock screen's device
 # handle. Probe first; only power-cycle/restart when the sensor is actually
 # missing, so a normal resume does not pay the USB power-cycle cost.
-# Reinitialise the Validity 0092 sensor after resume from S3.
-#
-# Keep open-fprintd alive: restarting it invalidates the lock screen's device
-# handle. Clear its suspended flag, power-cycle the sensor's USB port so the
-# device truly re-enumerates, restart only the sensor driver, then wait until
-# it is registered before user.slice thaws. This avoids Hyprlock's VerifyStart
-# racing a half-initialised device after resume.
 [ "${1:-}" = "post" ] || exit 0
+
+# Clear open-fprintd's suspended state without replacing the daemon.
+timeout 3 /usr/bin/python3 /usr/lib/open-fprintd/resume.py >/dev/null 2>&1 || true
 
 probe() {
     timeout 1 busctl --system call net.reactivated.Fprint \
@@ -22,9 +18,6 @@ probe() {
 # Usually the sensor survived S3; avoid the 3-second power-cycle when it is
 # already registered and responsive.
 probe && exit 0
-
-# Clear open-fprintd's suspended state without replacing the daemon.
-timeout 3 /usr/bin/python3 /usr/lib/open-fprintd/resume.py >/dev/null 2>&1 || true
 
 find_port() {
     for d in /sys/bus/usb/devices/*; do

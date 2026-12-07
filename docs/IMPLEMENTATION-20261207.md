@@ -435,3 +435,9 @@ owned by the master switch.
 - The root-owned `60-validity-restart` fingerprint resume hook still costs a
   few seconds. It can be made faster at the next sudo install by probing the
   sensor before power-cycling/restarting it.
+
+The installed root-owned fingerprint resume hook is the remaining fixed cost
+(roughly 3–5 seconds of USB power-cycling and service restart before user.slice
+thaws). The helper copy now probes the fingerprint device first and exits
+immediately when it is already responsive; re-run
+`sudo ~/.local/share/rice/system-sleep/install-hook.sh` once to install it.
