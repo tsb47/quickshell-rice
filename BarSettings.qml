@@ -790,7 +790,7 @@ Item {
                     }
                     SettingToggle {
                         width: parent.width
-                        label: "Link corner radius and spacing to windows"
+                        label: "Link bar spacing to windows"
                         value: root.draft.bar_link_windows
                         onChanged: value => root.editor.setValue("bar_link_windows", value)
                     }
@@ -815,10 +815,10 @@ Item {
                         spacing: 12
                         visible: root.advancedAppearance
                         SectionLabel {
-                            visible: root.draft.bar_style === "solid" || root.draft.bar_link_windows || root.draft.bar_style === "islands"
+                            visible: root.draft.bar_style === "solid" || root.draft.link_rounding !== false || root.draft.bar_link_windows || root.draft.bar_style === "islands"
                             width: parent.width
                             wrapMode: Text.WordWrap
-                            text: root.draft.bar_style === "solid" ? "Solid bars use zero outer margins and square corners." : "Corner radius follows Windows rounding. Islands always match the window gaps: outer spacing follows gaps_out and spacing between islands follows gaps_in."
+                            text: root.draft.bar_style === "solid" ? "Solid bars use zero outer margins and square corners." : root.draft.link_rounding !== false ? "Corner radius follows the linked interface rounding in Window appearance. Islands also match the window gaps." : "Bar corner radius is independent. Linking spacing matches the window gaps: outer spacing follows gaps_out and spacing between islands follows gaps_in."
                         }
                         Repeater {
                             model: [
@@ -886,7 +886,7 @@ Item {
                             SettingSlider {
                                 required property var modelData
                                 readonly property bool geometry: ["bar_radius", "bar_margin_x", "bar_margin_y"].indexOf(modelData.key) >= 0
-                                readonly property bool linkedGeometry: modelData.key === "bar_radius" ? root.draft.bar_link_windows : (root.draft.bar_link_windows || root.draft.bar_style === "islands") && ["bar_margin_x", "bar_margin_y"].indexOf(modelData.key) >= 0
+                                readonly property bool linkedGeometry: modelData.key === "bar_radius" ? root.draft.link_rounding !== false : (root.draft.bar_link_windows || root.draft.bar_style === "islands") && ["bar_margin_x", "bar_margin_y"].indexOf(modelData.key) >= 0
                                 readonly property bool linkedGroup: root.draft.bar_style === "islands" && root.draft.bar_island_mode === "groups" && modelData.key === "bar_group_gap"
                                 readonly property bool linkedSpacing: root.draft.bar_style === "islands" && root.draft.bar_island_mode === "modules" && modelData.key === "bar_spacing"
                                 readonly property bool linked: linkedGeometry || linkedGroup || linkedSpacing

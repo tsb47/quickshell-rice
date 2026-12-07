@@ -29,6 +29,8 @@ BASE_DEFAULTS = {'wallpaper': '',
  'gaps_out': 12,
  'border_size': 2,
  'rounding': 10,
+ 'link_rounding': True,
+ 'ui_radius': 12,
  'opacity': 1.0,
  'inactive_opacity': 0.96,
  'blur': False,
@@ -245,11 +247,11 @@ def clean(data):
     look['bar_island_mode']='modules' if look['bar_island_mode']=='modules' else 'groups'
     look['workspace_names']={str(k):str(v)[:40] for k,v in look['workspace_names'].items() if str(k).isdigit()} if isinstance(look['workspace_names'],dict) else {}
     look['recent_colours']=[v for v in look['recent_colours'] if isinstance(v,str) and re.fullmatch(r'#[0-9a-fA-F]{6}',v)][:12] if isinstance(look['recent_colours'],list) else []
-    for key, high in (("gaps_in", 80), ("gaps_out", 120), ("border_size", 12), ("rounding", 32)):
+    for key, high in (("gaps_in", 80), ("gaps_out", 120), ("border_size", 12), ("rounding", 32), ("ui_radius", 32)):
         look[key] = round(clamp(look[key], 0, high, base[key]))
     for key in ("opacity", "inactive_opacity"):
         look[key] = round(clamp(look[key], 0.55, 1, base[key]), 2)
-    for key in ("bar_link_windows", "bar_all_monitors", "bar_hide_fullscreen", "audio_auto_headphones", "blur", "bar_visible", "bar_title", "shadows", "desktop_visible", "desktop_grid", "animations_enabled", "animate_windows", "animate_workspaces", "animate_layers", "animate_fade", "animate_ui", "fetch_enabled", "fetch_compact", "theme_auto", "theme_bar_override", "theme_font_override", "agent_show_local_models", "display_auto_profiles", "edge_drawers", "glass_blur", "edge_drawer_handles", "edge_drawer_settings", "edge_drawer_media", "edge_drawer_power"):
+    for key in ("link_rounding", "bar_link_windows", "bar_all_monitors", "bar_hide_fullscreen", "audio_auto_headphones", "blur", "bar_visible", "bar_title", "shadows", "desktop_visible", "desktop_grid", "animations_enabled", "animate_windows", "animate_workspaces", "animate_layers", "animate_fade", "animate_ui", "fetch_enabled", "fetch_compact", "theme_auto", "theme_bar_override", "theme_font_override", "agent_show_local_models", "display_auto_profiles", "edge_drawers", "glass_blur", "edge_drawer_handles", "edge_drawer_settings", "edge_drawer_media", "edge_drawer_power"):
         if type(look[key]) is not bool:
             look[key] = base[key]
     look["bar_density"] = "compact" if look["bar_density"] == "compact" else "comfortable"

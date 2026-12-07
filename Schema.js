@@ -9,6 +9,8 @@ var defaults = {
     "gaps_out": 12,
     "border_size": 2,
     "rounding": 10,
+    "link_rounding": true,
+    "ui_radius": 12,
     "opacity": 1.0,
     "inactive_opacity": 0.96,
     "blur": false,

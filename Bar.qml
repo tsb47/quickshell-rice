@@ -31,7 +31,8 @@ PanelWindow {
     readonly property int inset: settings.data.bar_padding
     readonly property real linkedOuterGap: settings.data.gaps_out
     readonly property real linkedInnerGap: settings.data.gaps_in
-    readonly property real effectiveRadius: settings.data.bar_link_windows ? settings.data.rounding : settings.data.bar_radius
+    readonly property bool cornersLinked: settings.data.link_rounding !== false
+    readonly property real effectiveRadius: cornersLinked ? settings.data.rounding : settings.data.bar_radius
     readonly property bool islandStyle: settings.data.bar_style === "islands"
     readonly property int edgeInset: islandStyle ? 0 : inset
     readonly property real effectiveMargin: settings.data.bar_link_windows || islandStyle ? linkedOuterGap : settings.data.bar_margin_x

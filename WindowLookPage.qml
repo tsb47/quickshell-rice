@@ -17,6 +17,38 @@ Flickable {
         id: lookColumn
         width: Math.min(parent.width - 12, 660)
         spacing: 18
+        SettingSlider {
+            width: parent.width
+            label: "Corner rounding"
+            from: 0
+            to: 32
+            step: 1
+            unit: "px"
+            value: root.draft.rounding
+            onChanged: value => root.editor.setValue("rounding", Math.round(value))
+        }
+        SettingToggle {
+            width: parent.width
+            label: "Match bar, drawers, menus and settings to window rounding"
+            value: root.draft.link_rounding !== false
+            onChanged: value => root.editor.setValue("link_rounding", value)
+        }
+        BodyText {
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: root.draft.link_rounding !== false ? "One corner radius for windows, the bar, drawers, bar menus and Stage settings." : "Windows keep their own radius. Interface surfaces use the radius below."
+        }
+        SettingSlider {
+            visible: root.draft.link_rounding === false
+            width: parent.width
+            label: "Interface corner rounding"
+            from: 0
+            to: 32
+            step: 1
+            unit: "px"
+            value: root.draft.ui_radius
+            onChanged: value => root.editor.setValue("ui_radius", Math.round(value))
+        }
         Repeater {
             model: [
                 {
@@ -40,14 +72,6 @@ Flickable {
                     key: "border_size",
                     from: 0,
                     to: 12,
-                    step: 1,
-                    unit: "px"
-                },
-                {
-                    label: "Corner rounding",
-                    key: "rounding",
-                    from: 0,
-                    to: 32,
                     step: 1,
                     unit: "px"
                 },

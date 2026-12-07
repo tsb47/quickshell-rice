@@ -24,7 +24,7 @@ var systemPageRows = [
 var designPages = [
     {id:"wallpaper",label:"Wallpapers",keywords:"background images favourites folders preview"},
     {id:"colours",label:"Wallpaper colours",keywords:"palette accent theme"},
-    {id:"look",label:"Window appearance",keywords:"gaps borders rounding opacity blur shadows"},
+    {id:"look",label:"Window appearance",keywords:"gaps borders rounding corner link radius drawers menus bar settings opacity blur shadows"},
     {id:"bar",label:"Bar & islands",keywords:"capsules layout modules widgets workspaces clock spacing"},
     {id:"drawers",label:"Edge drawers",keywords:"popin edge drawer handles media power settings motion delay transparency blur"},
     {id:"launcher",label:"Rice Runner",keywords:"launcher runner applications search fuzzel drun prefixes providers files settings clipboard commands calculator windows theme style toggle"},

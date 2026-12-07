@@ -391,3 +391,14 @@ notifications and system samples from `$XDG_RUNTIME_DIR/rice/*.sock`; the
 sampler is idle unless a system widget or page is visible. The installer removes
 the legacy per-watcher units before enabling `rice-watch.service`, and
 `rice-notifications clear` signals the supervisor through its pidfile.
+
+## Linked corner rounding
+
+`link_rounding` (default `true`) makes one radius drive Hyprland windows, the
+bar, edge drawers, bar dropdown cards, Stage/Settings surfaces and desktop
+widgets. It reads the existing `rounding` value, so changing "Corner rounding"
+in Window appearance updates every surface live. Turning the link off lets
+windows keep `rounding` while interface surfaces use the new `ui_radius`
+(default 12), and the bar uses its independent `bar_radius`. The bar's own
+toggle is now labelled "Link bar spacing to windows" because radius linking is
+owned by the master switch.

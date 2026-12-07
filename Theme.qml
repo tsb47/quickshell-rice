@@ -40,11 +40,23 @@ Singleton {
     property string calendarStyle: preferences.calendar_style || "month"
     property string calendarTheme: preferences.calendar_theme || "filled"
     property string calendarWeekStart: preferences.calendar_week_start || "monday"
-    property int radius: 12
-    property int smallRadius: 8
+    // One linked radius keeps windows, the bar, drawers, bar dialogs and Stage
+    // at the same corner size. Turning the link off separates window rounding
+    // from the interface radius.
+    readonly property bool radiusLinked: preferences.link_rounding !== false
+    readonly property int linkedRadius: {
+        const value = Number(preferences.rounding);
+        return isFinite(value) ? Math.max(0, Math.min(32, Math.round(value))) : 10;
+    }
+    readonly property int interfaceRadius: {
+        const value = Number(preferences.ui_radius);
+        return isFinite(value) ? Math.max(0, Math.min(32, Math.round(value))) : 12;
+    }
+    readonly property int windowRadius: radiusLinked ? linkedRadius : interfaceRadius
+    readonly property int radius: windowRadius
+    readonly property int smallRadius: Math.min(8, windowRadius)
     readonly property int rowHeight: 34
     readonly property int controlHeight: 32
-    readonly property int windowRadius: 12
     readonly property int typeTiny: 7
     readonly property int typeNano: 8
     readonly property int typeMicro: 9
