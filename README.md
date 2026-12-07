@@ -1,5 +1,7 @@
 # Rice desktop
 
+Repository: https://github.com/tsb47/quickshell-rice
+
 A native [Quickshell](https://quickshell.org/) desktop for Hyprland: bar,
 popovers, edge drawers, launcher, stage/settings, desktop widgets, wallpaper
 theming, lock-screen helpers and terminal palettes.
@@ -10,7 +12,7 @@ configuration, user units and an installer.
 ## Install
 
 ```sh
-git clone <this repository> rice
+git clone https://github.com/tsb47/quickshell-rice.git rice
 cd rice
 ./install.sh --check-only   # report missing commands without changing anything
 ./install.sh                # back up, install packages and deploy
