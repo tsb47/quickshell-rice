@@ -19,6 +19,9 @@ Controls.AbstractButton {
     property bool quiet: false
     property real iconLevel: 1
     property bool tooltipSuppressed: false
+    // Set while a bar dialog covers this button; the popover already explains
+    // the control, so a tooltip would only obscure it.
+    property bool tooltipBlocked: false
     signal rightClicked
     signal middleClicked
     signal scrolled(real delta)
@@ -35,7 +38,7 @@ Controls.AbstractButton {
     palette.toolTipText: Theme.text
     Accessible.name: tooltip || text
     Hint {
-        visible: root.hovered && !root.tooltipSuppressed && root.tooltip.length > 0
+        visible: root.hovered && !root.tooltipSuppressed && !root.tooltipBlocked && root.tooltip.length > 0
         text: root.tooltip
     }
     background: Rectangle {

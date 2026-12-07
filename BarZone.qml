@@ -144,6 +144,7 @@ Item {
             foreground: root.bar.itemText
             accent: root.bar.itemAccent
             tooltip: "More controls"
+            tooltipBlocked: root.bar.ui.active.length > 0
             implicitHeight: root.bar.islandStyle ? root.bar.height : root.bar.height - 6
             onClicked: {
                 root.bar.popupAnchor = overflow;

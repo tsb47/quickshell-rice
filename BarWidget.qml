@@ -228,6 +228,7 @@ Item {
                 required property int modelData
                 text: root.options.style === "dots" || root.options.style === "minimal" ? "" : String(modelData)
                 tooltip: "Workspace " + modelData + (root.bar.settings.data.workspace_names[String(modelData)] ? " · " + root.bar.settings.data.workspace_names[String(modelData)] : "") + " · " + DesktopState.clients.filter(w => w.workspace.id === modelData).length + " windows\nClick: switch · Right: options"
+                tooltipBlocked: root.bar.ui.active.length > 0
                 fontSize: root.bar.settings.data.bar_font_size
                 foreground: root.itemText
                 accent: root.itemAccent
@@ -326,6 +327,7 @@ Item {
         fontFamily: root.widgetType === "clock" || root.widgetType === "weather" ? Theme.mono : Theme.font
         textLimit: root.widgetType === "clock" ? 600 : root.options.maxWidth
         tooltip: root.tooltip()
+        tooltipBlocked: root.bar.ui.active.length > 0
         active: root.widgetType === "dictation" ? (DictationState.recording || DictationState.processing) : root.widgetType === "stage" ? root.bar.ui.stage : root.widgetType === "help" ? root.bar.ui.helpOpen : root.widgetType === "settings" ? (root.bar.ui.stage && root.bar.ui.stageTab === "system") : root.bar.ui.active === root.widgetType
         onScrolled: delta => {
             if (root.widgetType === "media" && root.bar.player && delta) {
