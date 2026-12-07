@@ -1,0 +1,15 @@
+[Unit]
+Description=Apply matching rice display profiles on monitor changes
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/home/tom/.local/bin/rice-display-autoload
+Restart=always
+RestartSec=10
+# Never act while the session is locked; the watcher also checks this.
+Environment=RICE_SETTINGS_LIB=/home/tom/.local/share/rice
+
+[Install]
+WantedBy=graphical-session.target

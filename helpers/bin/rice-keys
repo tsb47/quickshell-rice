@@ -1,0 +1,35 @@
+#!/usr/bin/python3
+"""Searchable live desktop shortcuts plus the configured terminal controls."""
+import json
+import subprocess
+import sys
+
+MODS=((64,'Super'),(4,'Ctrl'),(8,'Alt'),(1,'Shift'))
+def chord(binding):
+    key=binding.get('key') or ('code:'+str(binding.get('keycode','')))
+    key={'grave':'`','slash':'/','comma':',','RETURN':'Enter','SPACE':'Space'}.get(key,key)
+    return ' + '.join([name for bit,name in MODS if binding.get('modmask',0)&bit]+[key])
+def category(description):
+    text=description.lower()
+    if 'workspace' in text:return 'Workspaces'
+    if any(word in text for word in ('volume','mute','brightness','track','play','pause')):return 'Media & hardware'
+    if any(word in text for word in ('window','tiling','float','fullscreen','tile')):return 'Windows'
+    return 'Desktop'
+def rows():
+    result=subprocess.run(['hyprctl','binds','-j'],capture_output=True,text=True,timeout=5)
+    bindings=json.loads(result.stdout) if result.returncode==0 else []
+    output=[{'keys':chord(b),'description':b['description'],'category':category(b['description'])} for b in bindings if b.get('description') and not b.get('mouse')]
+    prefix=subprocess.run(['tmux','show-options','-gv','prefix'],capture_output=True,text=True,timeout=2).stdout.strip() or '`'
+    terminal=[(prefix+' then \\', 'Split into side-by-side panes'),(prefix+' then -','Split into stacked panes'),(prefix+' then c','New tmux window'),(prefix+' then d','Detach tmux session'),('Ctrl + h / j / k / l','Focus neighbouring tmux pane'),('Ctrl + Shift + h / j / k / l','Swap tmux pane with neighbour'),('Ctrl + Alt + J','Toggle side-by-side / stacked panes'),('Alt + h / j / k / l','Resize tmux pane'),('Shift + Left / Right','Previous / next tmux window'),('Ctrl + Shift + C / V','Kitty copy / paste')]
+    output += [{'keys':key,'description':description,'category':'Terminal & tmux'} for key,description in terminal]
+    output += [{'keys':key,'description':description,'category':'Stage & settings'} for key,description in [('Escape','Dismiss menu or return from widget arrangement'),('Ctrl + Enter','Apply Stage or Settings changes'),('Tab / Shift + Tab','Move between controls'),('Arrow keys','Adjust a focused slider'),('Scroll over volume','Adjust output volume')]]
+    order=['Desktop','Windows','Workspaces','Media & hardware','Terminal & tmux','Stage & settings']
+    return sorted(output,key=lambda row:(order.index(row['category']),row['keys'].lower()))
+if __name__=='__main__':
+    items=rows()
+    if '--json' in sys.argv:print(json.dumps(items))
+    else:
+        group=''
+        for row in items:
+            if row['category']!=group:group=row['category'];print('\n'+group+'\n'+'─'*len(group))
+            print(f"{row['keys']:<38}  {row['description']}")

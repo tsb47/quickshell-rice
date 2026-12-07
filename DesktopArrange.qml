@@ -100,7 +100,7 @@ Item {
         anchors.bottomMargin: 24
         width: toolbar.implicitWidth + 32
         height: 64
-        radius: 12
+        radius: Theme.windowRadius
         color: Theme.panel
         border.width: 1
         border.color: Theme.border

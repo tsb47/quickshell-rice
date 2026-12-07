@@ -1,0 +1,40 @@
+#!/usr/bin/python3
+"""Native UI adapter for PulseAudio-compatible PipeWire routes and profiles."""
+import json
+import subprocess
+import sys
+
+def run(*args):
+    p=subprocess.run(['pactl',*args],capture_output=True,text=True,timeout=8)
+    if p.returncode:raise RuntimeError(p.stderr.strip() or p.stdout.strip())
+    return p.stdout.strip()
+
+def listing():
+    sinks=json.loads(run('--format=json','list','sinks'))
+    streams=json.loads(run('--format=json','list','sink-inputs'))
+    cards=json.loads(run('--format=json','list','cards'))
+    def profile_name(value):
+        return value.replace('High Fidelity Playback','Music').replace('Headset Head Unit','Calls').replace('A2DP Sink, codec','A2DP ·').replace('HSP/HFP, codec','hands-free ·')
+    return {'sinks':[{'id':s['index'],'name':s.get('description',s['name'])} for s in sinks],
+            'streams':[{'id':s['index'],'sink':s['sink'],'name':s.get('properties',{}).get('application.name',s.get('properties',{}).get('media.name','Application'))} for s in streams],
+            'cards':[{'id':c['index'],'name':c.get('properties',{}).get('device.description',c['name']),'active':c.get('active_profile',''),'profiles':[{'id':k,'name':profile_name(v.get('description',k)),'available':v.get('available','unknown')} for k,v in c.get('profiles',{}).items() if k!='off' and v.get('available') not in ('no',False)]} for c in cards if c['name'].startswith('bluez') ]}
+
+def main():
+    action=sys.argv[1]
+    if action=='list':return listing()
+    index=int(sys.argv[2]);value=sys.argv[3]
+    state=listing()
+    if action=='move':
+        sink=int(value)
+        if not any(s['id']==index for s in state['streams']) or not any(s['id']==sink for s in state['sinks']):raise ValueError('The audio stream or device is no longer available')
+        run('move-sink-input',str(index),str(sink))
+    elif action=='profile':
+        card=next(c for c in state['cards'] if c['id']==index)
+        if not any(p['id']==value for p in card['profiles']):raise ValueError('Profile is unavailable')
+        run('set-card-profile',str(index),value)
+    else:raise ValueError('Unknown audio action')
+    return {'ok':True,'message':'Audio routing updated'}
+
+if __name__=='__main__':
+    try:print(json.dumps(main()))
+    except Exception as e:print(json.dumps({'ok':False,'message':str(e)}));sys.exit(1)

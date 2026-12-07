@@ -994,7 +994,7 @@ PanelWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             width: previewButtons.implicitWidth + 24
             height: 60
-            radius: 12
+            radius: Theme.windowRadius
             color: Theme.panel
             Row {
                 id: previewButtons

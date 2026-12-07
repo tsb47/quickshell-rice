@@ -1,0 +1,16 @@
+#!/bin/sh
+# Save a screenshot, copy it to the clipboard, and notify.
+set -eu
+mode=${1:-region}
+dir="$HOME/Pictures/Screenshots"
+mkdir -p "$dir"
+file="$dir/$(date +%Y%m%d-%H%M%S).png"
+if [ "$mode" = full ]; then
+  grim "$file"
+else
+  geometry=$(slurp) || exit 0
+  grim -g "$geometry" "$file"
+fi
+[ -s "$file" ] || exit 1
+wl-copy <"$file"
+notify-send -a rice "Screenshot saved" "$file" 2>/dev/null || true

@@ -1,0 +1,521 @@
+#!/usr/bin/python3
+"""Build the OpenCode usage record for the rice Agents panel.
+
+Local usage is aggregated read-only from OpenCode's SQLite database. Provider
+limits are fetched from OpenCode Go's usage endpoint when a Go key is present;
+a Zen key without Go is cached as "Go required" so it is not re-probed every
+few minutes. No prompt text, credentials, or session titles enter the record.
+"""
+from __future__ import annotations
+
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import sqlite3
+import sys
+import urllib.error
+import urllib.request
+
+HOME = Path.home()
+DB = Path(os.environ.get("OPENCODE_DB", HOME / ".local/share/opencode/opencode.db"))
+AUTH = HOME / ".local/share/opencode/auth.json"
+STATE = Path(os.environ.get("XDG_STATE_HOME", HOME / ".local/state")) / "rice/agents"
+OUT = STATE / "usage/opencode.json"
+CACHE = STATE / "limits.json"
+DEEPSEEK_CACHE = STATE / "deepseek-balance.json"
+LOCK = STATE / "usage.lock"
+API = "https://opencode.ai/zen/go/v1/usage"
+PROVIDER_LABELS = {
+    "deepseek": "DeepSeek",
+    "alibaba": "Qwen / Alibaba",
+    "openai": "OpenAI",
+    "opencode": "OpenCode Go",
+}
+NO_PLAN_RECHECK = 3600
+LIMITS_TTL = 900
+
+
+def atomic_write(path, text):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(path.name + ".tmp")
+    temp.write_text(text)
+    os.chmod(temp, 0o600)
+    os.replace(temp, path)
+
+
+def read_json(path, fallback=None):
+    try:
+        value = json.loads(Path(path).read_text())
+        return value
+    except (OSError, ValueError):
+        return fallback
+
+
+def number(value, default=0.0):
+    try:
+        result = float(value)
+        return result if result == result and result not in (float("inf"), float("-inf")) else default
+    except (TypeError, ValueError):
+        return default
+
+
+def token_parts(raw):
+    value = raw if isinstance(raw, dict) else {}
+    cache = value.get("cache") if isinstance(value.get("cache"), dict) else {}
+    return {
+        "input": number(value.get("input")),
+        "output": number(value.get("output")),
+        "reasoning": number(value.get("reasoning")),
+        "cacheRead": number(cache.get("read")),
+        "cacheWrite": number(cache.get("write")),
+        "total": number(value.get("total")),
+    }
+
+
+def add_tokens(target, source):
+    for key in ("input", "output", "reasoning", "cacheRead", "cacheWrite"):
+        target[key] = target.get(key, 0.0) + source.get(key, 0.0)
+
+
+def empty_cost():
+    return {"sessions": 0, "prompts": 0, "cost": 0.0,
+            "tokens": {"input": 0.0, "output": 0.0, "reasoning": 0.0,
+                       "cacheRead": 0.0, "cacheWrite": 0.0, "total": 0.0}}
+
+
+def row_usage(data, kind=""):
+    try:
+        value = json.loads(data)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(value, dict):
+        return None
+    if isinstance(value.get("message"), dict):
+        value = value["message"]
+    role = str(value.get("role") or value.get("type") or kind or "").lower()
+    if role not in ("user", "assistant"):
+        return None
+    model = value.get("modelID") or value.get("model")
+    provider = value.get("providerID") or value.get("provider")
+    if isinstance(model, dict):
+        provider = model.get("providerID") or provider
+        model = model.get("modelID") or model.get("id")
+    tokens = token_parts(value.get("tokens") or value.get("usage"))
+    return {
+        "role": role,
+        "cost": number(value.get("cost")),
+        "tokens": tokens,
+        "model": str(model or "unknown"),
+        "provider": str(provider or ""),
+    }
+
+
+def model_name(model, provider):
+    name = str(model or "unknown").split("/")[-1]
+    return {"model": name, "provider": str(provider or "")}
+
+
+def scan_messages(con, cutoff_ms):
+    rows = {}
+    try:
+        cursor = con.execute(
+            "SELECT id, session_id, time_created, data FROM message WHERE time_created >= ?",
+            (cutoff_ms,),
+        )
+        for row_id, session_id, created, data in cursor:
+            rows[row_id] = (session_id, created, data, "")
+    except sqlite3.Error:
+        pass
+    try:
+        cursor = con.execute(
+            "SELECT id, session_id, time_created, type, data FROM session_message WHERE time_created >= ?",
+            (cutoff_ms,),
+        )
+        for row_id, session_id, created, kind, data in cursor:
+            rows.setdefault(row_id, (session_id, created, data, kind))
+    except sqlite3.Error:
+        pass
+    return rows
+
+
+def local_stats(force):
+    if not DB.is_file():
+        return empty_cost(), empty_cost(), empty_cost(), [], [], "OpenCode database not found"
+    con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=10)
+    con.execute("PRAGMA busy_timeout=5000")
+    try:
+        session = con.execute(
+            "SELECT COUNT(*), COALESCE(SUM(cost),0), COALESCE(SUM(tokens_input),0), "
+            "COALESCE(SUM(tokens_output),0), COALESCE(SUM(tokens_reasoning),0), "
+            "COALESCE(SUM(tokens_cache_read),0), COALESCE(SUM(tokens_cache_write),0) FROM session"
+        ).fetchone()
+        all_time = {
+            "sessions": int(session[0] or 0),
+            "prompts": 0,
+            "cost": number(session[1]),
+            "tokens": {
+                "input": number(session[2]), "output": number(session[3]),
+                "reasoning": number(session[4]), "cacheRead": number(session[5]),
+                "cacheWrite": number(session[6]),
+                "total": number(session[2]) + number(session[3]) + number(session[4]),
+            },
+        }
+        models = {}
+        providers = {}
+        try:
+            for model_raw, session_count, cost, inp, out, reasoning, cache_read, cache_write in con.execute(
+                "SELECT model, COUNT(*), COALESCE(SUM(cost),0), COALESCE(SUM(tokens_input),0), "
+                "COALESCE(SUM(tokens_output),0), COALESCE(SUM(tokens_reasoning),0), "
+                "COALESCE(SUM(tokens_cache_read),0), COALESCE(SUM(tokens_cache_write),0) "
+                "FROM session GROUP BY model"
+            ):
+                try:
+                    parsed = json.loads(model_raw) if isinstance(model_raw, str) else {}
+                except ValueError:
+                    parsed = {}
+                provider_id = str(parsed.get("providerID") or "unknown")
+                name = model_name(parsed.get("id") or parsed.get("modelID") or model_raw, provider_id)
+                key = (name["provider"], name["model"])
+                entry = models.setdefault(key, {"model": name["model"], "provider": name["provider"],
+                                                "cost": 0.0, "tokens": {"input": 0.0, "output": 0.0,
+                                                "reasoning": 0.0, "cacheRead": 0.0, "cacheWrite": 0.0, "total": 0.0}})
+                entry["cost"] += number(cost)
+                entry["tokens"]["input"] += number(inp)
+                entry["tokens"]["output"] += number(out)
+                entry["tokens"]["reasoning"] += number(reasoning)
+                entry["tokens"]["cacheRead"] += number(cache_read)
+                entry["tokens"]["cacheWrite"] += number(cache_write)
+                entry["tokens"]["total"] += number(inp) + number(out) + number(reasoning)
+                provider = providers.setdefault(provider_id, {
+                    "id": provider_id,
+                    "name": PROVIDER_LABELS.get(provider_id, provider_id),
+                    "sessions": 0, "cost": 0.0,
+                    "tokens": {"input": 0.0, "output": 0.0, "reasoning": 0.0,
+                               "cacheRead": 0.0, "cacheWrite": 0.0, "total": 0.0},
+                })
+                provider["sessions"] += int(session_count or 0)
+                provider["cost"] += number(cost)
+                provider["tokens"]["input"] += number(inp)
+                provider["tokens"]["output"] += number(out)
+                provider["tokens"]["reasoning"] += number(reasoning)
+                provider["tokens"]["cacheRead"] += number(cache_read)
+                provider["tokens"]["cacheWrite"] += number(cache_write)
+                provider["tokens"]["total"] += number(inp) + number(out) + number(reasoning)
+        except sqlite3.Error:
+            pass
+
+        now = datetime.now().astimezone()
+        today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        week_start = now - timedelta(days=7)
+        rows = scan_messages(con, 0)
+        today = empty_cost()
+        week = empty_cost()
+        all_prompts = 0
+        today_sessions, week_sessions = set(), set()
+        seen = set()
+        for row_id, (session_id, created_ms, data, kind) in rows.items():
+            if row_id in seen:
+                continue
+            seen.add(row_id)
+            usage = row_usage(data, kind)
+            if not usage:
+                continue
+            created = datetime.fromtimestamp(number(created_ms) / 1000, tz=now.tzinfo)
+            in_today = created >= today_start
+            in_week = created >= week_start
+            if in_week:
+                week_sessions.add(session_id)
+            if in_today:
+                today_sessions.add(session_id)
+            if usage["role"] == "user":
+                all_prompts += 1
+                if in_week:
+                    week["prompts"] += 1
+                if in_today:
+                    today["prompts"] += 1
+                continue
+            for bucket, active in ((week, in_week), (today, in_today)):
+                if not active:
+                    continue
+                bucket["cost"] += usage["cost"]
+                add_tokens(bucket["tokens"], usage["tokens"])
+                bucket["tokens"]["total"] += usage["tokens"]["input"] + usage["tokens"]["output"] + usage["tokens"]["reasoning"]
+        week["sessions"] = len(week_sessions)
+        today["sessions"] = len(today_sessions)
+        all_time["prompts"] = all_prompts
+        for bucket in (week, today):
+            bucket["cost"] = round(bucket["cost"], 6)
+            for value in bucket["tokens"]:
+                bucket["tokens"][value] = round(bucket["tokens"][value], 1)
+        all_time["cost"] = round(all_time["cost"], 6)
+        for value in all_time["tokens"]:
+            all_time["tokens"][value] = round(all_time["tokens"][value], 1)
+        model_rows = sorted(models.values(), key=lambda row: row["cost"], reverse=True)[:8]
+        for row in model_rows:
+            row["cost"] = round(row["cost"], 6)
+            for value in row["tokens"]:
+                row["tokens"][value] = round(row["tokens"][value], 1)
+        provider_rows = sorted(providers.values(), key=lambda row: row["cost"], reverse=True)
+        for row in provider_rows:
+            row["cost"] = round(row["cost"], 6)
+            for value in row["tokens"]:
+                row["tokens"][value] = round(row["tokens"][value], 1)
+        return today, week, all_time, model_rows, provider_rows, ""
+    finally:
+        con.close()
+
+
+def provider_key(name):
+    env_names = {
+        "deepseek": "DEEPSEEK_API_KEY",
+        "alibaba": "DASHSCOPE_API_KEY",
+        "openai": "OPENAI_API_KEY",
+    }
+    value = os.environ.get(env_names.get(name, ""), "").strip()
+    if value:
+        return value
+    try:
+        auth = json.loads(AUTH.read_text())
+    except (OSError, ValueError):
+        return ""
+    value = auth.get(name)
+    if isinstance(value, dict):
+        token = value.get("key") or value.get("access")
+        if isinstance(token, str) and token.strip():
+            return token.strip()
+    return ""
+
+
+def deepseek_balance(force):
+    key = provider_key("deepseek")
+    if not key:
+        return {"available": False, "status": "No DeepSeek key", "fetchedAt": 0}
+    key_hash = hashlib.sha256(key.encode()).hexdigest()[:24]
+    now = datetime.now(timezone.utc).timestamp()
+    cache = read_json(DEEPSEEK_CACHE, {}) or {}
+    if not force and cache.get("keyHash") == key_hash and now - number(cache.get("fetchedAt")) < LIMITS_TTL:
+        return cache
+    request = urllib.request.Request(
+        "https://api.deepseek.com/user/balance",
+        headers={"Authorization": "Bearer " + key, "Accept": "application/json",
+                 "User-Agent": "rice-agent/1.0"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=12) as response:
+            data = json.load(response)
+        infos = data.get("balance_infos") if isinstance(data.get("balance_infos"), list) else []
+        info = infos[0] if infos else {}
+        available = data.get("is_available") is True
+        result = {
+            "available": available,
+            "currency": str(info.get("currency") or ""),
+            "total": str(info.get("total_balance") or ""),
+            "granted": str(info.get("granted_balance") or ""),
+            "topped_up": str(info.get("topped_up_balance") or ""),
+            "status": "Available" if available else "Out of credit",
+            "stale": False,
+            "fetchedAt": now,
+            "keyHash": key_hash,
+        }
+    except urllib.error.HTTPError as error:
+        if cache.get("total"):
+            result = {**cache, "stale": True, "status": "Balance unavailable"}
+        else:
+            result = {"available": False,
+                      "status": "Sign-in expired" if error.code in (401, 403) else f"HTTP {error.code}",
+                      "stale": False, "fetchedAt": now, "keyHash": key_hash}
+    except (OSError, ValueError):
+        if cache.get("total"):
+            result = {**cache, "stale": True, "status": "Balance unavailable"}
+        else:
+            result = {"available": False, "status": "Balance unavailable",
+                      "stale": False, "fetchedAt": now, "keyHash": key_hash}
+    atomic_write(DEEPSEEK_CACHE, json.dumps(result, indent=2) + "\n")
+    return result
+
+
+def provider_records(local_providers, force):
+    by_id = {row.get("id"): row for row in local_providers if isinstance(row, dict)}
+    rows = []
+    for provider_id, name in (
+        ("deepseek", "DeepSeek"),
+        ("alibaba", "Qwen / Alibaba"),
+        ("openai", "OpenAI"),
+    ):
+        row = by_id.get(provider_id) or {
+            "id": provider_id, "name": name, "sessions": 0, "cost": 0.0,
+            "tokens": {"input": 0.0, "output": 0.0, "reasoning": 0.0,
+                       "cacheRead": 0.0, "cacheWrite": 0.0, "total": 0.0},
+        }
+        row["name"] = name
+        if provider_id == "deepseek":
+            balance = deepseek_balance(force)
+            row["balance"] = balance
+            row["status"] = balance.get("status", "")
+        elif provider_id == "alibaba":
+            row["status"] = "Local usage only · no quota API"
+        else:
+            row["status"] = "Local usage only · no direct quota API"
+        rows.append(row)
+    return rows
+
+
+def read_keys():
+    keys = []
+    for name in ("OPENCODE_GO_API_KEY", "OPENCODE_API_KEY"):
+        value = os.environ.get(name, "").strip()
+        if value:
+            keys.append(value)
+    try:
+        auth = json.loads(AUTH.read_text())
+    except (OSError, ValueError):
+        auth = {}
+    for name in ("opencode-go", "opencode"):
+        value = auth.get(name)
+        if isinstance(value, dict):
+            token = value.get("key") or value.get("access")
+            if isinstance(token, str) and token.strip():
+                keys.append(token.strip())
+    return list(dict.fromkeys(keys))
+
+
+def parse_limits(payload):
+    usage = payload.get("usage") if isinstance(payload.get("usage"), dict) else payload
+    limits = []
+    for name, label in (("rolling", "Rolling (5h)"), ("weekly", "Weekly (7-day)"), ("monthly", "Monthly")):
+        window = usage.get(name) if isinstance(usage.get(name), dict) else payload.get(name + "Usage")
+        if not isinstance(window, dict):
+            window = usage.get(name + "Usage") if isinstance(usage.get(name + "Usage"), dict) else {}
+        percent = window.get("percent", window.get("usagePercent"))
+        if percent is None:
+            continue
+        fraction = number(percent) / 100.0
+        if str(window.get("status") or "") == "rate-limited":
+            fraction = 1.0
+        limits.append({
+            "label": label,
+            "percent": max(0.0, min(1.0, fraction)),
+            "resetsAt": window.get("resetsAt") or "",
+            "resetInSec": int(number(window.get("resetInSec"))),
+            "status": str(window.get("status") or ""),
+        })
+    return limits
+
+
+def fetch_limits(force):
+    keys = read_keys()
+    now = datetime.now(timezone.utc)
+    cache = read_json(CACHE, {}) or {}
+    key_hash = hashlib.sha256(keys[0].encode()).hexdigest()[:24] if keys else ""
+    if not keys:
+        return {"limits": [], "tierLabel": "", "goRequired": True,
+                "usageStatusText": "OpenCode Go key not found",
+                "authHelpText": "Add an OpenCode Go key to show provider limits.",
+                "stale": False, "fetchedAt": 0}
+    if not force and cache.get("keyHash") == key_hash:
+        age = now.timestamp() - number(cache.get("fetchedAt"))
+        if cache.get("goRequired") is True and age < NO_PLAN_RECHECK:
+            return cache
+        if cache.get("limits") and age < LIMITS_TTL:
+            return cache
+    request = urllib.request.Request(API, headers={
+        "Authorization": "Bearer " + keys[0],
+        "User-Agent": "rice-agent/1.0",
+        "Accept": "application/json",
+    })
+    try:
+        with urllib.request.urlopen(request, timeout=12) as response:
+            payload = json.load(response)
+        limits = parse_limits(payload)
+        result = {"limits": limits, "tierLabel": "Go" if limits else "",
+                  "goRequired": False, "usageStatusText": "",
+                  "authHelpText": "", "stale": False, "fetchedAt": now.timestamp()}
+        if not limits:
+            result.update(goRequired=True, usageStatusText="OpenCode Go limits unavailable",
+                          authHelpText="The usage endpoint returned no quota windows.")
+    except urllib.error.HTTPError as error:
+        if error.code == 403:
+            result = {"limits": [], "tierLabel": "", "goRequired": True,
+                      "usageStatusText": "OpenCode Go subscription required",
+                      "authHelpText": "OpenCode Go is required for provider limits; local usage is shown.",
+                      "stale": False, "fetchedAt": now.timestamp()}
+        elif error.code == 401:
+            result = {"limits": [], "tierLabel": "", "goRequired": True,
+                      "usageStatusText": "OpenCode sign-in expired",
+                      "authHelpText": "Run `opencode auth login` to refresh the sign-in.",
+                      "stale": False, "fetchedAt": now.timestamp()}
+        else:
+            result = {"limits": cache.get("limits", []), "tierLabel": cache.get("tierLabel", ""),
+                      "goRequired": bool(cache.get("goRequired")),
+                      "usageStatusText": "OpenCode limits unavailable",
+                      "authHelpText": f"OpenCode usage endpoint returned {error.code}.",
+                      "stale": bool(cache.get("limits")), "fetchedAt": cache.get("fetchedAt", 0)}
+    except (OSError, ValueError) as error:
+        result = {"limits": cache.get("limits", []), "tierLabel": cache.get("tierLabel", ""),
+                  "goRequired": bool(cache.get("goRequired")),
+                  "usageStatusText": "OpenCode limits unavailable",
+                  "authHelpText": f"Could not reach OpenCode: {type(error).__name__}.",
+                  "stale": bool(cache.get("limits")), "fetchedAt": cache.get("fetchedAt", 0)}
+    result["keyHash"] = key_hash
+    atomic_write(CACHE, json.dumps(result, indent=2) + "\n")
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--force", action="store_true")
+    args = parser.parse_args()
+    STATE.mkdir(parents=True, exist_ok=True)
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    lock = LOCK.open("w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        existing = read_json(OUT, None)
+        if existing:
+            print(json.dumps(existing))
+            return 0
+        print(json.dumps({"error": "usage refresh already running"}))
+        return 1
+    try:
+        os.nice(10)
+    except OSError:
+        pass
+    today, week, all_time, models, local_providers, local_error = local_stats(args.force)
+    providers = provider_records(local_providers, args.force)
+    limits = fetch_limits(args.force)
+    now = datetime.now().astimezone()
+    record = {
+        "schemaVersion": 1,
+        "id": "opencode",
+        "name": "OpenCode",
+        "ready": all_time["sessions"] > 0 or all_time["cost"] > 0 or bool(limits["limits"]),
+        "hasUsage": all_time["sessions"] > 0 or all_time["cost"] > 0 or bool(limits["limits"]),
+        "today": today,
+        "week": week,
+        "allTime": all_time,
+        "models": models,
+        "providers": providers,
+        "limits": limits["limits"],
+        "tierLabel": limits["tierLabel"],
+        "goRequired": limits["goRequired"],
+        "usageStatusText": limits["usageStatusText"],
+        "authHelpText": limits["authHelpText"],
+        "limitsStale": limits["stale"],
+        "limitsFetchedAt": limits["fetchedAt"],
+        "updatedAt": now.isoformat(),
+    }
+    if local_error:
+        record["localError"] = local_error
+    atomic_write(OUT, json.dumps(record, indent=2) + "\n")
+    print(json.dumps(record))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

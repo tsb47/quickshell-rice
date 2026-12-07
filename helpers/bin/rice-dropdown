@@ -78,7 +78,7 @@ def main():
         if not window:
             opacity=max(.5,min(1,float(config.get('dropdown_opacity',.95))))
             env=os.environ.copy();env['RICE_DROPDOWN']='1'
-            subprocess.Popen(['/home/tom/.local/bin/kitty','--class','rice-dropdown','--title','Drop-down terminal','--start-as','normal','--listen-on','unix:'+str(RUNTIME/'rice-dropdown.sock'),'--override','allow_remote_control=socket-only','--override','dynamic_background_opacity=yes','--override',f'background_opacity={opacity}'],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True,env=env)
+            subprocess.Popen(['kitty','--class','rice-dropdown','--title','Drop-down terminal','--start-as','normal','--listen-on','unix:'+str(RUNTIME/'rice-dropdown.sock'),'--override','allow_remote_control=socket-only','--override','dynamic_background_opacity=yes','--override',f'background_opacity={opacity}'],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True,env=env)
             deadline=time.monotonic()+8
             while time.monotonic()<deadline:
                 window=next((w for w in clients() if w.get('class')=='rice-dropdown'),None)
@@ -122,7 +122,7 @@ def main():
                 if not syncing:evaluate('hl.dsp.focus({window='+target+'})')
                 logo_signal(signal.SIGUSR2)
                 if (RUNTIME/'rice-dropdown.sock').exists():
-                    subprocess.run(['/home/tom/.local/bin/kitty','@','--to','unix:'+str(RUNTIME/'rice-dropdown.sock'),'set-background-opacity',str(config.get('dropdown_opacity',.95))],capture_output=True,timeout=3)
+                    subprocess.run(['kitty','@','--to','unix:'+str(RUNTIME/'rice-dropdown.sock'),'set-background-opacity',str(config.get('dropdown_opacity',.95))],capture_output=True,timeout=3)
         finally:motion_rule(False)
 
 if __name__=='__main__':

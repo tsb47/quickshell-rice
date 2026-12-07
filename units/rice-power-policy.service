@@ -1,0 +1,14 @@
+[Unit]
+Description=Automatic low-battery power profile with persistent recovery
+After=dbus.service
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/rice-power-policy
+Restart=on-failure
+RestartSec=5
+Nice=5
+UMask=0077
+
+[Install]
+WantedBy=default.target

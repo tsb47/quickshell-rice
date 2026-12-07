@@ -1,0 +1,142 @@
+#!/usr/bin/python3
+"""Select a terminal palette, or follow the wallpaper's complementary colours.
+
+Examples:
+  rice-terminal-palette list
+  rice-terminal-palette choose
+  rice-terminal-palette set tokyo-night
+  rice-terminal-palette auto
+  rice-terminal-palette preview gruvbox-dark
+"""
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+
+HOME = Path.home()
+sys.path.insert(0, os.environ.get("RICE_SETTINGS_LIB", str(HOME / ".local/share/rice")))
+import rice_terminal_palette as palette  # noqa: E402
+
+THEME = Path(os.environ.get("RICE_THEME_HELPER", HOME / ".local/bin/rice-theme"))
+
+
+def reload_terminals():
+    for executable, sig in (("kitty", signal.SIGUSR1), ("ghostty", signal.SIGUSR2), ("foot", signal.SIGUSR1)):
+        try:
+            pids = subprocess.run(["pgrep", "-x", executable], capture_output=True, text=True, timeout=5).stdout.split()
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        for pid in pids:
+            try:
+                os.kill(int(pid), sig)
+            except (OSError, ValueError):
+                pass
+
+
+def print_palette(name):
+    item = palette.PALETTES[name]
+    current = palette.selected()
+    mark = " *" if current and current["name"] == name else ""
+    print(f"{item['label']} ({name}){mark}  {item['mode']}")
+    print(f"  background {item['bg']}  foreground {item['text']}  cursor {item['accent']}")
+    for index, color in enumerate(item["ansi"]):
+        if index == 8:
+            print()
+        red, green, blue = (int(color[i:i + 2], 16) for i in (1, 3, 5))
+        print(f"  \033[48;2;{red};{green};{blue}m      \033[0m {index:02d} {color}", end="")
+        if index in (3, 7, 11, 15):
+            print()
+    print()
+
+
+def list_palettes():
+    current = palette.selected()
+    active = current["name"] if current else "auto"
+    for name, item in palette.PALETTES.items():
+        star = "*" if name == active else " "
+        print(f"{star} {name:20s} {item['label']}")
+    print(f"  {'auto':20s} Follow the wallpaper (complementary palette, default)")
+
+
+def choose():
+    names = list(palette.PALETTES)
+    list_palettes()
+    print("\nEnter a number (or name); blank cancels:")
+    try:
+        value = input("> ").strip()
+    except EOFError:
+        return 1
+    if not value:
+        return 1
+    if value.isdigit():
+        index = int(value) - 1
+        if not 0 <= index < len(names):
+            print("No such palette", file=sys.stderr)
+            return 1
+        value = names[index]
+    return set_named(value)
+
+
+def set_named(name):
+    if name not in palette.PALETTES:
+        print("Unknown palette. Use rice-terminal-palette list.", file=sys.stderr)
+        return 1
+    root = palette.set_fixed(name)
+    reload_terminals()
+    print(f"Terminal palette set to {palette.PALETTES[name]['label']}. Files in {root}")
+    print("The selection is kept across wallpaper changes; use 'auto' to follow the wallpaper again.")
+    return 0
+
+
+def auto():
+    palette.set_auto()
+    if THEME.is_file():
+        result = subprocess.run([sys.executable, str(THEME), "apply", "--no-reload", "--force"],
+                                capture_output=True, text=True, timeout=90)
+        if result.returncode:
+            print("Palette reset, but the wallpaper colours could not be regenerated yet:", (result.stderr or result.stdout).strip(), file=sys.stderr)
+    reload_terminals()
+    print("Terminal palette follows the wallpaper again (complementary colours on every wallpaper change).")
+    return 0
+
+
+def status():
+    current = palette.selected()
+    if current:
+        print(json.dumps({"mode": "fixed", "name": current["name"], "label": palette.PALETTES[current["name"]]["label"]}))
+    else:
+        print(json.dumps({"mode": "auto", "description": "wallpaper complementary palette"}))
+    return 0
+
+
+def main():
+    action = sys.argv[1] if len(sys.argv) > 1 else "status"
+    if action in ("list", "ls"):
+        list_palettes()
+        return 0
+    if action in ("preview", "show") and len(sys.argv) > 2:
+        if sys.argv[2] not in palette.PALETTES:
+            print("Unknown palette. Use rice-terminal-palette list.", file=sys.stderr)
+            return 1
+        print_palette(sys.argv[2])
+        return 0
+    if action in ("set", "use") and len(sys.argv) > 2:
+        return set_named(sys.argv[2])
+    if action == "choose":
+        return choose()
+    if action == "auto":
+        return auto()
+    if action == "status":
+        return status()
+    print(__doc__.strip())
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as error:
+        print(json.dumps({"ok": False, "message": str(error)}))
+        sys.exit(1)

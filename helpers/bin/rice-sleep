@@ -1,0 +1,24 @@
+#!/bin/sh
+# Lock before sleep, then reveal the already-locked session on resume.
+# There is deliberately no dpms off/on dance here: the lock surface is already
+# active before suspend, and blanking the panel after resume caused a visible
+# last-frame -> half-drawn lock -> black flash.
+set -u
+lock=/home/tom/.local/bin/rice-lock
+dpms=/home/tom/.local/bin/rice-dpms
+
+case "${1:-}" in
+  pre)
+    "$lock" lock || true
+    sleep 0.2
+    "$dpms" off || true
+    ;;
+  post)
+    "$lock" lock || true
+    "$dpms" on || true
+    ;;
+  *)
+    echo "usage: rice-sleep pre|post" >&2
+    exit 2
+    ;;
+esac

@@ -274,7 +274,7 @@ Item {
                 id: handle
                 anchors.fill: parent
                 anchors.margins: 4
-                radius: root.atBottom ? height / 2 : 14
+                radius: root.atBottom ? height / 2 : Theme.radius
                 opacity: edgeHandle.reveal
                 scale: 0.82 + 0.18 * edgeHandle.reveal
                 color: Qt.rgba(Theme.panel.r, Theme.panel.g, Theme.panel.b, Math.min(0.95, Theme.panelAlpha + 0.16))

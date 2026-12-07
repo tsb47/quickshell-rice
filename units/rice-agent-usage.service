@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh OpenCode agent usage
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/home/tom/.local/bin/rice-agent usage --force
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=120

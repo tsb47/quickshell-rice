@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Native Firefox entry point, including this machine's private Intel VA-API driver.
+set -euo pipefail
+libdir="$HOME/.local/opt/intel-vaapi/usr/lib/x86_64-linux-gnu"
+if [[ ! -r /usr/lib/x86_64-linux-gnu/dri/iHD_drv_video.so && -r "$libdir/dri/iHD_drv_video.so" ]]; then
+    export LIBVA_DRIVERS_PATH="${LIBVA_DRIVERS_PATH:-$libdir/dri:/usr/lib/x86_64-linux-gnu/dri}"
+    export LD_LIBRARY_PATH="$libdir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+exec /usr/bin/firefox "$@"

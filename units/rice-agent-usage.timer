@@ -1,0 +1,11 @@
+[Unit]
+Description=Periodic OpenCode agent usage refresh
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=15min
+Persistent=true
+Unit=rice-agent-usage.service
+
+[Install]
+WantedBy=timers.target

@@ -40,7 +40,7 @@ Singleton {
     property string calendarStyle: preferences.calendar_style || "month"
     property string calendarTheme: preferences.calendar_theme || "filled"
     property string calendarWeekStart: preferences.calendar_week_start || "monday"
-    property int radius: 14
+    property int radius: 12
     property int smallRadius: 8
     readonly property int rowHeight: 34
     readonly property int controlHeight: 32

@@ -1,0 +1,80 @@
+#!/usr/bin/python3
+"""Interactive BlueZ agent; prompts are answered only by the visible UI."""
+import json
+import sys
+import dbus
+import dbus.service
+from dbus.mainloop.glib import DBusGMainLoop
+from gi.repository import GLib
+
+DBusGMainLoop(set_as_default=True)
+BUS=dbus.SystemBus()
+IFACE='org.bluez.Agent1'
+PATH='/org/rice/PairingAgent'
+
+def emit(value):print(json.dumps(value),flush=True)
+
+class Rejected(dbus.DBusException):_dbus_error_name='org.bluez.Error.Rejected'
+
+class Agent(dbus.service.Object):
+    pending=None
+    def prompt(self,kind,device,success,error,**details):
+        self.cancel()
+        self.pending=(kind,success,error)
+        emit({'kind':kind,'device':str(device),**details})
+    def cancel(self):
+        if self.pending:self.pending[2](Rejected('Cancelled'));self.pending=None
+    @dbus.service.method(IFACE,in_signature='o',out_signature='s',async_callbacks=('success','error'))
+    def RequestPinCode(self,device,success,error):self.prompt('pin',device,success,error)
+    @dbus.service.method(IFACE,in_signature='o',out_signature='u',async_callbacks=('success','error'))
+    def RequestPasskey(self,device,success,error):self.prompt('passkey',device,success,error)
+    @dbus.service.method(IFACE,in_signature='ou',out_signature='',async_callbacks=('success','error'))
+    def RequestConfirmation(self,device,passkey,success,error):self.prompt('confirm',device,success,error,code=f'{passkey:06}')
+    @dbus.service.method(IFACE,in_signature='o',out_signature='',async_callbacks=('success','error'))
+    def RequestAuthorization(self,device,success,error):self.prompt('authorize',device,success,error)
+    @dbus.service.method(IFACE,in_signature='os',out_signature='',async_callbacks=('success','error'))
+    def AuthorizeService(self,device,uuid,success,error):self.prompt('authorize',device,success,error,service=str(uuid))
+    @dbus.service.method(IFACE,in_signature='os',out_signature='')
+    def DisplayPinCode(self,device,pincode):emit({'kind':'display','code':str(pincode)})
+    @dbus.service.method(IFACE,in_signature='ouq',out_signature='')
+    def DisplayPasskey(self,device,passkey,entered):emit({'kind':'display','code':f'{passkey:06}','entered':int(entered)})
+    @dbus.service.method(IFACE,in_signature='',out_signature='')
+    def Cancel(self):self.cancel();emit({'kind':''})
+    @dbus.service.method(IFACE,in_signature='',out_signature='')
+    def Release(self):self.cancel();loop.quit()
+    def answer(self,line):
+        if not self.pending:return
+        kind,success,error=self.pending
+        try:
+            value=json.loads(line)
+            if not value.get('accept'):raise ValueError('Pairing declined')
+            if kind=='pin':
+                code=str(value.get('value',''))
+                if not 1<=len(code)<=16:raise ValueError('PIN must contain 1–16 characters')
+                success(code)
+            elif kind=='passkey':
+                code=str(value.get('value',''))
+                if not code.isdigit() or len(code)>6:raise ValueError('Enter up to six digits')
+                success(dbus.UInt32(int(code)))
+            else:success()
+        except Exception as e:error(Rejected(str(e)))
+        self.pending=None;emit({'kind':''})
+
+agent=Agent(BUS,PATH)
+manager=dbus.Interface(BUS.get_object('org.bluez','/org/bluez'),'org.bluez.AgentManager1')
+loop=GLib.MainLoop()
+def incoming(source,condition):
+    line=sys.stdin.readline()
+    if not line:agent.cancel();loop.quit();return False
+    agent.answer(line);return True
+
+try:
+    manager.RegisterAgent(PATH,'KeyboardDisplay');manager.RequestDefaultAgent(PATH)
+    emit({'kind':'ready'})
+    GLib.io_add_watch(sys.stdin,GLib.IO_IN|GLib.IO_HUP,incoming)
+    loop.run()
+except Exception as e:emit({'kind':'error','message':str(e)})
+finally:
+    agent.cancel()
+    try:manager.UnregisterAgent(PATH)
+    except dbus.DBusException:pass

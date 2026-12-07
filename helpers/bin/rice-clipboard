@@ -1,0 +1,6 @@
+#!/bin/sh
+# Pick a cliphist entry in fuzzel and put it back on the clipboard.
+set -eu
+entry=$(cliphist list | fuzzel --dmenu --prompt "Clipboard  " --width 70) || exit 0
+[ -n "$entry" ] || exit 0
+printf '%s\n' "$entry" | cliphist decode | wl-copy

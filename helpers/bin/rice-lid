@@ -1,0 +1,135 @@
+#!/usr/bin/python3
+"""Laptop lid handler: suspend on lid close, restore the panel on lid open.
+
+Reads the kernel switch state via EVIOCGSW (works even while a compositor holds
+the evdev node) and polls at 2.5 Hz. Suspends through the same secure lock path
+the rest of the rice uses, so closing the lid locks before sleeping.
+"""
+import fcntl
+import os
+from pathlib import Path
+import signal
+import struct
+import subprocess
+import sys
+import time
+
+RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"))
+STATE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "rice"
+LOG = STATE / "lid.log"
+LOCK = Path.home() / ".local/bin/rice-lock"
+DPMS = Path.home() / ".local/bin/rice-dpms"
+EVIOCGSW = 0x80000000 | (8 << 16) | (ord("E") << 8) | 0x1B
+POLL = 0.4
+_running = True
+
+
+def log(message):
+    try:
+        STATE.mkdir(parents=True, exist_ok=True)
+        if LOG.exists() and LOG.stat().st_size > 65536:
+            LOG.write_text("")
+        with LOG.open("a") as stream:
+            stream.write(time.strftime("%Y-%m-%d %H:%M:%S ") + message + "\n")
+    except OSError:
+        pass
+
+
+def session_env():
+    env = os.environ.copy()
+    if not env.get("WAYLAND_DISPLAY"):
+        for name in ("wayland-1", "wayland-0"):
+            if (RUNTIME / name).exists():
+                env["WAYLAND_DISPLAY"] = name
+                break
+    if not env.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        try:
+            for entry in (RUNTIME / "hypr").iterdir():
+                if (entry / ".socket.sock").exists() or (entry / ".socket2.sock").exists():
+                    env["HYPRLAND_INSTANCE_SIGNATURE"] = entry.name
+                    break
+        except OSError:
+            pass
+    return env
+
+
+def lid_event():
+    try:
+        blocks = Path("/proc/bus/input/devices").read_text().split("\n\n")
+    except OSError:
+        return None
+    for block in blocks:
+        if 'Name="Lid Switch"' not in block:
+            continue
+        for line in block.splitlines():
+            if line.startswith("H: Handlers="):
+                for token in line.split("=", 1)[1].split():
+                    if token.startswith("event"):
+                        return "/dev/input/" + token
+    return None
+
+
+def lid_closed(fd):
+    buf = bytearray(8)
+    fcntl.ioctl(fd, EVIOCGSW, buf, True)
+    return bool(int.from_bytes(buf, "little") & 1)
+
+
+def run(script, *args):
+    try:
+        subprocess.run([str(script), *args], env=session_env(),
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, timeout=30)
+    except (OSError, subprocess.SubprocessError) as error:
+        log(f"{script.name} {' '.join(args)} failed: {error}")
+
+
+def stop(_signum, _frame):
+    global _running
+    _running = False
+
+
+def main():
+    if len(sys.argv) > 1 and sys.argv[1] != "watch":
+        print("usage: rice-lid watch", file=sys.stderr)
+        return 2
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+    event = lid_event()
+    if not event:
+        log("lid switch not found")
+        return 1
+    try:
+        fd = os.open(event, os.O_RDONLY | os.O_NONBLOCK)
+    except OSError as error:
+        log(f"cannot open {event}: {error}")
+        return 1
+    try:
+        last = lid_closed(fd)
+    except OSError:
+        last = False
+    log(f"watching {event}; lid {'closed' if last else 'open'}")
+    while _running:
+        time.sleep(POLL)
+        try:
+            now = lid_closed(fd)
+        except OSError:
+            continue
+        if now == last:
+            continue
+        last = now
+        if now:
+            log("lid closed; locking and suspending")
+            run(LOCK, "suspend")
+        else:
+            log("lid opened; restoring display")
+            run(DPMS, "on")
+    os.close(fd)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit(0)

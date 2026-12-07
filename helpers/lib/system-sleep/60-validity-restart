@@ -1,0 +1,52 @@
+#!/bin/sh
+# Reinitialise the Validity 0092 sensor after resume from S3.
+#
+# Keep open-fprintd alive: restarting it invalidates the lock screen's device
+# handle. Clear its suspended flag, power-cycle the sensor's USB port so the
+# device truly re-enumerates, restart only the sensor driver, then wait until
+# it is registered before user.slice thaws. This avoids Hyprlock's VerifyStart
+# racing a half-initialised device after resume.
+[ "${1:-}" = "post" ] || exit 0
+
+# Clear open-fprintd's suspended state without replacing the daemon.
+timeout 3 /usr/bin/python3 /usr/lib/open-fprintd/resume.py >/dev/null 2>&1 || true
+
+find_port() {
+    for d in /sys/bus/usb/devices/*; do
+        [ -f "$d/idVendor" ] && [ -f "$d/idProduct" ] || continue
+        [ "$(cat "$d/idVendor" 2>/dev/null)" = "138a" ] || continue
+        [ "$(cat "$d/idProduct" 2>/dev/null)" = "0092" ] || continue
+        case "$(basename "$d")" in *:*) continue ;; esac
+        name=$(basename "$d")          # e.g. 1-6
+        bus=${name%%-*}                # 1
+        port=${name##*-}               # 6
+        echo "/sys/bus/usb/devices/usb${bus}/${bus}-0:1.0/usb${bus}-port${port}"
+        return 0
+    done
+    return 1
+}
+
+# Power-cycle the sensor so its TLS state is rebuilt after S3. Without this,
+# the driver can open the device but captures fail with a TLS/version error.
+port=$(find_port || true)
+if [ -n "${port:-}" ] && [ -w "$port/disable" ]; then
+    echo 1 > "$port/disable" 2>/dev/null || true
+    sleep 1
+    echo 0 > "$port/disable" 2>/dev/null || true
+    sleep 2
+fi
+
+systemctl restart python3-validity.service >/dev/null 2>&1 || true
+
+i=0
+while [ "$i" -lt 50 ]; do
+    if timeout 1 busctl --system call net.reactivated.Fprint \
+        /net/reactivated/Fprint/Device/0 \
+        net.reactivated.Fprint.Device ListEnrolledFingers s "" \
+        >/dev/null 2>&1; then
+        exit 0
+    fi
+    i=$((i + 1))
+    sleep 0.2
+done
+exit 0

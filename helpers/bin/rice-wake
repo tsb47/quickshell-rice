@@ -1,0 +1,17 @@
+#!/bin/sh
+# Short power-press policy: make sure the session is locked, then wake the
+# display. This is safe to run on the key event that wakes the machine too.
+set -u
+lock=/home/tom/.local/bin/rice-lock
+dpms=/home/tom/.local/bin/rice-dpms
+
+locked=$("$lock" status 2>/dev/null | /usr/bin/python3 -c 'import json,sys
+try:
+    print("true" if json.load(sys.stdin).get("active") else "false")
+except Exception:
+    print("false")' 2>/dev/null || echo false)
+
+if [ "$locked" != "true" ]; then
+    "$lock" lock >/dev/null 2>&1 || true
+fi
+"$dpms" on >/dev/null 2>&1 || true

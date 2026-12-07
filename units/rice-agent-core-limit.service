@@ -1,0 +1,11 @@
+[Unit]
+Description=Raise the Hyprland core limit for crash diagnosis
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'pid=$(pgrep -x Hyprland | head -1); [ -n "$pid" ] && /usr/bin/prlimit --pid "$pid" --core=unlimited:unlimited || true'
+
+[Install]
+WantedBy=graphical-session.target

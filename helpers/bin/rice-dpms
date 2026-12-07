@@ -1,0 +1,11 @@
+#!/bin/sh
+# Lua-era DPMS dispatch wrapper used by hypridle and the desktop UI.
+# Turning the display off locks first, so every wake path (keyboard, mouse,
+# lid, short power press) lands on the fingerprint lock screen.
+set -u
+case "${1:-toggle}" in
+  off) /home/tom/.local/bin/rice-lock lock >/dev/null 2>&1 || true ;;
+  on|toggle) ;;
+  *) echo "usage: rice-dpms [on|off|toggle]" >&2; exit 2 ;;
+esac
+exec /usr/bin/hyprctl dispatch "hl.dsp.dpms {${1:-toggle}}"

@@ -1,0 +1,79 @@
+#!/bin/sh
+# Start the native Quickshell rice. Safe to run again after a reload.
+# Usage: rice-start [--restart]
+#   --restart  replace a running Quickshell instance (used by Super+Shift+M)
+set -u
+
+home=${HOME:?}
+PATH="$home/.local/bin:/usr/local/bin:/usr/bin:/bin"
+export PATH
+state="$home/.local/state/rice"
+default_wall="$home/Pictures/wallpapers/a_black_sand_beach_with_waves_and_clouds_above.jpg"
+wall="$default_wall"
+shell_dir="$home/.config/quickshell/rice"
+shell_log="$state/quickshell.log"
+mkdir -p "$state" "$home/Pictures/Screenshots"
+
+log="$state/session.log"
+exec >>"$log" 2>&1
+echo "--- $(date -Is) rice-start $*"
+
+# Make the Wayland session visible to user services and portals.
+systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE 2>/dev/null || true
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE 2>/dev/null || true
+
+# Start only after the session environment is imported. The controller delays
+# Firefox warm-up and honours explicit quit/resource-release requests.
+if systemctl --user is-enabled --quiet rice-browser-standby.service 2>/dev/null; then
+  systemctl --user start --no-block rice-browser-standby.service || true
+fi
+
+# Wallpaper daemon. awww persists between bars. Prefer the Stage choice.
+if [ -f "$home/.config/rice/look.json" ] && command -v python3 >/dev/null 2>&1; then
+  chosen=$(python3 -c 'import json,sys
+try:
+    print(json.load(open(sys.argv[1])).get("wallpaper", ""))
+except Exception:
+    pass' "$home/.config/rice/look.json" 2>/dev/null)
+  if [ -n "$chosen" ] && [ -f "$chosen" ]; then
+    wall="$chosen"
+  fi
+fi
+if ! pgrep -x awww-daemon >/dev/null 2>&1; then
+  setsid awww-daemon >>"$state/awww.log" 2>&1 &
+fi
+sleep 0.4
+if [ -f "$wall" ]; then
+  awww img "$wall" >>"$state/awww.log" 2>&1 || true
+fi
+
+# Native bar and popovers. Quickshell reloads edited QML itself; --restart
+# replaces the process so a broken layout can be recovered from a keybinding.
+if [ "${1:-}" = "--restart" ]; then
+  pkill -f "^qs -p $shell_dir$" >/dev/null 2>&1 || true
+  sleep 0.5
+fi
+if ! pgrep -f "^qs -p $shell_dir$" >/dev/null 2>&1; then
+  # Hosted Ryoku widgets need their installed QML modules and matching Qt extras.
+  native="$home/.local/share/ryoku-native"
+  # Ryoku's compiled SystemMonitor probes absent GPU/fan sysfs nodes and emits an
+  # uncategorized Qt warning on every sample (~1.3/s). Silencing the default
+  # warning category stops that flood; Quickshell and QML warnings are
+  # categorized (quickshell.*, scene, qt.*) and stay visible.
+  QML_IMPORT_PATH="$native/qml:$native/qt/usr/lib/x86_64-linux-gnu/qt6/qml:$native/runtime/shell/quickshell${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}" \
+  LD_LIBRARY_PATH="$native/qt/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  RYOKU_SHELL_DIR="$native/runtime/shell" \
+  QT_LOGGING_RULES="default.warning=false${QT_LOGGING_RULES:+;$QT_LOGGING_RULES}" \
+  PATH="$PATH:$native/bin:$native/runtime/shell/scripts" \
+  setsid qs -p "$shell_dir" >>"$shell_log" 2>&1 &
+fi
+
+# Notifications (swaync.service is intentionally masked; run it per session).
+if ! pgrep -x swaync >/dev/null 2>&1; then
+  setsid swaync >>"$state/swaync.log" 2>&1 &
+fi
+
+# Waybar and Blueman are intentionally not started; Quickshell owns the bar,
+# Bluetooth and power entry points. hypridle and cliphist are user services.
+systemctl --user start --no-block rice-theme-watch.service 2>/dev/null || true
+exit 0

@@ -1,0 +1,7 @@
+# Wake the laptop from S3 with the internal keyboard/touchpad, a USB HID
+# keyboard/mouse, or the Bluetooth controller. The fingerprint sensor and
+# cameras are deliberately left alone so they cannot wake the machine by
+# accident.
+ACTION=="add|change", SUBSYSTEM=="serio", KERNEL=="serio[0-4]", ATTR{power/wakeup}="enabled"
+ACTION=="add|change", SUBSYSTEM=="usb", ENV{ID_USB_INTERFACES}=="*0301*", ATTR{power/wakeup}="enabled"
+ACTION=="add|change", SUBSYSTEM=="usb", ATTR{idVendor}=="8087", ATTR{idProduct}=="0a2b", ATTR{power/wakeup}="enabled"

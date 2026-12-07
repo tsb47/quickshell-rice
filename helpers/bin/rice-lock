@@ -1,0 +1,99 @@
+#!/usr/bin/python3
+"""Desktop-themed Hyprlock; suspend only after compositor-confirmed locking."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import time
+
+HOME = Path.home()
+PROBE = Path('/home/tom/.local/share/ryoku-native/bin/ryoku-lock-state')
+STOCK_CONFIG = Path('/usr/share/hypr/hyprlock.conf')
+THEMED_CONFIG = Path(os.environ.get('XDG_CONFIG_HOME',HOME/'.config'))/'rice/theme/hyprlock.conf'
+CONFIG = THEMED_CONFIG if THEMED_CONFIG.is_file() else STOCK_CONFIG
+
+def secure():
+    result = subprocess.run([str(PROBE)], capture_output=True, text=True, timeout=4)
+    if result.returncode: raise RuntimeError('Cannot verify compositor lock state.')
+    value = json.loads(result.stdout).get('locked')
+    if type(value) is not bool: raise RuntimeError('Invalid compositor lock state.')
+    return value
+
+def acquire():
+    if secure(): return
+    env = os.environ.copy()
+    # Match the generated clock's snapshot without delaying secure locking for
+    # image processing. The theme watcher prepares all visual assets beforehand.
+    try:
+        with CONFIG.with_name('lockscreen-state.json').open() as snapshot:
+            theme = json.loads(snapshot.read(16384))
+        if isinstance(theme, dict) and theme.get('clockZone') == 'utc': env['TZ'] = 'UTC'
+    except (OSError, ValueError): pass
+    for key in ('__QUICKSHELL_CRASH_INFO_FD','__QUICKSHELL_CRASH_ID'): env.pop(key,None)
+    state = HOME / '.local/state/rice'
+    state.mkdir(parents=True, exist_ok=True)
+    with (state / 'hyprlock.log').open('a') as log:
+        process = subprocess.Popen(['/usr/bin/hyprlock','--config',str(CONFIG),'--immediate-render','--no-fade-in','--grace','0'],env=env,stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
+    deadline = time.monotonic() + 12
+    while time.monotonic() < deadline:
+        if secure(): return
+        if process.poll() is not None: raise RuntimeError('Hyprlock exited before the compositor confirmed locking.')
+        time.sleep(.15)
+    raise RuntimeError('Secure locking was not confirmed; suspend was not requested. The locker has been left running.')
+
+def switch_user():
+    state = HOME / '.local/state/rice'
+    state.mkdir(parents=True, exist_ok=True)
+    log = (state / 'lock-switch.log').open('a')
+    try:
+        candidates = []
+        if shutil.which('dm-tool'):
+            candidates.append(['dm-tool', 'switch-to-greeter'])
+        if shutil.which('gdmflexiserver'):
+            candidates.append(['gdmflexiserver'])
+        session = os.environ.get('XDG_SESSION_ID', '')
+        if session:
+            candidates.append(['loginctl', 'terminate-session', session])
+        for cmd in candidates:
+            log.write('switch-user: ' + ' '.join(cmd) + '\n'); log.flush()
+            try:
+                result = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, timeout=8)
+            except (OSError, subprocess.TimeoutExpired) as error:
+                log.write('  failed: ' + str(error) + '\n'); log.flush(); continue
+            log.write('  exit ' + str(result.returncode) + '\n'); log.flush()
+            if result.returncode == 0:
+                return 0
+        log.write('switch-user: systemctl --user exit\n'); log.flush()
+        subprocess.run(['systemctl', '--user', 'exit'], stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, timeout=8)
+        return 0
+    finally:
+        log.close()
+
+def main():
+    action = sys.argv[1] if len(sys.argv)>1 else 'lock'
+    if action == 'ready':
+        if not (os.access('/usr/bin/hyprlock',os.X_OK) and CONFIG.is_file() and Path('/etc/pam.d/hyprlock').is_file()):raise RuntimeError('Hyprlock, its configuration, or its PAM service is missing.')
+        secure()
+        print(json.dumps({'provider':'hyprlock','config':str(CONFIG),'pam':'/etc/pam.d/hyprlock','ready':True}));return 0
+    if action == 'status':
+        locked = secure(); print(json.dumps({'active':locked,'secure':locked,'compositorLocked':locked,'provider':'hyprlock'})); return 0
+    if action == 'switch-user':
+        return switch_user()
+    if action not in ('lock','suspend'): raise RuntimeError('usage: rice-lock [lock|suspend|status|switch-user]')
+    runtime = Path(os.environ.get('XDG_RUNTIME_DIR',f'/run/user/{os.getuid()}'))
+    with (runtime/'rice-lock.lock').open('w') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        acquire()
+        if action == 'suspend':
+            # Let the lock surface reach the scanout before the panel powers down.
+            time.sleep(0.25)
+            subprocess.run(['systemctl','suspend'],check=True)
+    return 0
+
+if __name__ == '__main__':
+    try: sys.exit(main())
+    except (OSError,RuntimeError,subprocess.SubprocessError,ValueError) as error:
+        print('rice-lock: '+str(error),file=sys.stderr); sys.exit(1)

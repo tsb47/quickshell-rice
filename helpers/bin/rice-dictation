@@ -1,0 +1,93 @@
+#!/usr/bin/python3
+"""Compositor/bar controls for the existing Voxtype daemon."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import time
+
+
+def voxtype():
+    # Compositor shortcuts do not inherit the interactive shell's PATH.
+    # Prefer the same user installation used by voxtype.service.
+    local = Path.home() / '.local/bin/voxtype'
+    executable = str(local) if local.is_file() and os.access(local, os.X_OK) else shutil.which('voxtype')
+    if not executable:
+        raise ValueError('Voxtype executable not found in ~/.local/bin or PATH.')
+    return executable
+
+
+def status():
+    result = subprocess.run([voxtype(), 'status', '--format', 'json', '--extended'],
+                            capture_output=True, text=True, timeout=4)
+    try:
+        value = json.loads(result.stdout)
+        if not isinstance(value, dict):
+            raise ValueError('Invalid status')
+    except (ValueError, TypeError):
+        value = {'class': 'offline', 'alt': 'offline'}
+    return result.returncode, value
+
+
+def control(action):
+    active = subprocess.run(['systemctl', '--user', 'is-active', '--quiet', 'voxtype.service'],
+                            timeout=4).returncode == 0
+    if not active:
+        if action in ('stop', 'cancel'):
+            return 0
+        subprocess.run(['systemctl', '--user', 'start', 'voxtype.service'], check=True, timeout=12)
+    if action == 'cancel':
+        command = action
+    else:
+        # Service activation can precede PID/state creation and model readiness.
+        deadline = time.monotonic() + 8
+        while True:
+            code, value = status()
+            state = value.get('alt', 'offline')
+            if code == 0 and state in ('idle', 'recording'):
+                break
+            if state in ('transcribing', 'processing'):
+                raise ValueError('Still transcribing. Wait for completion or cancel first.')
+            if time.monotonic() >= deadline:
+                raise ValueError('Voxtype did not become ready. Check the dictation service and try again.')
+            time.sleep(.1)
+        command = ('stop' if state == 'recording' else 'start') if action == 'toggle' else action
+        if (command == 'start' and state == 'recording') or (command == 'stop' and state == 'idle'):
+            return 0
+    result = subprocess.run([voxtype(), 'record', command], capture_output=True, text=True, timeout=8)
+    if result.returncode:
+        raise ValueError((result.stderr or result.stdout).strip()[:250] or 'The dictation command failed.')
+    return 0
+
+
+def main():
+    action = sys.argv[1] if len(sys.argv) > 1 else 'status'
+    if action == 'status':
+        code, value = status()
+        print(json.dumps(value))
+        return code
+    if action not in ('toggle', 'start', 'stop', 'cancel'):
+        raise ValueError('usage: rice-dictation [toggle|start|stop|cancel|status]')
+    # Prevent double-clicks and overlapping keyboard/UI startup requests.
+    with (Path(os.environ['XDG_RUNTIME_DIR']) / 'rice-dictation-command.lock').open('a') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise ValueError('A dictation command is already in progress. Please wait.')
+        return control(action)
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        message = str(error)[:250]
+        print('rice-dictation: ' + message, file=sys.stderr)
+        try:
+            subprocess.run(['notify-send', '-a', 'rice', 'Dictation unavailable', message], timeout=3, check=False)
+        except (OSError, subprocess.SubprocessError):
+            pass
+        sys.exit(1)

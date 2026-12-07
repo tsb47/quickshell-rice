@@ -1,0 +1,8 @@
+[Unit]
+Description=Rotate desktop diagnostic logs
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/logrotate --state %h/.local/state/rice/logrotate.status %h/.config/rice/logrotate.conf
+Nice=19
+IOSchedulingClass=idle

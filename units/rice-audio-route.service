@@ -1,0 +1,13 @@
+[Unit]
+Description=Route playback to newly connected Bluetooth headphones
+After=pipewire-pulse.service wireplumber.service
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/rice-audio-watch
+Restart=on-failure
+RestartSec=3
+Nice=5
+
+[Install]
+WantedBy=default.target

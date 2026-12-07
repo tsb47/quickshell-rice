@@ -1,0 +1,94 @@
+#!/usr/bin/python3
+"""Wallpaper colours: event-driven updates with a slow reconciliation fallback."""
+import argparse
+import ctypes
+import json
+import os
+from pathlib import Path
+import select
+import struct
+import sys
+import subprocess
+import time
+
+sys.path.insert(0,os.environ.get('RICE_THEME_LIB',str(Path.home()/'.local/share/rice')))
+from rice_palette import extract
+from rice_theme import ThemeEngine,command
+
+
+def watch(engine):
+    libc=ctypes.CDLL(None,use_errno=True)
+    libc.inotify_init1.argtypes=[ctypes.c_int];libc.inotify_init1.restype=ctypes.c_int
+    libc.inotify_add_watch.argtypes=[ctypes.c_int,ctypes.c_char_p,ctypes.c_uint32];libc.inotify_add_watch.restype=ctypes.c_int
+    fd=libc.inotify_init1(os.O_NONBLOCK|os.O_CLOEXEC)
+    if fd<0:raise OSError(ctypes.get_errno(),'Could not start the wallpaper watcher')
+    watches={}
+    cache=Path(os.environ.get('XDG_CACHE_HOME',Path.home()/'.cache'))/'awww'
+    def attach():
+        directories=[engine.look.parent]
+        if cache.exists():directories += [cache]+[p for p in cache.rglob('*') if p.is_dir()]
+        for directory in directories:
+            if str(directory) in watches.values():continue
+            wd=libc.inotify_add_watch(fd,os.fsencode(directory),0x00000008|0x00000080|0x00000100|0x00000800)
+            if wd>=0:watches[wd]=str(directory)
+    attach()
+    pending=False
+    try:
+        initial=engine.apply(sync_look=True);pending=initial.get('deferred',False)
+    except Exception as error:
+        print('Initial colour sync:',error,flush=True)
+    try:
+        while True:
+            readable,_,_=select.select([fd],[],[],5 if pending else 30)
+            sync=not readable;needed=pending or not readable
+            if readable:
+                deadline=time.monotonic()+.35
+                while True:
+                    try:data=os.read(fd,65536)
+                    except BlockingIOError:data=b''
+                    offset=0
+                    while offset+16<=len(data):
+                        wd,mask,cookie,length=struct.unpack_from('iIII',data,offset);offset+=16
+                        name=os.fsdecode(data[offset:offset+length].split(b'\0',1)[0]);offset+=length
+                        folder=watches.get(wd,'')
+                        if folder==str(engine.look.parent):needed=needed or name=='look.json'
+                        elif folder.startswith(str(cache)):needed=True;sync=True
+                        if mask&0x00008000:watches.pop(wd,None)
+                    if time.monotonic()>=deadline:break
+                    select.select([fd],[],[],max(0,deadline-time.monotonic()))
+                attach()
+            if not needed:continue
+            try:
+                result=engine.apply(sync_look=sync)
+                pending=result.get('deferred',False) or result.get('stale',False)
+                if result.get('changedFiles'):print(json.dumps(result),flush=True)
+            except Exception as error:
+                print('Colour sync failed:',error,flush=True)
+                pending=False
+    finally:os.close(fd)
+
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument('action',choices=['apply','preview','watch','fonts'],nargs='?',default='apply')
+    parser.add_argument('--wallpaper')
+    parser.add_argument('--force',action='store_true')
+    parser.add_argument('--no-reload',action='store_true')
+    parser.add_argument('--sync-look',action='store_true')
+    parser.add_argument('--install',action='store_true')
+    args=parser.parse_args()
+    engine=ThemeEngine()
+    if args.action=='fonts':
+        ok,out,_=command(['fc-list','-f','%{family}\n'])
+        names=sorted({line.split(',')[0].strip() for line in out.splitlines() if line.strip()},key=str.casefold) if ok else []
+        print(json.dumps(names));return 0
+    if args.action=='watch':watch(engine);return 0
+    if args.action=='preview':
+        value=extract(args.wallpaper or engine.current_wallpaper(),engine.preferences(),engine.cache)
+    else:value=engine.apply(args.wallpaper,args.force,not args.no_reload,args.sync_look,args.install)
+    print(json.dumps(value));return 0
+
+if __name__=='__main__':
+    try:sys.exit(main())
+    except (OSError,RuntimeError,ValueError,subprocess.SubprocessError) as error:
+        print(json.dumps({'ok':False,'message':str(error)}));sys.exit(1)

@@ -1,0 +1,7 @@
+#!/usr/bin/python3
+"""Open the standalone live wallpaper picker."""
+import os
+import subprocess
+
+config = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "quickshell/rice")
+subprocess.run(["qs", "-p", config, "ipc", "call", "rice", "wallpapers"], check=False)

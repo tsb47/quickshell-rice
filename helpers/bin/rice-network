@@ -1,0 +1,63 @@
+#!/usr/bin/python3
+"""Saved connection / VPN management, addressed by NetworkManager UUID."""
+import json
+import re
+import subprocess
+import sys
+
+def run(*args):
+    p=subprocess.run(['nmcli',*args],text=True,capture_output=True,timeout=35)
+    if p.returncode:raise RuntimeError(p.stderr.strip() or p.stdout.strip())
+    return p.stdout.strip()
+
+def details():
+    rows=[]
+    for line in run('-t','-f','UUID,NAME,TYPE,DEVICE','connection','show').splitlines():
+        parts=re.split(r'(?<!\\):',line)
+        if len(parts)!=4:continue
+        uid,name,kind,device=[v.replace('\\:',':').replace('\\\\','\\') for v in parts]
+        rows.append({'uuid':uid,'name':name,'kind':kind,'device':device,'active':bool(device)})
+    active=next((r for r in rows if r['active']),None)
+    result={'ok':True,'connected':bool(active),'connection':'','device':'','ip':'','gateway':'','dns':[],'signal':None,'freq':'','band':''}
+    if not active:return result
+    result.update(connection=active['name'],device=active['device'])
+    try:
+        addresses=[];dns=[]
+        for line in run('-t','-f','IP4.ADDRESS,IP4.GATEWAY,IP4.DNS','device','show',active['device']).splitlines():
+            key,_,value=line.partition(':')
+            value=value.replace('\\:',':')
+            if key.startswith('IP4.ADDRESS'):addresses.append(value)
+            elif key=='IP4.GATEWAY':result['gateway']=value
+            elif key.startswith('IP4.DNS'):dns.append(value)
+        result['ip']=', '.join(addresses);result['dns']=dns
+    except Exception:pass
+    try:
+        for line in run('-t','-f','ACTIVE,SSID,SIGNAL,FREQ','device','wifi').splitlines():
+            parts=re.split(r'(?<!\\):',line)
+            if len(parts)>=4 and parts[0]=='yes':
+                result['signal']=int(parts[2]) if parts[2] else None;result['freq']=parts[3]
+                try:result['band']='5 GHz' if float(parts[3].split()[0])>4000 else '2.4 GHz'
+                except (ValueError,IndexError):pass
+                break
+    except Exception:pass
+    return result
+
+def main():
+    if sys.argv[1]=='details':
+        return details()
+    if sys.argv[1]=='list':
+        rows=[]
+        for line in run('-t','-f','UUID,NAME,TYPE,DEVICE','connection','show').splitlines():
+            parts=re.split(r'(?<!\\):',line)
+            if len(parts)!=4:continue
+            uid,name,kind,device=[v.replace('\\:',':').replace('\\\\','\\') for v in parts]
+            rows.append({'uuid':uid,'name':name,'kind':kind,'active':bool(device),'device':device})
+        return rows
+    action=sys.argv[1];uid=sys.argv[2]
+    if action not in ('up','down','delete') or not re.fullmatch(r'[a-fA-F0-9-]{36}',uid):raise ValueError('Invalid connection action')
+    run('connection',action,'uuid',uid)
+    return {'ok':True,'message':'Connection '+{'up':'activated','down':'disconnected','delete':'forgotten'}[action]}
+
+if __name__=='__main__':
+    try:print(json.dumps(main()))
+    except Exception as e:print(json.dumps({'ok':False,'message':str(e)}));sys.exit(1)

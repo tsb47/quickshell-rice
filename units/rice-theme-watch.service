@@ -1,0 +1,20 @@
+[Unit]
+Description=Synchronize wallpaper-derived application colours
+After=graphical-session.target
+PartOf=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+Type=simple
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/bin/rice-theme watch
+Restart=on-failure
+RestartSec=3
+Nice=5
+CPUWeight=25
+IOWeight=25
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,69 @@
+#!/usr/bin/python3
+"""Search desktop actions, workspaces and installed applications via Fuzzel."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+HOME = Path.home()
+BIN = HOME / '.local/bin'
+SHELL = HOME / '.config/quickshell/rice'
+
+
+def entries(apps=True):
+    result = []
+    def add(label, argv):
+        result.append({'label': label, 'argv': list(map(str, argv))})
+    ipc = ['qs', '-p', SHELL, 'ipc', 'call', 'rice']
+    for page, label in [('display','Screen setup · displays / dock'),('health','Desktop health'),('agenda','Calendar agenda'),('sound','Sound · volume / microphone'),('dictation','Dictation'),('network','Wi-Fi / Network / VPN'),('bluetooth','Bluetooth devices'),('power','Power & session'),('notifications','Notification preferences'),('lock','Lock screen preferences')]:
+        add('Settings · ' + label, ipc + ['configure', page])
+    for page, label in [('wallpaper','Wallpaper'),('bar','Bar layout'),('widgets','Desktop widgets'),('styles','Fonts & styles'),('history','Presets & history')]:
+        add('Design · ' + label, ipc + ['design', page])
+    add('Action · Quiet notifications for 30 minutes', [BIN / 'rice-notifications', 'quiet', '30'])
+    add('Action · Quiet notifications for 1 hour', [BIN / 'rice-notifications', 'quiet', '60'])
+    add('Action · Toggle drop-down terminal', [BIN / 'rice-dropdown'])
+    add('Action · Keyboard shortcuts', ipc + ['shortcuts'])
+    add('Action · Application launcher', [BIN / 'rice-launcher'])
+    for number in range(1, 11):
+        add('Workspace · ' + str(number), ['hyprctl', 'dispatch', 'hl.dsp.focus({workspace="' + str(number) + '"})'])
+    if apps:
+        from gi.repository import Gio
+        for app in sorted(Gio.AppInfo.get_all(), key=lambda app: app.get_display_name().casefold()):
+            filename = getattr(app, 'get_filename', lambda: None)()
+            if app.should_show() and filename:
+                label = app.get_display_name().replace('\n', ' ').replace('\t', ' ')
+                add('App · ' + label, ['gio', 'launch', filename])
+    return result
+
+
+def main():
+    rows = entries()
+    if len(sys.argv) > 1 and sys.argv[1] == '--list':
+        print(json.dumps(rows)); return
+    lock_status = subprocess.run([str(BIN / 'rice-lock'), 'status'], capture_output=True, text=True, timeout=5, check=True)
+    if any(json.loads(lock_status.stdout).get(key, True) for key in ('active', 'secure', 'compositorLocked')):
+        raise RuntimeError('Unlock normally before opening the command palette')
+    runtime = Path(os.environ['XDG_RUNTIME_DIR'])
+    with (runtime / 'rice-command-palette.lock').open('a') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return
+        subprocess.run(['qs', '-p', str(SHELL), 'ipc', 'call', 'rice', 'launcherSettings'], capture_output=True, timeout=3, check=True)
+        choice = subprocess.run(['fuzzel', '--dmenu', '--index', '--prompt', 'Desktop > ', '--lines', '12'], input='\n'.join(row['label'] for row in rows), capture_output=True, text=True)
+        if choice.returncode != 0:
+            return
+        index = int(choice.stdout.strip())
+        if not 0 <= index < len(rows):
+            raise ValueError('Invalid command selection')
+        subprocess.Popen(rows[index]['argv'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except Exception as error:
+        print('rice-command-palette: ' + str(error), file=sys.stderr)
+        sys.exit(1)

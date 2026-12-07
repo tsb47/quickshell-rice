@@ -9,7 +9,7 @@ Rectangle {
     signal picked(string id)
     readonly property color previewSurface: draft.theme_bar_override ? draft.bar_background : Theme.panel
     readonly property color previewFill: Qt.rgba(previewSurface.r, previewSurface.g, previewSurface.b, draft.bar_opacity)
-    readonly property real previewRadius: Math.min(12, draft.bar_link_windows ? draft.rounding : draft.bar_radius)
+    readonly property real previewRadius: Math.min(Theme.windowRadius, draft.bar_link_windows ? draft.rounding : draft.bar_radius)
 
     Layout.fillWidth: true
     implicitHeight: 42

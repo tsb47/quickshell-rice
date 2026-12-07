@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Ordinary GUI terminals share Kitty's renderer/font cache. Native Kitty remains
+# available for custom configurations, remote-control commands and utilities.
+set -uo pipefail
+REAL="${RICE_TERMINAL_REAL:-$HOME/.local/kitty.app/bin/kitty}"
+if [[ ! -x $REAL ]]; then REAL=$(command -v kitty || true); fi
+GROUP="${RICE_TERMINAL_GROUP:-rice-terminals}"
+
+[[ -x $REAL ]] || { printf 'rice-terminal: missing Kitty executable: %s\n' "$REAL" >&2; exit 127; }
+if [[ ${RICE_TERMINAL_SHARED:-1} == 0 ]]; then exec "$REAL" "$@"; fi
+
+# Inspect only Kitty options; flags belonging to the child command are untouched.
+arguments=("$@")
+for ((index=0; index<${#arguments[@]}; index++)); do
+    case "${arguments[index]}" in
+        +*|@|--help|-h|--version|-v|--debug*|--config|--config=*|-c|--override|--override=*|-o|--class|--class=*|--app-id|--app-id=*|--session|--session=*|--listen-on|--listen-on=*|--single-instance|--single-instance=*|-1|--instance-group|--instance-group=*)
+            exec "$REAL" "$@" ;;
+        -e|--) break ;;
+        --title|-T|--directory|-d|--working-directory)
+            (( index + 1 < ${#arguments[@]} )) || exec "$REAL" "$@"
+            index=$((index + 1)) ;;
+        --title=*|--directory=*|--working-directory=*) ;;
+        -*) exec "$REAL" "$@" ;;
+        *) break ;;
+    esac
+done
+
+exec "$REAL" --single-instance --instance-group "$GROUP" --wait-for-single-instance-window-close "$@"
