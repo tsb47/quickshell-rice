@@ -22,6 +22,7 @@ Controls.AbstractButton {
     // Set while a bar dialog covers this button; the popover already explains
     // the control, so a tooltip would only obscure it.
     property bool tooltipBlocked: false
+    property string hoverStyle: ""
     signal rightClicked
     signal middleClicked
     signal scrolled(real delta)
@@ -48,6 +49,39 @@ Controls.AbstractButton {
             ColorAnimation {
                 duration: Motion.duration(65)
             }
+        }
+        Rectangle {
+            id: hoverLayer
+            anchors.fill: parent
+            radius: root.hoverStyle === "pill" || root.hoverStyle === "glow" ? height / 2 : Theme.smallRadius
+            color: root.hovered ? Theme.barHoverFill(root.hoverStyle) : "transparent"
+            border.width: root.hovered && (root.hoverStyle === "pill" || root.hoverStyle === "glow") ? 1 : 0
+            border.color: Theme.accentFill(0.38)
+            Behavior on color {
+                ColorAnimation {
+                    duration: Motion.duration(65)
+                }
+            }
+        }
+        Rectangle {
+            visible: root.hovered && root.hoverStyle === "underline"
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 2
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 14
+            height: 2
+            radius: 1
+            color: root.accent
+        }
+        Rectangle {
+            visible: root.hovered && root.hoverStyle === "dot"
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 4
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 3
+            height: 3
+            radius: 1.5
+            color: root.accent
         }
         Rectangle {
             visible: root.occupied && !root.active

@@ -71,16 +71,18 @@ Card {
                 root.bar.ui.close();
             }
         }
-        MenuRow {
-            visible: root.moduleId === "clock"
-            width: parent.width
-            text: "Cycle clock format"
-            symbol: "clock"
-            onClicked: {
-                const widget = root.bar.targetFor("clock");
-                if (widget && widget.cycleClock)
-                    widget.cycleClock();
-                root.bar.ui.close();
+        Repeater {
+            model: root.moduleId === "clock" ? ModuleSettings.clockFormats : []
+            MenuRow {
+                required property var modelData
+                width: parent.width
+                text: modelData.label
+                symbol: "clock"
+                active: ModuleSettings.clockFormat(ModuleSettings.options("clock", root.bar.options)) === modelData.value
+                onClicked: {
+                    ModuleSettings.setClockFormat(root.bar.settings, modelData.value);
+                    root.bar.ui.close();
+                }
             }
         }
         MenuRow {

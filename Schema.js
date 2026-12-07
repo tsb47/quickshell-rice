@@ -32,6 +32,7 @@ var defaults = {
     "bar_position": "top",
     "bar_height": 38,
     "bar_radius": 12,
+    "bar_hover_style": "soft",
     "bar_margin_x": 12,
     "bar_margin_y": 8,
     "bar_opacity": 1,

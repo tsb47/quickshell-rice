@@ -53,6 +53,16 @@ Singleton {
         return isFinite(value) ? Math.max(0, Math.min(32, Math.round(value))) : 12;
     }
     readonly property int windowRadius: radiusLinked ? linkedRadius : interfaceRadius
+    readonly property string barHoverStyle: preferences.bar_hover_style || "soft"
+    function barHoverFill(style) {
+        if (style === "soft")
+            return ink(0.08);
+        if (style === "accent" || style === "pill")
+            return accentFill(0.12);
+        if (style === "glow")
+            return accentFill(0.09);
+        return "transparent";
+    }
     readonly property int radius: windowRadius
     readonly property int smallRadius: Math.min(8, windowRadius)
     readonly property int rowHeight: 34

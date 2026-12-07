@@ -45,6 +45,7 @@ BASE_DEFAULTS = {'wallpaper': '',
  'bar_position': 'top',
  'bar_height': 38,
  'bar_radius': 12,
+ 'bar_hover_style': 'soft',
  'bar_margin_x': 12,
  'bar_margin_y': 8,
  'bar_opacity': 1,
@@ -265,7 +266,7 @@ def clean(data):
     for key in ('wallpaper_favourites','wallpaper_recent'):
         look[key]=list(dict.fromkeys(p for p in look[key] if isinstance(p,str)))[:200] if isinstance(look[key],list) else []
     look['theme_source']=round(clamp(look['theme_source'],0,4,0))
-    for key,options in {'theme_mode':('auto','dark','light'),'theme_variant':('tonal','vibrant','expressive','muted'),'launcher_style':('desktop','compact','comfortable','spotlight','minimal','wide'),'launcher_theme':('wallpaper','glass','contrast','light','monochrome'),'launcher_position':('auto','center','top'),'launcher_font':('mono','interface'),'calendar_style':('month','compact','week'),'calendar_theme':('filled','outline','soft'),'calendar_week_start':('monday','sunday')}.items():
+    for key,options in {'theme_mode':('auto','dark','light'),'theme_variant':('tonal','vibrant','expressive','muted'),'launcher_style':('desktop','compact','comfortable','spotlight','minimal','wide'),'launcher_theme':('wallpaper','glass','contrast','light','monochrome'),'launcher_position':('auto','center','top'),'launcher_font':('mono','interface'),'calendar_style':('month','compact','week'),'calendar_theme':('filled','outline','soft'),'calendar_week_start':('monday','sunday'),'bar_hover_style':('none','soft','accent','pill','underline','dot','glow')}.items():
         if look[key] not in options:look[key]=base[key]
     for key in ('ui_font_family','mono_font_family'):
         if not isinstance(look[key],str) or not re.fullmatch(r'[\w .+\-]{1,100}',look[key]):look[key]=base[key]
@@ -324,7 +325,7 @@ def clean(data):
             elif key == "location" and name == "weather": options[name][key] = str(value).replace("\n", " ").strip()[:120]
             elif key == "refreshMinutes" and name == "weather": options[name][key] = round(clamp(value, 5, 60, 15))
             elif key in ("base", "step"): options[name][key] = round(clamp(value,1,10,4 if key=="base" else 5))
-            elif key=='style' and name=='workspaces':options[name][key]=value if value in ('minimal','numbers','dots','pills','underline') else 'minimal'
+            elif key=='style' and name=='workspaces':options[name][key]=value if value in ('minimal','numbers','dots','pills','underline','dashes','greek','kanji','omarchy','inverted','accent','outline','bracket','grow','carousel') else 'minimal'
             elif key=='style' and name=='clock':options[name][key]=value if value in ('digital','stacked','analog') else 'digital'
     look["bar_widget_settings"] = options
     widgets, ids = [], set()

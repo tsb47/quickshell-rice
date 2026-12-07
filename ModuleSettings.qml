@@ -7,6 +7,60 @@ import "SettingsIndex.js" as SettingsIndex
 Singleton {
     id: root
     property var definitions: ({})
+    readonly property var workspaceStyles: [
+        {
+            label: "Numbers (minimal)",
+            value: "numbers"
+        },
+        {
+            label: "Accent text (minimal)",
+            value: "accent"
+        },
+        {
+            label: "Hairline outline (minimal)",
+            value: "outline"
+        },
+        {
+            label: "Brackets (minimal)",
+            value: "bracket"
+        },
+        {
+            label: "Underline",
+            value: "underline"
+        },
+        {
+            label: "Minimal marks",
+            value: "minimal"
+        },
+        {
+            label: "Dots",
+            value: "dots"
+        },
+        {
+            label: "Dashes · Ryoku",
+            value: "dashes"
+        },
+        {
+            label: "Outlined pills",
+            value: "pills"
+        },
+        {
+            label: "Greek letters · Ryoku",
+            value: "greek"
+        },
+        {
+            label: "Kanji numbers · Ryoku",
+            value: "kanji"
+        },
+        {
+            label: "Workspace glyph · Omarchy",
+            value: "omarchy"
+        },
+        {
+            label: "Inverted selection",
+            value: "inverted"
+        }
+    ]
     readonly property var clockFormats: [
         {
             label: "24-hour time",
@@ -251,7 +305,7 @@ Singleton {
     function actions(id) {
         return ({
                 audio: "Left: sound controls · Scroll: volume · Middle: mute",
-                clock: "Left: calendar · Right: next enabled format",
+                clock: "Left: calendar · Right: style menu · Middle: cycle format",
                 workspaces: "Click: switch workspace · Scroll: previous/next · Right: options",
                 dictation: "Left: start/stop · While processing: controls",
                 notifications: "Left: notification history · Middle: Do Not Disturb",

@@ -356,28 +356,7 @@ Item {
                         Choice {
                             visible: root.selected === "workspaces"
                             value: root.options.style
-                            choices: [
-                                {
-                                    label: "Minimal marks",
-                                    value: "minimal"
-                                },
-                                {
-                                    label: "Dots",
-                                    value: "dots"
-                                },
-                                {
-                                    label: "Numbers",
-                                    value: "numbers"
-                                },
-                                {
-                                    label: "Outlined pills",
-                                    value: "pills"
-                                },
-                                {
-                                    label: "Underline",
-                                    value: "underline"
-                                }
-                            ]
+                            choices: ModuleSettings.workspaceStyles
                             onChosen: value => root.option("style", value)
                         }
                         SettingSlider {
@@ -735,6 +714,45 @@ Item {
                                     root.editor.setValue("bar_link_windows", true);
                             }
                         }
+                    }
+                    Choice {
+                        value: root.draft.bar_hover_style || "soft"
+                        choices: [
+                            {
+                                label: "Soft tint (neutral)",
+                                value: "soft"
+                            },
+                            {
+                                label: "Accent tint",
+                                value: "accent"
+                            },
+                            {
+                                label: "Accent underline",
+                                value: "underline"
+                            },
+                            {
+                                label: "Outlined pill",
+                                value: "pill"
+                            },
+                            {
+                                label: "Glow",
+                                value: "glow"
+                            },
+                            {
+                                label: "Dot",
+                                value: "dot"
+                            },
+                            {
+                                label: "None",
+                                value: "none"
+                            }
+                        ]
+                        onChosen: value => root.editor.setValue("bar_hover_style", value)
+                    }
+                    SectionLabel {
+                        width: parent.width
+                        wrapMode: Text.WordWrap
+                        text: "Hover feedback for every bar button. Soft tint stays neutral; accent options use the theme colour."
                     }
                     Choice {
                         visible: root.draft.bar_style === "islands"

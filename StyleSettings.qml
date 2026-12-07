@@ -9,6 +9,13 @@ Flickable {
     property var editor
     property var fonts: ["Noto Sans", "JetBrainsMono Nerd Font"]
     property bool fontsLoaded: false
+    property bool showAllFonts: false
+    function commonFont(name) {
+        if (!name.startsWith("Noto "))
+            return true;
+        return ["Noto Sans", "Noto Serif", "Noto Sans Mono", "Noto Color Emoji", "Noto Emoji"].indexOf(name) >= 0;
+    }
+    readonly property var commonFonts: root.fonts.filter(commonFont)
     readonly property var options: editor.draft.bar_widget_settings
     clip: true
     contentHeight: body.implicitHeight + 28
@@ -57,8 +64,21 @@ Flickable {
         FontPicker {
             width: 360
             fonts: root.fonts
+            commonFonts: root.commonFonts
+            showAll: root.showAllFonts
             value: root.editor.draft.ui_font_family
             onChosen: value => root.editor.setValue("ui_font_family", value)
+        }
+        SettingToggle {
+            width: parent.width
+            label: "Show every installed font family"
+            value: root.showAllFonts
+            onChanged: value => root.showAllFonts = value
+        }
+        BodyText {
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: "Type any family name to search all installed fonts. Noto writing-system and language variants stay hidden from browsing until you search or enable this."
         }
         SettingSlider {
             width: parent.width
@@ -92,6 +112,8 @@ Flickable {
         FontPicker {
             width: 360
             fonts: root.fonts
+            commonFonts: root.commonFonts
+            showAll: root.showAllFonts
             value: root.editor.draft.mono_font_family
             onChosen: value => root.editor.setValue("mono_font_family", value)
         }
@@ -111,28 +133,7 @@ Flickable {
         }
         Choice {
             value: root.options.workspaces.style || "minimal"
-            choices: [
-                {
-                    label: "Minimal marks",
-                    value: "minimal"
-                },
-                {
-                    label: "Numbers",
-                    value: "numbers"
-                },
-                {
-                    label: "Dots",
-                    value: "dots"
-                },
-                {
-                    label: "Outlined pills",
-                    value: "pills"
-                },
-                {
-                    label: "Underline",
-                    value: "underline"
-                }
-            ]
+            choices: ModuleSettings.workspaceStyles
             onChosen: value => root.option("workspaces", "style", value)
         }
         SectionHeader {

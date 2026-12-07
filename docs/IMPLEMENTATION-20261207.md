@@ -402,3 +402,19 @@ windows keep `rounding` while interface surfaces use the new `ui_radius`
 (default 12), and the bar uses its independent `bar_radius`. The bar's own
 toggle is now labelled "Link bar spacing to windows" because radius linking is
 owned by the master switch.
+
+## Fonts, bar hover, clock menu and workspace styles
+
+- The font pickers are editable search fields. Typing filters every installed
+  family and Enter (or the "Use …" row) accepts an uninstalled family name.
+  Noto language/writing-system variants are hidden from browsing; they appear
+  when searched or when "Show every installed font family" is enabled.
+- Bar buttons now have a configurable hover effect (`bar_hover_style`): neutral
+  soft tint (default), accent tint, underline, outlined pill, glow, dot or none.
+- Right-clicking the clock opens a style menu with 24-hour, 12-hour, date,
+  stacked and analog choices; middle-click cycles formats.
+- Workspace styles now cover numbers, accent text, hairline outline, brackets,
+  underline, minimal marks, dots, dashes, pills, Greek, Kanji, Omarchy glyph,
+  inverted selection, and animated Grow/Carousel styles. Labels and indicators
+  are centered inside each workspace slot; app icons are intentionally not
+  shown so the selected workspace stays unambiguous.

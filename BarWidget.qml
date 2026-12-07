@@ -123,7 +123,7 @@ Item {
     }
     function secondary() {
         if (widgetType === "clock")
-            cycleClock();
+            bar.ui.context(widgetType, bar.screenName);
         else if (widgetType === "weather")
             WeatherState.notify();
         else if (widgetType === "agent")
@@ -216,6 +216,53 @@ Item {
         const action = options.clickAction === "settings" && ModuleSettings.page(widgetType) ? "Left: full settings" : options.clickAction === "controls" ? "Left: quick controls" : ModuleSettings.actions(widgetType);
         return status + "\n" + action + (widgetType === "stage" ? "\nRight: system settings" : widgetType === "clock" || widgetType === "weather" || widgetType === "agent" ? "" : "\nRight: options & configure button");
     }
+    readonly property string workspaceStyle: root.options.style || "minimal"
+    function greekWorkspace(id) {
+        const letters = ["α", "β", "γ", "δ", "ε", "ζ", "η", "θ", "ι", "κ", "λ", "μ", "ν", "ξ", "ο", "π", "ρ", "σ", "τ", "υ", "φ", "χ", "ψ", "ω"];
+        return letters[(Math.max(1, Number(id) || 1) - 1) % letters.length];
+    }
+    function kanjiWorkspace(id) {
+        const n = Math.max(1, Math.floor(Number(id) || 1));
+        const digit = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+        if (n < 10)
+            return digit[n];
+        if (n === 10)
+            return "十";
+        if (n < 20)
+            return "十" + digit[n - 10];
+        if (n < 100)
+            return digit[Math.floor(n / 10)] + "十" + (n % 10 ? digit[n % 10] : "");
+        return String(n);
+    }
+    function workspaceText(id) {
+        const style = root.workspaceStyle;
+        if (style === "dots" || style === "minimal" || style === "dashes")
+            return "";
+        if (style === "greek")
+            return root.greekWorkspace(id);
+        if (style === "kanji")
+            return root.kanjiWorkspace(id);
+        if (style === "omarchy" && root.bar.activeWorkspace === id)
+            return "\uDB85\uDCFB";
+        if (style === "bracket")
+            return root.bar.activeWorkspace === id ? "[" + id + "]" : String(id);
+        return String(id);
+    }
+    function workspaceWidth(id) {
+        const active = root.bar.activeWorkspace === id;
+        const occupied = Hyprland.workspaces && Hyprland.workspaces.values.some(w => w.id === id && w.toplevels && w.toplevels.values.length > 0);
+        if (root.workspaceStyle === "carousel")
+            return active ? 42 : occupied ? 24 : 20;
+        if (root.workspaceStyle === "grow")
+            return active ? 34 : 24;
+        if (root.workspaceStyle === "dashes")
+            return 24;
+        if (root.workspaceStyle === "greek" || root.workspaceStyle === "kanji")
+            return 26;
+        if (root.workspaceStyle === "bracket")
+            return 34;
+        return root.workspaceStyle === "minimal" || root.workspaceStyle === "dots" ? 24 : 28;
+    }
     Row {
         id: spaces
         x: root.islandModulePad
@@ -226,26 +273,82 @@ Item {
             BarButton {
                 id: workspaceButton
                 required property int modelData
-                text: root.options.style === "dots" || root.options.style === "minimal" ? "" : String(modelData)
+                text: ""
+                hoverStyle: Theme.barHoverStyle
                 tooltip: "Workspace " + modelData + (root.bar.settings.data.workspace_names[String(modelData)] ? " · " + root.bar.settings.data.workspace_names[String(modelData)] : "") + " · " + DesktopState.clients.filter(w => w.workspace.id === modelData).length + " windows\nClick: switch · Right: options"
                 tooltipBlocked: root.bar.ui.active.length > 0
                 fontSize: root.bar.settings.data.bar_font_size
-                foreground: root.itemText
+                fontFamily: root.workspaceStyle === "omarchy" ? Theme.mono : Theme.font
+                foreground: {
+                    const style = root.workspaceStyle;
+                    if (style === "inverted" && workspaceButton.active)
+                        return root.bar.surface;
+                    if (workspaceButton.active && ["pills", "greek", "kanji", "omarchy", "accent", "outline", "bracket", "grow", "carousel"].indexOf(style) >= 0)
+                        return root.itemAccent;
+                    return root.itemText;
+                }
                 accent: root.itemAccent
                 implicitHeight: root.height
-                implicitWidth: root.options.style === "minimal" || root.options.style === "dots" ? 24 : 28
+                implicitWidth: root.workspaceWidth(modelData)
+                width: implicitWidth
+                Behavior on width {
+                    NumberAnimation {
+                        duration: Motion.duration(180)
+                        easing.type: Easing.OutCubic
+                    }
+                }
                 active: root.bar.activeWorkspace === modelData
                 quiet: true
+                opacity: root.workspaceStyle === "omarchy" && !workspaceButton.active && !workspaceButton.occupied ? 0.55 : 1
                 occupied: Hyprland.workspaces && Hyprland.workspaces.values.some(w => w.id === modelData && w.toplevels && w.toplevels.values.length > 0)
                 background: Rectangle {
-                    radius: root.options.style === "pills" ? height / 2 : Theme.smallRadius
-                    color: "transparent"
+                    readonly property string localStyle: root.workspaceStyle
+                    radius: localStyle === "pills" || localStyle === "inverted" || localStyle === "greek" || localStyle === "kanji" || localStyle === "omarchy" || localStyle === "outline" || localStyle === "grow" || localStyle === "carousel" || workspaceButton.hovered && (Theme.barHoverStyle === "pill" || Theme.barHoverStyle === "glow") ? height / 2 : Theme.smallRadius
+                    color: {
+                        if (workspaceButton.active) {
+                            if (localStyle === "inverted")
+                                return root.itemText;
+                            if (localStyle === "pills" || localStyle === "greek" || localStyle === "kanji" || localStyle === "omarchy")
+                                return Theme.accentFill(0.14);
+                            if (localStyle === "outline")
+                                return Theme.accentFill(0.045);
+                            if (localStyle === "grow" || localStyle === "carousel")
+                                return Theme.accentFill(0.12);
+                        }
+                        if (workspaceButton.hovered)
+                            return Theme.barHoverFill(Theme.barHoverStyle);
+                        return "transparent";
+                    }
+                    border.width: ((localStyle === "pills" || localStyle === "inverted") && !workspaceButton.active || localStyle === "outline" && workspaceButton.active) || workspaceButton.hovered && (Theme.barHoverStyle === "pill" || Theme.barHoverStyle === "glow") ? 1 : 0
+                    border.color: localStyle === "outline" && workspaceButton.active ? Theme.accentFill(0.55) : workspaceButton.hovered && (Theme.barHoverStyle === "pill" || Theme.barHoverStyle === "glow") ? Theme.accentFill(0.38) : root.itemBorder
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Motion.duration(90)
+                        }
+                    }
+                    Text {
+                        anchors.centerIn: parent
+                        text: root.workspaceText(workspaceButton.modelData)
+                        visible: text.length > 0
+                        color: workspaceButton.foreground
+                        font.family: root.workspaceStyle === "omarchy" ? Theme.mono : Theme.font
+                        font.pixelSize: root.bar.settings.data.bar_font_size
+                        font.weight: workspaceButton.active ? Font.DemiBold : Font.Normal
+                        scale: workspaceButton.active && (root.workspaceStyle === "grow" || root.workspaceStyle === "carousel") ? 1.12 : 1
+                        Behavior on scale {
+                            NumberAnimation {
+                                duration: Motion.duration(180)
+                                easing.type: Easing.OutBack
+                                easing.overshoot: 1.2
+                            }
+                        }
+                    }
                     Rectangle {
-                        visible: root.options.style === "minimal" || root.options.style === "dots" || root.options.style === "underline" || workspaceButton.active && root.options.style !== "pills" || (!workspaceButton.active && workspaceButton.occupied)
+                        visible: root.workspaceStyle === "minimal" || root.workspaceStyle === "dots" || root.workspaceStyle === "underline" || root.workspaceStyle === "dashes" || root.workspaceStyle === "numbers" && (workspaceButton.active || workspaceButton.occupied)
                         anchors.horizontalCenter: parent.horizontalCenter
-                        y: root.options.style === "dots" || root.options.style === "minimal" ? (parent.height - height) / 2 : parent.height - height - 3
-                        width: root.options.style === "minimal" ? (workspaceButton.active ? 16 : 4) : root.options.style === "underline" ? (workspaceButton.active ? 20 : 3) : root.options.style === "dots" ? (workspaceButton.active ? 16 : 6) : workspaceButton.active ? 12 : 3
-                        height: root.options.style === "dots" ? 6 : 3
+                        y: root.workspaceStyle === "dots" || root.workspaceStyle === "minimal" ? (parent.height - height) / 2 : parent.height - height - 3
+                        width: root.workspaceStyle === "minimal" ? (workspaceButton.active ? 16 : 4) : root.workspaceStyle === "underline" ? (workspaceButton.active ? 20 : 3) : root.workspaceStyle === "dots" ? (workspaceButton.active ? 16 : 6) : root.workspaceStyle === "dashes" ? (workspaceButton.active ? 18 : workspaceButton.occupied ? 10 : 4) : workspaceButton.active ? 12 : 3
+                        height: root.workspaceStyle === "dots" ? 6 : root.workspaceStyle === "dashes" && !workspaceButton.active ? 2 : 3
                         radius: height / 2
                         color: workspaceButton.active ? root.itemText : workspaceButton.occupied ? root.itemSubtext : root.itemBorder
                         Behavior on width {
@@ -254,6 +357,26 @@ Item {
                                 easing.type: Easing.OutCubic
                             }
                         }
+                    }
+                    Rectangle {
+                        visible: workspaceButton.hovered && !workspaceButton.active && Theme.barHoverStyle === "underline" && root.workspaceStyle !== "underline" && root.workspaceStyle !== "dashes"
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 3
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 14
+                        height: 2
+                        radius: 1
+                        color: Theme.accent
+                    }
+                    Rectangle {
+                        visible: workspaceButton.hovered && !workspaceButton.active && Theme.barHoverStyle === "dot"
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 5
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 3
+                        height: 3
+                        radius: 1.5
+                        color: Theme.accent
                     }
                 }
                 onClicked: Hyprland.dispatch('hl.dsp.focus({workspace="' + modelData + '"})')
@@ -314,6 +437,7 @@ Item {
         implicitHeight: root.height
         width: root.width
         quiet: true
+        hoverStyle: Theme.barHoverStyle
         leftPadding: 8 + root.islandModulePad
         rightPadding: 8 + root.islandModulePad
         text: root.label()
@@ -348,7 +472,9 @@ Item {
         onClicked: root.activate()
         onRightClicked: root.secondary()
         onMiddleClicked: {
-            if (root.widgetType === "audio" && root.bar.sink && root.bar.sink.audio)
+            if (root.widgetType === "clock")
+                root.cycleClock();
+            else if (root.widgetType === "audio" && root.bar.sink && root.bar.sink.audio)
                 root.bar.sink.audio.muted = !root.bar.sink.audio.muted;
             else if (root.widgetType === "notifications")
                 NotificationState.toggle();

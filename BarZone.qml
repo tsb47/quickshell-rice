@@ -141,6 +141,7 @@ Item {
             visible: root.hiddenIds.length > 0
             symbol: "more"
             quiet: true
+            hoverStyle: Theme.barHoverStyle
             foreground: root.bar.itemText
             accent: root.bar.itemAccent
             tooltip: "More controls"
