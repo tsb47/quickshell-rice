@@ -243,7 +243,7 @@ Item {
         if (style === "kanji")
             return root.kanjiWorkspace(id);
         if (style === "omarchy" && root.bar.activeWorkspace === id)
-            return "\uf111";
+            return "";
         if (style === "bracket")
             return root.bar.activeWorkspace === id ? "[" + id + "]" : String(id);
         return String(id);
@@ -283,7 +283,9 @@ Item {
                     const style = root.workspaceStyle;
                     if (style === "inverted" && workspaceButton.active)
                         return root.bar.surface;
-                    if (workspaceButton.active && ["pills", "greek", "kanji", "omarchy", "accent", "outline", "bracket", "grow", "carousel"].indexOf(style) >= 0)
+                    if (workspaceButton.active && style === "omarchy")
+                        return Theme.accent;
+                    if (workspaceButton.active && ["pills", "greek", "kanji", "accent", "outline", "bracket", "grow", "carousel"].indexOf(style) >= 0)
                         return root.itemAccent;
                     return root.itemText;
                 }
@@ -342,6 +344,14 @@ Item {
                                 easing.overshoot: 1.2
                             }
                         }
+                    }
+                    Rectangle {
+                        visible: root.workspaceStyle === "omarchy" && workspaceButton.active
+                        anchors.centerIn: parent
+                        width: Math.max(6, Math.round(root.bar.settings.data.bar_font_size * 0.7))
+                        height: width
+                        radius: width / 2
+                        color: Theme.accent
                     }
                     Rectangle {
                         visible: root.workspaceStyle === "minimal" || root.workspaceStyle === "dots" || root.workspaceStyle === "underline" || root.workspaceStyle === "dashes" || root.workspaceStyle === "numbers" && (workspaceButton.active || workspaceButton.occupied)
