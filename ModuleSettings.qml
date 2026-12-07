@@ -53,7 +53,7 @@ Singleton {
             value: "kanji"
         },
         {
-            label: "Workspace glyph · Omarchy",
+            label: "Filled dot · Omarchy",
             value: "omarchy"
         },
         {

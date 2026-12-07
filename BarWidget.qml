@@ -243,7 +243,7 @@ Item {
         if (style === "kanji")
             return root.kanjiWorkspace(id);
         if (style === "omarchy" && root.bar.activeWorkspace === id)
-            return "\uDB85\uDCFB";
+            return "\uf111";
         if (style === "bracket")
             return root.bar.activeWorkspace === id ? "[" + id + "]" : String(id);
         return String(id);
@@ -303,12 +303,12 @@ Item {
                 occupied: Hyprland.workspaces && Hyprland.workspaces.values.some(w => w.id === modelData && w.toplevels && w.toplevels.values.length > 0)
                 background: Rectangle {
                     readonly property string localStyle: root.workspaceStyle
-                    radius: localStyle === "pills" || localStyle === "inverted" || localStyle === "greek" || localStyle === "kanji" || localStyle === "omarchy" || localStyle === "outline" || localStyle === "grow" || localStyle === "carousel" || workspaceButton.hovered && (Theme.barHoverStyle === "pill" || Theme.barHoverStyle === "glow") ? height / 2 : Theme.smallRadius
+                    radius: localStyle === "pills" || localStyle === "inverted" || localStyle === "greek" || localStyle === "kanji" || localStyle === "outline" || localStyle === "grow" || localStyle === "carousel" || workspaceButton.hovered && (Theme.barHoverStyle === "pill" || Theme.barHoverStyle === "glow") ? height / 2 : Theme.smallRadius
                     color: {
                         if (workspaceButton.active) {
                             if (localStyle === "inverted")
                                 return root.itemText;
-                            if (localStyle === "pills" || localStyle === "greek" || localStyle === "kanji" || localStyle === "omarchy")
+                            if (localStyle === "pills" || localStyle === "greek" || localStyle === "kanji")
                                 return Theme.accentFill(0.14);
                             if (localStyle === "outline")
                                 return Theme.accentFill(0.045);
@@ -333,7 +333,7 @@ Item {
                         color: workspaceButton.foreground
                         font.family: root.workspaceStyle === "omarchy" ? Theme.mono : Theme.font
                         font.pixelSize: root.bar.settings.data.bar_font_size
-                        font.weight: workspaceButton.active ? Font.DemiBold : Font.Normal
+                        font.weight: workspaceButton.active && root.workspaceStyle !== "omarchy" ? Font.DemiBold : Font.Normal
                         scale: workspaceButton.active && (root.workspaceStyle === "grow" || root.workspaceStyle === "carousel") ? 1.12 : 1
                         Behavior on scale {
                             NumberAnimation {
