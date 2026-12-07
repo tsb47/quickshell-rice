@@ -63,6 +63,8 @@ if ! pgrep -f "^qs -p $shell_dir$" >/dev/null 2>&1; then
   QML_IMPORT_PATH="$native/qml:$native/qt/usr/lib/x86_64-linux-gnu/qt6/qml:$native/runtime/shell/quickshell${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}" \
   LD_LIBRARY_PATH="$native/qt/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   RYOKU_SHELL_DIR="$native/runtime/shell" \
+  MALLOC_ARENA_MAX=2 \
+  MALLOC_TRIM_THRESHOLD_=131072 \
   QT_LOGGING_RULES="default.warning=false${QT_LOGGING_RULES:+;$QT_LOGGING_RULES}" \
   PATH="$PATH:$native/bin:$native/runtime/shell/scripts" \
   setsid qs -p "$shell_dir" >>"$shell_log" 2>&1 &
