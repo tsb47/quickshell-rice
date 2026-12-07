@@ -31,7 +31,11 @@ ShellRoot {
         interval: 20000
         onTriggered: root.stageCached = false
     }
-    readonly property bool statsWanted: (SettingsStore.data.bar_visible && ModuleSettings.options("system", SettingsStore.data.bar_widget_settings).visibility !== "overflow" && SettingsStore.data.bar_layout.left.concat(SettingsStore.data.bar_layout.center, SettingsStore.data.bar_layout.right).indexOf("system") >= 0) || (SettingsStore.data.desktop_visible && SettingsStore.data.desktop_widgets.some(w => w.type === "system")) || uiState.active === "system" || (uiState.stage && uiState.stageTab === "system" && uiState.settingsPage === "about") || uiState.drawer === "power" || (uiState.stage && uiState.stageEditor && uiState.stageEditor.draft.desktop_widgets.some(w => w.type === "system"))
+    readonly property bool systemInLayout: SettingsStore.data.bar_visible && ModuleSettings.options("system", SettingsStore.data.bar_widget_settings).visibility !== "overflow" && SettingsStore.data.bar_layout.left.concat(SettingsStore.data.bar_layout.center, SettingsStore.data.bar_layout.right).indexOf("system") >= 0
+    readonly property bool systemOnDesktop: SettingsStore.data.desktop_visible && SettingsStore.data.desktop_widgets.some(w => w.type === "system")
+    readonly property bool systemPageOpen: uiState.active === "system" || (uiState.stage && uiState.stageTab === "system" && uiState.settingsPage === "about") || uiState.drawer === "power"
+    readonly property bool systemEditorOpen: uiState.stage && !!uiState.stageEditor && uiState.stageEditor.draft.desktop_widgets.some(w => w.type === "system")
+    readonly property bool statsWanted: root.systemInLayout || root.systemOnDesktop || root.systemPageOpen || root.systemEditorOpen
     Binding {
         target: SessionActivity
         property: "enabled"
