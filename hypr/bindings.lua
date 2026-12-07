@@ -56,16 +56,7 @@ for index = 1, 10 do
 end
 
 bind("SUPER + CTRL + LEFT", "Previous workspace", hl.dsp.focus({ workspace = "-1" }))
-bind("SUPER + CTRL + RIGHT", "Next workspace (new only from occupied)", function()
-  local workspace = hl.get_active_workspace()
-  if not workspace or workspace.special then return end
-  local current_id = tonumber(workspace.id)
-  if not current_id or current_id <= 0 then return end
-  local next_id = current_id + 1
-  if workspace.windows > 0 or hl.get_workspace(next_id) then
-    hl.dispatch(hl.dsp.focus({ workspace = tostring(next_id) }))
-  end
-end)
+bind("SUPER + CTRL + RIGHT", "Next workspace", hl.dsp.focus({ workspace = "+1" }))
 
 -- Window state cycle; reads live state so other fullscreen shortcuts stay in sync.
 local function cycle_window_state(step)
