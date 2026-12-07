@@ -112,6 +112,21 @@ install_deps() {
             warn "Install the AUR packages manually: ${aur[*]}"
         fi
     fi
+    if ! command -v matugen >/dev/null 2>&1; then
+        say "Downloading matugen"
+        matugen_url=$(curl -fsSL --max-time 20 https://api.github.com/repos/InioX/matugen/releases/latest |
+            python3 -c 'import json,sys; print(next((a["browser_download_url"] for a in json.load(sys.stdin).get("assets",[]) if "x86_64" in a["name"] and a["name"].endswith(".tar.gz")), ""))' 2>/dev/null || true)
+        if [ -n "$matugen_url" ]; then
+            mkdir -p "$HOME_DIR/.local/bin"
+            temporary=$(mktemp -d)
+            if curl -fsSL --max-time 60 "$matugen_url" | tar -xz -C "$temporary"; then
+                find "$temporary" -type f -name matugen -exec install -m 755 {} "$HOME_DIR/.local/bin/matugen" \;
+            fi
+            rm -rf "$temporary"
+        else
+            warn "Could not find a matugen release download; install matugen manually."
+        fi
+    fi
     if ! python3 -c 'import PIL, numpy' >/dev/null 2>&1; then
         say "Installing Python image/numpy helpers with pip"
         python3 -m pip install --user --break-system-packages pillow numpy >/dev/null 2>&1 || \
