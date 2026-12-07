@@ -149,43 +149,21 @@ Item {
             SectionHeader {
                 text: "Display"
             }
-            Row {
+            BrightnessControl {
                 width: parent.width
-                spacing: 10
-                BrightnessControl {
-                    width: parent.width - 124
-                    showTitle: false
-                    showHint: false
-                    active: root.drawerActive
-                }
-                Column {
-                    width: 114
-                    spacing: 6
-                    SectionLabel {
-                        text: "Night light"
-                    }
-                    Row {
-                        spacing: 8
-                        Toggle {
-                            id: nightlightToggle
-                            checked: root.settings ? root.settings.data.nightlight_enabled === true : false
-                            onCheckedChanged: {
-                                if (!root.settings)
-                                    return;
-                                if (checked === (root.settings.data.nightlight_enabled === true))
-                                    return;
-                                root.settings.change("nightlight_enabled", checked);
-                                Quickshell.execDetached([Paths.helper("rice-nightlight"), "apply", "--enabled", checked ? "true" : "false"]);
-                            }
-                        }
-                        Text {
-                            text: nightlightToggle.checked ? "On" : "Off"
-                            color: nightlightToggle.checked ? Theme.accent : Theme.subtext
-                            font.family: Theme.font
-                            font.pixelSize: Theme.typeSmall
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                    }
+                showTitle: false
+                showHint: false
+                active: root.drawerActive
+            }
+            SettingToggle {
+                width: parent.width
+                label: "Night light"
+                value: root.settings ? root.settings.data.nightlight_enabled === true : false
+                onChanged: value => {
+                    if (!root.settings)
+                        return;
+                    root.settings.change("nightlight_enabled", value);
+                    Quickshell.execDetached([Paths.helper("rice-nightlight"), "apply", "--enabled", value ? "true" : "false"]);
                 }
             }
 
