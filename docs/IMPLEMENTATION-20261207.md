@@ -441,3 +441,17 @@ The installed root-owned fingerprint resume hook is the remaining fixed cost
 thaws). The helper copy now probes the fingerprint device first and exits
 immediately when it is already responsive; re-run
 `sudo ~/.local/share/rice/system-sleep/install-hook.sh` once to install it.
+
+## Fingerprint false rejects
+
+Hyprlock logs `Valid fingerprint capture matched no template` after the
+resume hook power-cycles/restarts `python3-validity`. The sensor is fine, but
+the change invalidates the template-comparison state for the running lock
+surface; after three rejects Hyprlock disables fingerprint until the next lock.
+
+The installer no longer runs the repair hook immediately, and the hook now
+refuses to reset the sensor while Hyprlock is alive unless it is running inside
+a real `systemd-sleep` operation. If a resume does require a sensor reset, a
+fresh lock/session reopens the device cleanly. Persistent rejects should be
+fixed by re-enrolling (`fprintd-enroll -f right-index-finger`) and checking
+`fprintd-list tom`.
