@@ -418,3 +418,20 @@ owned by the master switch.
   inverted selection, and animated Grow/Carousel styles. Labels and indicators
   are centered inside each workspace slot; app icons are intentionally not
   shown so the selected workspace stays unambiguous.
+
+## Lock screen and resume stability
+
+- `rice-lock` now launches Hyprlock through `systemd-inhibit --what=idle`
+  (`--mode=block`). Hypridle respects logind inhibitors, so DPMS/lock/suspend
+  timeouts cannot fire while the lock surface owns the keyboard. This stops
+  the lock screen from blanking while a password is being typed.
+- `rice-sleep pre` locks and settles the first lock frame but no longer turns
+  DPMS off before S3. The panel sleeps with the already-visible lock screen
+  instead of waking into a stale desktop framebuffer.
+- `rice-sleep post` only starts Hyprlock when the process is actually gone, and
+  then just turns DPMS on. Probing the compositor during resume could fail and
+  start a second, slow locker; that was the multi-second stale frame.
+- `rice-lock suspend` waits for the lock frame before suspending.
+- The root-owned `60-validity-restart` fingerprint resume hook still costs a
+  few seconds. It can be made faster at the next sudo install by probing the
+  sensor before power-cycling/restarting it.

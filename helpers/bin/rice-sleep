@@ -1,8 +1,8 @@
 #!/bin/sh
 # Lock before sleep, then reveal the already-locked session on resume.
-# There is deliberately no dpms off/on dance here: the lock surface is already
-# active before suspend, and blanking the panel after resume caused a visible
-# last-frame -> half-drawn lock -> black flash.
+# The lock surface is drawn before S3 and kept on screen; we deliberately do
+# not DPMS-off here, because waking the panel into a blanked framebuffer was
+# what produced the stale last-frame flash on resume.
 set -u
 lock=/home/tom/.local/bin/rice-lock
 dpms=/home/tom/.local/bin/rice-dpms
@@ -10,11 +10,16 @@ dpms=/home/tom/.local/bin/rice-dpms
 case "${1:-}" in
   pre)
     "$lock" lock || true
-    sleep 0.2
-    "$dpms" off || true
+    # One compositor frame plus the lock fade, without delaying sleep much.
+    sleep 0.55
     ;;
   post)
-    "$lock" lock || true
+    # The pre-sleep locker usually survives S3. Check the process rather than
+    # probing the compositor during its resume transition: a slow/failed probe
+    # used to start a second hyprlock, which was the multi-second stale frame.
+    if ! pgrep -x hyprlock >/dev/null 2>&1; then
+      "$lock" lock >/dev/null 2>&1 || true
+    fi
     "$dpms" on || true
     ;;
   *)

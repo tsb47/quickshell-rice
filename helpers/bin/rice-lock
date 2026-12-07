@@ -35,11 +35,21 @@ def acquire():
     for key in ('__QUICKSHELL_CRASH_INFO_FD','__QUICKSHELL_CRASH_ID'): env.pop(key,None)
     state = HOME / '.local/state/rice'
     state.mkdir(parents=True, exist_ok=True)
+    # Hold an idle inhibitor for as long as the lock surface is up. Hypridle
+    # respects logind inhibitors (ignore_dbus_inhibit=false), so typing on the
+    # lock screen can no longer race the dpms/lock timers and blank the panel.
+    lock_command = ['/usr/bin/hyprlock','--config',str(CONFIG),'--immediate-render','--no-fade-in','--grace','0']
+    inhibitor = shutil.which('systemd-inhibit')
+    if inhibitor:
+        lock_command = [inhibitor,'--what=idle','--who=rice-lock','--why=Session locked','--mode=block',*lock_command]
     with (state / 'hyprlock.log').open('a') as log:
-        process = subprocess.Popen(['/usr/bin/hyprlock','--config',str(CONFIG),'--immediate-render','--no-fade-in','--grace','0'],env=env,stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
+        process = subprocess.Popen(lock_command,env=env,stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
     deadline = time.monotonic() + 12
     while time.monotonic() < deadline:
-        if secure(): return
+        if secure():
+            # Let the first lock frame reach scanout before suspend/blank.
+            time.sleep(.3)
+            return
         if process.poll() is not None: raise RuntimeError('Hyprlock exited before the compositor confirmed locking.')
         time.sleep(.15)
     raise RuntimeError('Secure locking was not confirmed; suspend was not requested. The locker has been left running.')
@@ -88,8 +98,9 @@ def main():
         fcntl.flock(lock,fcntl.LOCK_EX)
         acquire()
         if action == 'suspend':
-            # Let the lock surface reach the scanout before the panel powers down.
-            time.sleep(0.25)
+            # Give the lock surface time to reach scanout before S3. The panel
+            # is blanked by suspend itself; do not DPMS-off here.
+            time.sleep(0.55)
             subprocess.run(['systemctl','suspend'],check=True)
     return 0
 
