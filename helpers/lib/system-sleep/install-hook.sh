@@ -12,10 +12,9 @@ if sudo install -m 755 "$ROOT/60-validity-restart" /usr/lib/systemd/system-sleep
   for s in /sys/bus/serio/devices/serio[0-4]; do
     [ -e "$s/power/wakeup" ] && echo enabled | sudo tee "$s/power/wakeup" >/dev/null 2>&1 || true
   done
-  sudo sh /usr/lib/systemd/system-sleep/60-validity-restart post
   : > "$MARK/fprint-hook-installed"
   echo
-  echo "Done. The old 17-second resume hook was removed and the sensor was restarted."
+  echo "Done. The old 17-second resume hook was removed. The sensor is repaired on the next resume, never while a lock screen is holding it."
   echo "Test: suspend, then wake with a key, the lid, or a short power press."
 else
   : > "$MARK/fprint-hook-failed"

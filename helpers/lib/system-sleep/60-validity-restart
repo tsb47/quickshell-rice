@@ -6,6 +6,14 @@
 # missing, so a normal resume does not pay the USB power-cycle cost.
 [ "${1:-}" = "post" ] || exit 0
 
+# Never power-cycle/restart the sensor while a live Hyprlock owns the device.
+# That invalidates its already-claimed handle and makes correct touches report
+# "valid capture, no template". A real resume still proceeds (systemd-sleep is
+# running the hook); a manual install/test while locked is skipped.
+if pgrep -x hyprlock >/dev/null 2>&1 && ! pgrep -x systemd-sleep >/dev/null 2>&1; then
+    exit 0
+fi
+
 # Clear open-fprintd's suspended state without replacing the daemon.
 timeout 3 /usr/bin/python3 /usr/lib/open-fprintd/resume.py >/dev/null 2>&1 || true
 
