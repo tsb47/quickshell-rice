@@ -249,6 +249,9 @@ install_files() {
         /usr/bin/python3 "$HOME_DIR/.local/bin/rice-stage" get > "$HOME_DIR/.config/rice/look.json"
         say "Created initial look.json"
     fi
+    if [ ! -e "$HOME_DIR/.config/rice/logrotate.conf" ]; then
+        install -m 644 "$REPO/config/logrotate.conf" "$HOME_DIR/.config/rice/logrotate.conf"
+    fi
 }
 
 enable_services() {

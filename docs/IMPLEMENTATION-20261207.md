@@ -353,3 +353,19 @@ asynchronous `look.json` read, so the panel surface was sized with the default
   `SettingsIndex.js` (registry)
 - `helpers/bin`, `helpers/lib` — versioned mirror of the installed helpers
 - `docs/IMPLEMENTATION-20261207.md` (this file)
+
+## Distribution follow-up
+
+- The working tree is published at
+  `https://github.com/tsb47/quickshell-rice` (private by default).
+- `install.sh` supports Ubuntu/Debian and Arch: dependency checks/package
+  installs, AUR fallback on Arch, `matugen` binary download, `fd`/`fdfind`
+  linking, full configuration backup, shell/helper/Hypr/unit deployment and a
+  first `look.json`.
+- `rice-terminal-palette` adds `list`, `choose`, `preview`, `set` and `auto`.
+  Auto keeps the wallpaper's complementary palette and is re-rendered by
+  `rice-theme-watch` on wallpaper changes; fixed palettes survive wallpaper
+  changes through the theme engine override.
+- Drawer, card, popover, desktop-widget and volume OSD rounding now share the
+  12px `Theme.radius`/`Theme.windowRadius`; the bottom drawer handle remains a
+  pill.
