@@ -264,10 +264,10 @@ install_files() {
                 --exclude='.git' --exclude='.backups' --exclude='*.bak*' \
                 --exclude='__pycache__' --exclude='*.pyc' \
                 --exclude='helpers' --exclude='hypr' --exclude='units' \
-                --exclude='tests/.work' "$REPO/" "$shell_target/"
+                --exclude='assets' --exclude='tests/.work' "$REPO/" "$shell_target/"
         else
             copy_tree "$REPO" "$shell_target"
-            rm -rf "$shell_target/helpers" "$shell_target/hypr" "$shell_target/units"
+            rm -rf "$shell_target/helpers" "$shell_target/hypr" "$shell_target/units" "$shell_target/assets"
             find "$shell_target" -name __pycache__ -type d -prune -exec rm -rf {} + 2>/dev/null || true
         fi
     fi
@@ -320,6 +320,17 @@ install_files() {
     done
     systemctl --user daemon-reload 2>/dev/null || true
 
+    say "Installing wallpaper library"
+    if [ -d "$REPO/assets/wallpapers" ]; then
+        mkdir -p "$HOME_DIR/Pictures/wallpapers"
+        if command -v rsync >/dev/null 2>&1; then
+            rsync -a --ignore-existing --exclude='README.md' \
+                "$REPO/assets/wallpapers/" "$HOME_DIR/Pictures/wallpapers/"
+        else
+            cp -an "$REPO/assets/wallpapers/." "$HOME_DIR/Pictures/wallpapers/"
+        fi
+    fi
+
     local look="$HOME_DIR/.config/rice/look.json"
     if [ ! -s "$look" ]; then
         mkdir -p "$HOME_DIR/.config/rice"
@@ -342,18 +353,34 @@ except (OSError, ValueError):
 PY
 )
     if [ -z "$wallpaper" ] || [ ! -f "$wallpaper" ]; then
-        wallpaper="$HOME_DIR/.local/share/rice/wallpapers/rice-default.png"
+        wallpaper="$HOME_DIR/Pictures/wallpapers/Favourite Wallpapers/138032536_p0.jpg"
+        [ -f "$wallpaper" ] || wallpaper="$HOME_DIR/.local/share/rice/wallpapers/rice-default.png"
         if [ -f "$wallpaper" ]; then
-            local payload
-            payload=$(/usr/bin/python3 -c 'import json,sys; print(json.dumps({"wallpaper": sys.argv[1]}))' "$wallpaper")
-            /usr/bin/python3 "$HOME_DIR/.local/bin/rice-stage" apply "$payload" >/dev/null 2>&1 || warn "Could not save the default wallpaper."
+            # Record the default without trying to display it: a TTY install
+            # has no compositor yet, and rice-stage would roll the setting back.
+            /usr/bin/python3 - "$look" "$wallpaper" <<'PY'
+import json
+import os
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+try:
+    data = json.loads(path.read_text())
+except (OSError, ValueError):
+    data = {}
+data["wallpaper"] = sys.argv[2]
+temporary = path.with_name(path.name + ".rice-tmp")
+temporary.write_text(json.dumps(data, indent=2) + "\n")
+os.replace(temporary, path)
+PY
             say "Set the default wallpaper; choose your own in the wallpaper picker."
         fi
     fi
     # Seed the generated Hyprland and idle files even when a profile already exists.
     /usr/bin/python3 "$HOME_DIR/.local/bin/rice-stage" apply '{}' >/dev/null 2>&1 || warn "Could not generate the initial Hyprland settings."
     if [ -n "$wallpaper" ] && [ -f "$wallpaper" ]; then
-        "$HOME_DIR/.local/bin/rice-theme" apply --install >/dev/null 2>&1 || warn "Theme generation will finish when the shell starts."
+        "$HOME_DIR/.local/bin/rice-theme" apply --install --wallpaper "$wallpaper" >/dev/null 2>&1 || warn "Theme generation will finish when the shell starts."
     fi
     if [ ! -e "$HOME_DIR/.config/rice/logrotate.conf" ]; then
         sed "s#/home/tom#${HOME_DIR}#g" "$REPO/config/logrotate.conf" > "$HOME_DIR/.config/rice/logrotate.conf"

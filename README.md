@@ -34,6 +34,9 @@ Supported on Ubuntu/Debian and Arch. The installer:
   watcher), then enables the rice equivalents including the clipboard watcher;
 - installs the shell, helpers, palette command, Vim theme loader, Hyprland rice
   files and user units;
+- installs the bundled wallpaper library into `~/Pictures/wallpapers` without
+  overwriting existing images, and uses one of them as the default when no
+  wallpaper is configured;
 - creates an initial `~/.config/rice/look.json` when absent, prepares a
   tasteful default wallpaper fallback, and seeds the generated Hyprland, idle,
   theme, terminal and Vim files;
@@ -101,6 +104,21 @@ The wallpaper theme also installs two Vim colorschemes:
 Both are written to `~/.vim/colors` on every wallpaper change and refreshed in a
 running Vim when it regains focus, so `:colorscheme rice-complement` and
 `:colorscheme rice-wallpaper` always match the current wallpaper.
+
+## Wallpapers
+
+The repository bundles a starter library under `assets/wallpapers`:
+
+- `Favourite Wallpapers/`
+- `Dynamic-Wallpapers/Light/`
+- `Dynamic-Wallpapers/Dark/`
+
+The installer copies missing images into `~/Pictures/wallpapers` and keeps any
+files already there. The author's `Ubuntu/` folder is deliberately not bundled;
+it links into `/usr/share/backgrounds`, which the picker already scans as
+`System backgrounds`. When no wallpaper is configured, the installer uses a
+bundled favourite as the starting image; the small generated gradient remains a
+fallback for installs without the bundled library.
 
 ## Development
 
