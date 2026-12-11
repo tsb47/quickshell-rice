@@ -31,11 +31,20 @@ ShellRoot {
         interval: 20000
         onTriggered: root.stageCached = false
     }
+    // "Auto" night light follows sunrise/sunset. The helper owns the solar
+    // math; a minute tick is enough to catch the twice-daily transitions.
+    Timer {
+        interval: 60000
+        repeat: true
+        running: SettingsStore.data.nightlight_mode === "auto" && Quickshell.env("RICE_STAGE_PREVIEW") !== "1"
+        triggeredOnStart: true
+        onTriggered: Quickshell.execDetached([Paths.helper("rice-nightlight"), "auto-tick"])
+    }
     readonly property bool systemInLayout: SettingsStore.data.bar_visible && ModuleSettings.options("system", SettingsStore.data.bar_widget_settings).visibility !== "overflow" && SettingsStore.data.bar_layout.left.concat(SettingsStore.data.bar_layout.center, SettingsStore.data.bar_layout.right).indexOf("system") >= 0
     readonly property bool systemOnDesktop: SettingsStore.data.desktop_visible && SettingsStore.data.desktop_widgets.some(w => w.type === "system")
     readonly property bool systemPageOpen: uiState.active === "system" || (uiState.stage && uiState.stageTab === "system" && uiState.settingsPage === "about") || uiState.drawer === "power"
     readonly property bool systemEditorOpen: uiState.stage && !!uiState.stageEditor && uiState.stageEditor.draft.desktop_widgets.some(w => w.type === "system")
-    readonly property bool statsWanted: root.systemInLayout || root.systemOnDesktop || root.systemPageOpen || root.systemEditorOpen
+    readonly property bool statsWanted: root.systemInLayout || root.systemOnDesktop || root.systemPageOpen || root.systemEditorOpen || uiState.drawer === "settings"
     Binding {
         target: SessionActivity
         property: "enabled"
@@ -128,7 +137,7 @@ ShellRoot {
         showHandle: SettingsStore.data.edge_drawer_handles !== false
         topInset: root.barTopSpace
         bottomInset: root.barBottomSpace
-        thickness: 356
+        thickness: SettingsStore.data.edge_drawer_width || 356
         handleSymbol: "settings"
         handleLabel: "Quick settings"
         content: quickSettingsContent
@@ -145,7 +154,7 @@ ShellRoot {
         showHandle: SettingsStore.data.edge_drawer_handles !== false
         topInset: root.barTopSpace
         bottomInset: SettingsStore.data.bar_visible && SettingsStore.data.bar_position === "bottom" ? root.barBottomSpace : 0
-        thickness: 244
+        thickness: SettingsStore.data.edge_drawer_media_height || 272
         handleSymbol: "media"
         handleLabel: "Now playing"
         content: mediaDrawerContent
@@ -162,7 +171,7 @@ ShellRoot {
         showHandle: SettingsStore.data.edge_drawer_handles !== false
         topInset: root.barTopSpace
         bottomInset: root.barBottomSpace
-        thickness: 356
+        thickness: SettingsStore.data.edge_drawer_width || 356
         handleSymbol: "power"
         handleLabel: "Power"
         content: powerDrawerContent
@@ -174,6 +183,7 @@ ShellRoot {
             ui: uiState
             settings: SettingsStore
             bar: mainBar
+            stats: systemStats
         }
     }
     Component {

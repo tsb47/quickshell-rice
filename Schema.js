@@ -47,6 +47,8 @@ var defaults = {
     "edge_drawer_settings": true,
     "edge_drawer_media": true,
     "edge_drawer_power": true,
+    "edge_drawer_width": 356,
+    "edge_drawer_media_height": 272,
     "bar_font_size": 13,
     "bar_icon_size": 18,
     "bar_spacing": 2,
@@ -110,6 +112,7 @@ var defaults = {
     "theme_variant": "tonal",
     "theme_source": 0,
     "nightlight_enabled": false,
+    "nightlight_mode": "off",
     "nightlight_temperature": 3500,
     "theme_bar_override": false,
     "theme_font_override": false,
@@ -326,9 +329,15 @@ function normalize(value) {
     result.glass_blur = result.glass_blur !== false;
     result.edge_drawer_delay = Math.round(Math.max(80, Math.min(600, Number(result.edge_drawer_delay) || 220)));
     result.edge_drawer_motion = Math.max(0.6, Math.min(1.5, Number(result.edge_drawer_motion) || 1.0));
+    result.edge_drawer_width = Math.round(Math.max(320, Math.min(480, Number(result.edge_drawer_width) || 356)));
+    result.edge_drawer_media_height = Math.round(Math.max(260, Math.min(360, Number(result.edge_drawer_media_height) || 272)));
     ["edge_drawer_handles", "edge_drawer_settings", "edge_drawer_media", "edge_drawer_power"].forEach(function(key) {
         result[key] = result[key] !== false;
     });
+    if (value && value.nightlight_mode === undefined && value.nightlight_enabled === true) result.nightlight_mode = "on";
+    if (["off", "on", "auto"].indexOf(result.nightlight_mode) < 0) result.nightlight_mode = "off";
+    result.nightlight_enabled = result.nightlight_enabled === true;
+    result.nightlight_temperature = Math.round(Math.max(1000, Math.min(6500, Number(result.nightlight_temperature) || 3500)));
     ["launcher_show_recent_files", "launcher_prewarm", "launcher_command_confirm", "launcher_show_hints"].forEach(function(key) {
         result[key] = result[key] === true;
     });

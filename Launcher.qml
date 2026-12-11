@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import "."
@@ -669,13 +668,6 @@ PanelWindow {
                                 sourceSize: Qt.size(24, 24)
                                 source: modelData.iconSource || ""
                                 visible: source !== "" && status !== Image.Error
-                                layer.enabled: visible
-                                layer.effect: MultiEffect {
-                                    colorizationColor: index === launcherState.selected ? root.selectedForeground : root.accent
-                                    colorization: 0.95
-                                    saturation: 0.05
-                                    brightness: 0.03
-                                }
                             }
 
                             Text {

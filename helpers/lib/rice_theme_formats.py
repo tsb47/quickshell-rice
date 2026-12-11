@@ -32,9 +32,152 @@ def render_terminal(colors, ansi):
     return files
 
 
+def render_vim_colorscheme(palette, complement=False, name="rice-wallpaper"):
+    """Render a full Vim colorscheme in the style of the popular developer themes.
+
+    The complementary variant leads with the wallpaper's split-complement
+    accent, while the base variant leads with the wallpaper accent. Both keep
+    the familiar Tokyo Night / Catppuccin / Gruvbox / Nord group structure.
+    """
+    c = palette["roles"]
+    ansi = palette.get("ansi") or []
+    lead = c.get("highlight", c["accent"]) if complement else c["accent"]
+    second = c["accent"] if complement else c["secondary"]
+    line_bg = c["surface"]
+    soft_bg = mix(c["bg"], c["text"], 0.05)
+    add_bg = mix(c["bg"], c["green"], 0.18)
+    change_bg = mix(c["bg"], c["yellow"], 0.15)
+    delete_bg = mix(c["bg"], c["red"], 0.18)
+    rows = [
+        ("Normal", c["text"], c["bg"], "NONE"),
+        ("NormalNC", c["text"], c["bg"], "NONE"),
+        ("NormalFloat", c["text"], c["surface"], "NONE"),
+        ("FloatBorder", c["border"], c["surface"], "NONE"),
+        ("FloatTitle", lead, c["surface"], "bold"),
+        ("EndOfBuffer", c["surfaceHi"], c["bg"], "NONE"),
+        ("NonText", c["surfaceHi"], "", "NONE"),
+        ("Whitespace", c["surfaceHi"], "", "NONE"),
+        ("SpecialKey", c["border"], "", "NONE"),
+        ("LineNr", c["faint"], c["bg"], "NONE"),
+        ("CursorLine", "", line_bg, "NONE"),
+        ("CursorColumn", "", line_bg, "NONE"),
+        ("CursorLineNr", lead, line_bg, "bold"),
+        ("SignColumn", second, c["bg"], "NONE"),
+        ("ColorColumn", "", soft_bg, "NONE"),
+        ("VertSplit", c["border"], c["bg"], "NONE"),
+        ("WinSeparator", c["border"], c["bg"], "NONE"),
+        ("StatusLine", c["bg"], lead, "bold"),
+        ("StatusLineNC", c["subtext"], c["surface"], "NONE"),
+        ("TabLine", c["subtext"], c["panel"], "NONE"),
+        ("TabLineSel", c["bg"], lead, "bold"),
+        ("TabLineFill", c["panel"], c["panel"], "NONE"),
+        ("Pmenu", c["text"], c["surface"], "NONE"),
+        ("PmenuSel", c["bg"], lead, "bold"),
+        ("PmenuSbar", "", c["border"], "NONE"),
+        ("PmenuThumb", "", c["faint"], "NONE"),
+        ("Visual", c["text"], c["selected"], "NONE"),
+        ("Search", c["bg"], c["yellow"], "NONE"),
+        ("IncSearch", c["bg"], lead, "bold"),
+        ("MatchParen", c["bg"], lead, "bold"),
+        ("QuickFixLine", c["text"], c["selected"], "NONE"),
+        ("WildMenu", c["bg"], lead, "NONE"),
+        ("Directory", second, "", "bold"),
+        ("Title", lead, "", "bold"),
+        ("ModeMsg", c["text"], "", "bold"),
+        ("MoreMsg", c["green"], "", "bold"),
+        ("Question", c["green"], "", "bold"),
+        ("ErrorMsg", c["red"], c["bg"], "bold"),
+        ("WarningMsg", c["yellow"], c["bg"], "bold"),
+        ("Comment", c["faint"], "", "italic"),
+        ("Constant", c["yellow"], "", "NONE"),
+        ("String", c["green"], "", "NONE"),
+        ("Character", c["green"], "", "NONE"),
+        ("Number", c["yellow"], "", "NONE"),
+        ("Boolean", c["yellow"], "", "NONE"),
+        ("Float", c["yellow"], "", "NONE"),
+        ("Identifier", c["text"], "", "NONE"),
+        ("Function", lead, "", "bold"),
+        ("Statement", c["tertiary"], "", "NONE"),
+        ("Keyword", c["tertiary"], "", "NONE"),
+        ("Operator", second, "", "NONE"),
+        ("PreProc", c["tertiary"], "", "NONE"),
+        ("Type", c["yellow"], "", "NONE"),
+        ("Special", second, "", "NONE"),
+        ("Underlined", second, "", "underline"),
+        ("Todo", c["bg"], c["yellow"], "bold"),
+        ("Error", c["bg"], c["red"], "bold"),
+        ("DiffAdd", c["green"], add_bg, "NONE"),
+        ("DiffChange", c["yellow"], change_bg, "NONE"),
+        ("DiffDelete", c["red"], delete_bg, "NONE"),
+        ("DiffText", c["bg"], c["yellow"], "bold"),
+        ("DiagnosticError", c["red"], "", "NONE"),
+        ("DiagnosticWarn", c["yellow"], "", "NONE"),
+        ("DiagnosticInfo", c["accent"], "", "NONE"),
+        ("DiagnosticHint", c["green"], "", "NONE"),
+        ("DiagnosticUnderlineError", c["red"], "", "underline"),
+        ("DiagnosticUnderlineWarn", c["yellow"], "", "underline"),
+        ("DiagnosticUnderlineInfo", c["accent"], "", "underline"),
+        ("DiagnosticUnderlineHint", c["green"], "", "underline"),
+        ("Cursor", c["bg"], lead, "NONE"),
+        ("CursorIM", c["bg"], lead, "NONE"),
+        ("TermCursor", c["bg"], lead, "NONE"),
+        ("Folded", c["subtext"], c["surface"], "NONE"),
+        ("FoldColumn", c["faint"], c["bg"], "NONE"),
+        ("Conceal", c["faint"], c["bg"], "NONE"),
+        ("SpellBad", c["red"], "", "underline"),
+        ("SpellCap", c["yellow"], "", "underline"),
+        ("SpellRare", c["tertiary"], "", "underline"),
+        ("SpellLocal", c["accent"], "", "underline"),
+        ("GitGutterAdd", c["green"], "", "NONE"),
+        ("GitGutterChange", c["yellow"], "", "NONE"),
+        ("GitGutterDelete", c["red"], "", "NONE"),
+        ("GitGutterChangeDelete", c["tertiary"], "", "NONE"),
+    ]
+    rows += [("terminal_color_%d" % index, color, "", "NONE")
+             for index, color in enumerate(ansi[:16])]
+
+    def hi(group, fg, bg, attr):
+        return "call s:hi('%s', '%s', '%s', '%s')" % (group, fg or "", bg or "", attr or "NONE")
+
+    header = [
+        '" Generated by rice-theme -- %s (%s; %s).' % (
+            "complementary wallpaper theme" if complement else "wallpaper theme",
+            name, palette.get("key", "")),
+        '" Inspired by the great popular developer themes: Tokyo Night,',
+        '" Catppuccin, Gruvbox and Nord.',
+        '" Do not edit by hand; rice-theme refreshes it when the wallpaper changes.',
+        "set background=%s" % ("light" if palette.get("mode") == "light" else "dark"),
+        "highlight clear",
+        "if exists('syntax_on')",
+        "  syntax reset",
+        "endif",
+        "let g:colors_name = '%s'" % name,
+        "",
+        "function! s:hi(group, fg, bg, attr) abort",
+        "  let l:cmd = 'highlight ' . a:group",
+        "  if a:fg !=# '' | let l:cmd .= ' guifg=' . a:fg | endif",
+        "  if a:bg !=# '' | let l:cmd .= ' guibg=' . a:bg | endif",
+        "  if a:attr !=# '' | let l:cmd .= ' gui=' . a:attr | endif",
+        "  execute l:cmd",
+        "endfunction",
+        "",
+    ]
+    return "\n".join(header + [hi(*row) for row in rows] + ["", "delfunction s:hi", ""])
+
+
 def render(palette, preferences, templates, lock_root=None):
     c=palette['roles']; ansi=palette['ansi']; files={}
     header='# Generated by rice-theme from the wallpaper.\n'
+
+    def radius_setting(value, fallback):
+        try:
+            return max(0, min(32, int(round(float(value)))))
+        except (TypeError, ValueError):
+            return fallback
+
+    linked = preferences.get('link_rounding', True) is not False
+    radius = radius_setting(preferences.get('rounding' if linked else 'ui_radius'), 10 if linked else 12)
+    small = min(8, radius)
     def h(key):return c[key].lstrip('#')
     files['palette.json']=json.dumps(palette,indent=2)+'\n'
     files['kitty.conf']=header+'\n'.join([
@@ -65,8 +208,10 @@ def render(palette, preferences, templates, lock_root=None):
     }
     files['tmux.conf']=header+''.join('set -g '+key+' '+quote(value)+'\n' for key,value in tmux.items())
     files['shell.sh']=header+"export LS_COLORS='di=01;34:ln=36:ex=01;32:so=35:pi=33:*.zip=31:*.tar=31:*.gz=31:*.jpg=35:*.png=35:*.mp4=36'\nexport LESS_TERMCAP_md=$'\\033[1;34m'\nexport LESS_TERMCAP_us=$'\\033[4;36m'\nexport LESS_TERMCAP_me=$'\\033[0m'\nexport LESS_TERMCAP_ue=$'\\033[0m'\nexport FZF_DEFAULT_OPTS=\"${FZF_DEFAULT_OPTS:-} --color=fg:-1,bg:-1,hl:3,fg+:7,bg+:0,hl+:11,info:4,prompt:2,pointer:5,marker:6,spinner:3,header:4\"\n"
-    vim={'Normal':('text','bg'),'NormalNC':('text','bg'),'CursorLine':('text','surface'),'LineNr':('faint','bg'),'CursorLineNr':('accent','surface'),'Comment':('faint',None),'String':('green',None),'Number':('yellow',None),'Constant':('tertiary',None),'Keyword':('tertiary',None),'Statement':('accent',None),'Function':('accent',None),'Identifier':('text',None),'Type':('yellow',None),'Special':('secondary',None),'Directory':('accent',None),'Visual':('text','selected'),'Search':('bg','yellow'),'IncSearch':('bg','accent'),'Pmenu':('text','surface'),'PmenuSel':('text','selected'),'StatusLine':('text','selected'),'StatusLineNC':('subtext','panel'),'VertSplit':('border','bg'),'ErrorMsg':('red','bg'),'WarningMsg':('yellow','bg'),'DiffAdd':('green','selected'),'DiffDelete':('red','panel'),'DiffChange':('yellow','surface'),'DiffText':('text','selected')}
-    files['vim.vim']='" Generated by rice-theme '+palette['key']+'\nset background='+('light' if palette.get('mode')=='light' else 'dark')+'\nlet g:colors_name="rice-wallpaper"\n'+''.join('highlight '+name+' guifg='+c[fg]+(' guibg='+c[bg] if bg else ' guibg=NONE')+'\n' for name,(fg,bg) in vim.items())
+    files['vim-complement.vim']=render_vim_colorscheme(palette,True,'rice-complement')
+    files['vim-wallpaper.vim']=render_vim_colorscheme(palette,False,'rice-wallpaper')
+    # The shim sources vim.vim, so the complementary design is the live theme.
+    files['vim.vim']=files['vim-complement.vim']
     btop={'main_bg':'bg','main_fg':'text','title':'accent','hi_fg':'accent','selected_bg':'selected','selected_fg':'text','inactive_fg':'faint','div_line':'border','meter_bg':'surface','graph_text':'faint','cpu_box':'accent','mem_box':'green','net_box':'tertiary','proc_box':'secondary'}
     files['btop.theme']=header+''.join('theme['+key+']="'+c[value]+'"\n' for key,value in btop.items())
     for metric in ('cpu','mem','net','proc','free','cached','available','used','download','upload'):
@@ -93,14 +238,15 @@ scrollbar slider {{ background-color:{c['border']}; }}
     variables={name.replace('_','-'):c[role] for name,role in aliases.items() if name.startswith(('accent_','window_','view_','headerbar_','card_','dialog_','popover_','sidebar_'))}
     files['gtk4.css']=definitions+':root {\n'+''.join('  --'+key+': '+value+';\n' for key,value in variables.items())+'}\n'+shared
     files['swaync.css']=f'''/* Generated by rice-theme */
-.control-center {{ background:{c['panel']}; color:{c['text']}; border-color:{c['border']}; }}
-.notification {{ background:{c['surface']}; color:{c['text']}; border-color:{c['border']}; }}
+.control-center {{ background:{c['panel']}; color:{c['text']}; border-color:{c['border']}; border-radius:{radius}px; }}
+.notification {{ background:{c['surface']}; color:{c['text']}; border-color:{c['border']}; border-radius:{radius}px; }}
 .notification-content, .widget-mpris-title {{ color:{c['text']}; }}
 .summary, .widget-title {{ color:{c['accent']}; }}
 .body, .widget-mpris-subtitle {{ color:{c['subtext']}; }}
-.close-button {{ color:{c['faint']}; }}
+.close-button {{ color:{c['faint']}; border-radius:{small}px; }}
 .close-button:hover {{ background:{c['red']}; color:{c['bg']}; }}
-.widget-dnd, .widget-volume, .widget-backlight, .widget-mpris {{ background:{c['surface']}; }}
+.notification-action, .notification-alt-actions button {{ border-radius:{small}px; }}
+.widget-dnd, .widget-volume, .widget-backlight, .widget-mpris {{ background:{c['surface']}; border-radius:{radius}px; }}
 .widget-dnd > switch {{ background:{c['border']}; }}
 .widget-dnd > switch:checked {{ background:{c['accent']}; }}
 '''

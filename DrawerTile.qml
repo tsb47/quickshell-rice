@@ -11,6 +11,7 @@ Controls.AbstractButton {
     property string meta: ""
     property bool active: false
     property bool danger: false
+    property real progress: -1
 
     implicitHeight: 58
     hoverEnabled: true
@@ -28,6 +29,17 @@ Controls.AbstractButton {
                 duration: Motion.duration(70)
             }
         }
+    }
+
+    Rectangle {
+        visible: root.progress >= 0
+        z: 3
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        height: 2
+        width: parent.width * Math.max(0, Math.min(1, root.progress))
+        radius: 1
+        color: root.danger ? Theme.red : Theme.accent
     }
 
     contentItem: Row {

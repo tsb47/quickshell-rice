@@ -285,9 +285,13 @@ asynchronous `look.json` read, so the panel surface was sized with the default
   Escape; Stage cycles tabs with Ctrl+Tab / Ctrl+Shift+Tab.
 - **Wallpaper library:** `WallpaperLibrary.qml` owns the catalogue cache,
   helper scan, thumbnails and imports. Stage, the picker and the carousel use
-  it; Stage/Picker no longer carry duplicate catalogue processes. The preview
-  harness creates three fixture wallpapers and the smoke test asserts the
-  catalogue loads.
+  it; Stage/Picker no longer carry duplicate catalogue processes. The catalogue
+  also scans distribution packs under `/usr/share/backgrounds`,
+  `/usr/share/wallpapers`, `/usr/share/plasma/wallpapers` and the matching
+  `/usr/local/share` roots, grouping them under System folders and deduplicating
+  symlinked copies by resolved path. `RICE_WALLPAPER_SYSTEM_ROOTS` overrides or
+  disables that list. The preview harness creates three fixture wallpapers and
+  the smoke test asserts the catalogue loads.
 - **Presets:** save/load/export/import/inspect moved from `rice-stage` to
   `~/.local/share/rice/rice_presets.py`; `rice-stage` delegates and the
   temp-config round trip was verified.
@@ -459,8 +463,25 @@ fixed by re-enrolling (`fprintd-enroll -f right-index-finger`) and checking
 ## Night light
 
 `rice-nightlight` drives Hyprland's native `hyprsunset` daemon. The quick
-settings drawer has a Night light toggle beside brightness; the state and
-warmth (`nightlight_temperature`, default 3500 K) live in `look.json`.
-`rice-nightlight.service` provides the daemon socket, `rice-start` re-applies the
-saved state at login, and `rice-nightlight on|off|toggle|apply|status` are
-available from a terminal.
+settings drawer has a Night light button beside brightness that cycles
+`off → on → auto`, and Display settings repeats the three modes with a warmth
+slider (`nightlight_temperature`, default 3500 K); both live in `look.json`.
+`auto` follows the local sunrise/sunset times computed from the weather
+location, applying the filter at dusk and removing it at dawn; the shell pokes
+`auto-tick` once a minute while that mode is active. `rice-nightlight.service`
+provides the daemon socket, `rice-start` re-applies the saved mode at login, and
+`rice-nightlight on|off|toggle|cycle|mode|temperature|auto-tick|apply|status`
+are available from a terminal.
+
+## Vim colours
+
+`rice-theme` renders two full Vim colorschemes on every wallpaper change:
+`~/.vim/colors/rice-complement.vim` (the default; led by the wallpaper's
+split-complement accent) and `~/.vim/colors/rice-wallpaper.vim` (led by the
+wallpaper accent). Both follow the familiar Tokyo Night / Catppuccin / Gruvbox /
+Nord group structure, cover the standard UI, diff, diagnostic and `:terminal`
+groups, and are copied into `~/.config/nvim/colors` when a Neovim config
+directory exists. The palette shim sources `~/.config/rice/theme/vim.vim`, which
+is the complementary scheme, so Vim picks up wallpaper changes on focus; either
+scheme can also be selected explicitly with `:colorscheme rice-complement` or
+`:colorscheme rice-wallpaper`.

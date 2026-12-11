@@ -1,7 +1,11 @@
 #!/usr/bin/python3
-"""Hyprland night light via hyprsunset, with a persisted on/off state."""
+"""Hyprland night light via hyprsunset with off / on / auto (dusk to dawn) modes."""
+import fcntl
 import json
+import math
 import os
+from contextlib import contextmanager
+from datetime import datetime, timedelta
 from pathlib import Path
 import subprocess
 import sys
@@ -15,6 +19,22 @@ import rice_config  # noqa: E402
 SERVICE = "rice-nightlight.service"
 DAEMON = "/usr/bin/hyprsunset"
 HYPRCTL = "/usr/bin/hyprctl"
+MODES = ("off", "on", "auto")
+WEATHER = HOME / ".cache/ryoku/python/weather/weather.json"
+
+
+@contextmanager
+def state_lock():
+    """Serialise read-modify-write actions so quick button clicks all count."""
+    try:
+        RUNTIME.mkdir(parents=True, exist_ok=True)
+        handle = (RUNTIME / "rice-nightlight.lock").open("w")
+    except OSError:
+        yield
+        return
+    with handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        yield
 
 
 def session_env():
@@ -88,23 +108,149 @@ def apply(enabled, temperature):
         raise RuntimeError((result.stderr or result.stdout).strip() or "hyprctl hyprsunset failed")
 
 
-def state():
-    look = rice_config.look()
-    return bool(look.get("nightlight_enabled", False)), int(look.get("nightlight_temperature", 3500))
+def location():
+    """Coordinates used for the sunrise/sunset schedule (shared with weather)."""
+    try:
+        data = json.loads(WEATHER.read_text())
+        return float(data["latitude"]), float(data["longitude"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
-def save_state(enabled, temperature=None):
+def solar_times(day, latitude, longitude, tz):
+    """Local sunrise/sunset using the NOAA approximation.
+
+    Returns (sunrise, sunset, polar) where polar is "night" (sun never rises),
+    "day" (sun never sets) or None.
+    """
+    n = day.timetuple().tm_yday
+    lng_hour = longitude / 15.0
+    midnight = datetime(day.year, day.month, day.day, tzinfo=tz)
+    offset = midnight.utcoffset().total_seconds() / 3600.0
+
+    def calculate(sunrise):
+        t = n + ((6 if sunrise else 18) - lng_hour) / 24.0
+        mean = (0.9856 * t) - 3.289
+        anomaly = (mean + 1.916 * math.sin(math.radians(mean))
+                   + 0.020 * math.sin(math.radians(2 * mean)) + 282.634) % 360
+        right = math.degrees(math.atan(0.91764 * math.tan(math.radians(anomaly)))) % 360
+        right += (math.floor(anomaly / 90) * 90) - (math.floor(right / 90) * 90)
+        right /= 15.0
+        declination = 0.39782 * math.sin(math.radians(anomaly))
+        cos_declination = math.cos(math.asin(declination))
+        cos_hour = ((math.cos(math.radians(90.833))
+                     - declination * math.sin(math.radians(latitude)))
+                    / (cos_declination * math.cos(math.radians(latitude))))
+        if cos_hour > 1:
+            return None, "night"
+        if cos_hour < -1:
+            return None, "day"
+        hour_angle = math.degrees(math.acos(cos_hour))
+        if sunrise:
+            hour_angle = 360 - hour_angle
+        hour_angle /= 15.0
+        ut = hour_angle + right - 0.06571 * t - 6.622
+        local_hour = (ut - lng_hour + offset) % 24
+        return midnight + timedelta(hours=local_hour), None
+
+    sunrise_value, sunrise_polar = calculate(True)
+    sunset_value, sunset_polar = calculate(False)
+    return sunrise_value, sunset_value, sunrise_polar or sunset_polar
+
+
+def auto_is_night(now=None):
+    now = now or datetime.now().astimezone()
+    point = location()
+    if not point:
+        # Without coordinates, keep the filter on rather than silently off.
+        return True
+    sunrise, sunset, polar = solar_times(now.date(), point[0], point[1], now.tzinfo)
+    if polar:
+        return polar == "night"
+    if sunrise is None or sunset is None:
+        return True
+    return now < sunrise or now >= sunset
+
+
+def current_mode(look=None):
+    look = look if look is not None else rice_config.look()
+    mode = look.get("nightlight_mode")
+    if mode in MODES:
+        return mode
+    # Migrate the original boolean setting on first run.
+    return "on" if look.get("nightlight_enabled") else "off"
+
+
+def desired_enabled(mode, now=None):
+    if mode == "on":
+        return True
+    if mode == "auto":
+        return auto_is_night(now)
+    return False
+
+
+def write_state(mode, enabled, temperature=None):
     look = rice_config.look()
+    look["nightlight_mode"] = mode
     look["nightlight_enabled"] = bool(enabled)
     if temperature is not None:
         look["nightlight_temperature"] = max(1000, min(6500, int(temperature)))
     rice_config.save(look)
 
 
+def sync(mode, now=None, force=False):
+    """Apply a mode to hyprsunset and persist what was applied."""
+    look = rice_config.look()
+    temperature = int(look.get("nightlight_temperature", 3500))
+    enabled = desired_enabled(mode, now)
+    changed = (force or look.get("nightlight_mode") != mode
+               or bool(look.get("nightlight_enabled")) != enabled)
+    if changed:
+        # Persist first so the toggle reflects the choice while hyprsunset starts.
+        write_state(mode, enabled)
+        apply(enabled, temperature)
+    elif not daemon_running():
+        apply(enabled, temperature)
+    return enabled, temperature
+
+
 def status():
-    enabled, temperature = state()
-    print(json.dumps({"enabled": enabled, "temperature": temperature,
-                      "daemon": daemon_running()}))
+    look = rice_config.look()
+    mode = current_mode(look)
+    now = datetime.now().astimezone()
+    sunrise = sunset = None
+    point = location()
+    if point:
+        sunrise, sunset, _ = solar_times(now.date(), point[0], point[1], now.tzinfo)
+    print(json.dumps({
+        "mode": mode,
+        "enabled": desired_enabled(mode, now),
+        "temperature": int(look.get("nightlight_temperature", 3500)),
+        "daemon": daemon_running(),
+        "night": auto_is_night(now),
+        "sunrise": sunrise.isoformat() if sunrise else None,
+        "sunset": sunset.isoformat() if sunset else None,
+    }))
+    return 0
+
+
+def legacy_apply():
+    look = rice_config.look()
+    enabled = bool(look.get("nightlight_enabled", False))
+    temperature = int(look.get("nightlight_temperature", 3500))
+    if "--enabled" in sys.argv:
+        try:
+            value = sys.argv[sys.argv.index("--enabled") + 1].lower()
+        except (IndexError, ValueError):
+            raise SystemExit("rice-nightlight: --enabled needs true or false")
+        enabled = value in ("1", "true", "on", "yes")
+    if "--temperature" in sys.argv:
+        try:
+            temperature = int(sys.argv[sys.argv.index("--temperature") + 1])
+        except (IndexError, ValueError):
+            raise SystemExit("rice-nightlight: --temperature needs a number")
+    apply(enabled, temperature)
+    print(json.dumps({"ok": True, "enabled": enabled, "temperature": temperature}))
     return 0
 
 
@@ -113,34 +259,65 @@ def main():
     if action == "status":
         return status()
     if action in ("on", "off", "toggle"):
-        enabled, temperature = state()
-        if action == "on":
-            enabled = True
-        elif action == "off":
-            enabled = False
-        else:
-            enabled = not enabled
-        save_state(enabled)
-        apply(enabled, temperature)
-        print(json.dumps({"ok": True, "enabled": enabled}))
+        with state_lock():
+            mode = current_mode()
+            if action == "toggle":
+                mode = "off" if mode != "off" else "on"
+            else:
+                mode = action
+            enabled, _ = sync(mode, force=True)
+        print(json.dumps({"ok": True, "mode": mode, "enabled": enabled}))
+        return 0
+    if action == "cycle":
+        with state_lock():
+            mode = current_mode()
+            mode = MODES[(MODES.index(mode) + 1) % len(MODES)]
+            enabled, _ = sync(mode, force=True)
+        print(json.dumps({"ok": True, "mode": mode, "enabled": enabled}))
+        return 0
+    if action == "mode":
+        if len(sys.argv) < 3 or sys.argv[2] not in MODES:
+            raise SystemExit("rice-nightlight: mode needs off, on or auto")
+        mode = sys.argv[2]
+        with state_lock():
+            enabled, _ = sync(mode, force=True)
+        print(json.dumps({"ok": True, "mode": mode, "enabled": enabled}))
+        return 0
+    if action == "temperature":
+        try:
+            value = int(sys.argv[2])
+        except (IndexError, ValueError):
+            raise SystemExit("rice-nightlight: temperature needs a value in kelvin")
+        value = max(1000, min(6500, value))
+        with state_lock():
+            look = rice_config.look()
+            look["nightlight_temperature"] = value
+            rice_config.save(look)
+            mode = current_mode(look)
+            enabled, _ = sync(mode, force=True)
+        print(json.dumps({"ok": True, "mode": mode, "temperature": value,
+                          "enabled": enabled}))
+        return 0
+    if action == "auto-tick":
+        with state_lock():
+            mode = current_mode()
+            if mode == "auto":
+                enabled, _ = sync(mode)
+            else:
+                enabled = bool(rice_config.look().get("nightlight_enabled"))
+        print(json.dumps({"ok": True, "mode": mode, "enabled": enabled}))
         return 0
     if action == "apply":
-        enabled, temperature = state()
-        if "--enabled" in sys.argv:
-            try:
-                value = sys.argv[sys.argv.index("--enabled") + 1].lower()
-            except (IndexError, ValueError):
-                raise SystemExit("rice-nightlight: --enabled needs true or false")
-            enabled = value in ("1", "true", "on", "yes")
-        if "--temperature" in sys.argv:
-            try:
-                temperature = int(sys.argv[sys.argv.index("--temperature") + 1])
-            except (IndexError, ValueError):
-                raise SystemExit("rice-nightlight: --temperature needs a number")
-        apply(enabled, temperature)
-        print(json.dumps({"ok": True, "enabled": enabled, "temperature": temperature}))
+        if "--enabled" in sys.argv or "--temperature" in sys.argv:
+            with state_lock():
+                return legacy_apply()
+        with state_lock():
+            mode = current_mode()
+            enabled, temperature = sync(mode, force=True)
+        print(json.dumps({"ok": True, "mode": mode, "enabled": enabled,
+                          "temperature": temperature}))
         return 0
-    raise SystemExit("usage: rice-nightlight [status|on|off|toggle|apply] [--enabled true|false] [--temperature K]")
+    raise SystemExit("usage: rice-nightlight [status|on|off|toggle|cycle|mode off|on|auto|temperature K|auto-tick|apply] [--enabled true|false] [--temperature K]")
 
 
 if __name__ == "__main__":

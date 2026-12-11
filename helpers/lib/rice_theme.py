@@ -51,6 +51,11 @@ def ini(text, section, updates):
     return text[:match.start()]+replacement+text[match.end():] if match else text.rstrip()+'\n\n'+replacement
 
 
+def points(value):
+    """Shell sizes are CSS pixels; GTK, Qt and terminals take points (4/3 px at 96 dpi)."""
+    return str(round(float(value) * 0.75, 1))
+
+
 def block(text, name, content, comment='#'):
     opening=comment+' BEGIN '+name+(' */' if comment=='/*' else '')
     closing=comment+' END '+name+(' */' if comment=='/*' else '')
@@ -112,6 +117,14 @@ class ThemeEngine:
         if fixed:
             rendered.update(terminal_files(fixed))
         files={self.root/name:text for name,text in rendered.items()}
+        # Install the generated colorschemes where Vim and Neovim can select them
+        # by name; the shim below keeps the complementary one live.
+        vim_colors={'rice-complement.vim':rendered['vim-complement.vim'],
+                    'rice-wallpaper.vim':rendered['vim-wallpaper.vim']}
+        targets=[self.home/'.vim/colors']
+        if (self.config/'nvim').is_dir():targets.append(self.config/'nvim/colors')
+        for folder in targets:
+            for name,text in vim_colors.items():files[folder/name]=text
         roles=palette['roles']
         ansi=palette.get('ansi') or []
         def ink(index,fallback): return ansi[index] if index<len(ansi) else roles[fallback]
@@ -137,7 +150,7 @@ class ThemeEngine:
             path=self.config/version/(version+'.conf')
             if prefs.get('theme_font_override') and path.exists():
                 weight=400 if version=='qt6ct' else 50
-                files[path]=ini(path.read_text(),'Fonts',{'general':'"'+prefs.get('ui_font_family','Noto Sans')+','+str(prefs.get('ui_font_size',11))+',-1,5,'+str(weight)+',0,0,0,0,0"'})
+                files[path]=ini(path.read_text(),'Fonts',{'general':'"'+prefs.get('ui_font_family','Noto Sans')+','+points(prefs.get('ui_font_size',11))+',-1,5,'+str(weight)+',0,0,0,0,0"'})
         for suffix in ('kvconfig','svg'):
             files[self.config/('Kvantum/RiceWallpaper/RiceWallpaper.'+suffix)]=rendered['RiceWallpaper.'+suffix]
         for slot in ('a','b'):
@@ -233,7 +246,9 @@ class ThemeEngine:
         self.write(self.config/'palette/current/shell.sh','. '+json.dumps(str(self.root/'shell.sh'))+'\n')
         vim='''" Wallpaper theme, refreshed when returning to Vim.
 function! RiceThemeRefresh() abort
-  let l:path = expand('~/.config/rice/theme/vim.vim')
+  let l:name = get(g:, 'colors_name', 'rice-complement')
+  let l:file = l:name ==# 'rice-wallpaper' ? 'vim-wallpaper.vim' : 'vim.vim'
+  let l:path = expand('~/.config/rice/theme/' . l:file)
   if !filereadable(l:path) | return | endif
   let l:stamp = get(readfile(l:path, '', 1), 0, '')
   if get(g:, 'rice_theme_stamp', '') !=# l:stamp
@@ -268,11 +283,11 @@ augroup END
         for version in ('gtk-3.0','gtk-4.0'):
             path=self.config/version/'settings.ini';text=path.read_text() if path.exists() else ''
             values={'gtk-theme-name':theme,'gtk-application-prefer-dark-theme':0 if light else 1}
-            if prefs.get('theme_font_override'):values['gtk-font-name']=prefs.get('ui_font_family','Noto Sans')+' '+str(prefs.get('ui_font_size',11))
+            if prefs.get('theme_font_override'):values['gtk-font-name']=prefs.get('ui_font_family','Noto Sans')+' '+points(prefs.get('ui_font_size',11))
             self.write(path,ini(text,'Settings',values))
         invoke('gtk-theme',['gsettings','set','org.gnome.desktop.interface','gtk-theme',theme])
         invoke('gtk-scheme',['gsettings','set','org.gnome.desktop.interface','color-scheme','prefer-light' if light else 'prefer-dark'])
-        if prefs.get('theme_font_override'):invoke('gtk-font',['gsettings','set','org.gnome.desktop.interface','font-name',prefs.get('ui_font_family','Noto Sans')+' '+str(prefs.get('ui_font_size',11))])
+        if prefs.get('theme_font_override'):invoke('gtk-font',['gsettings','set','org.gnome.desktop.interface','font-name',prefs.get('ui_font_family','Noto Sans')+' '+points(prefs.get('ui_font_size',11))])
         invoke('qt-environment',['systemctl','--user','set-environment','QT_QPA_PLATFORMTHEME=qt6ct','QT_STYLE_OVERRIDE=kvantum'])
         invoke('hyprland',['hyprctl','eval','do\n'+(self.root/'hyprland.lua').read_text()+'\nend'])
         invoke('swaync',['swaync-client','-rs'])
@@ -313,7 +328,7 @@ augroup END
             if prefs.get('theme_auto',True) or not existing.exists():palette=extract(path,prefs,self.cache)
             else:palette=json.loads(existing.read_text())
             if wallpaper is None and self.current_wallpaper()!=path:return {'ok':True,'stale':True,'message':'A newer wallpaper is being applied.'}
-            relevant={key:value for key,value in prefs.items() if key in ('theme_auto','ui_font_family','ui_font_size','mono_font_family','theme_font_override') or key.startswith('launcher_')}
+            relevant={key:value for key,value in prefs.items() if key in ('theme_auto','ui_font_family','ui_font_size','mono_font_family','theme_font_override','rounding','link_rounding','ui_radius') or key.startswith('launcher_')}
             if prefs.get('launcher_link_geometry',True):relevant.update({key:prefs.get(key) for key in ('rounding','border_size')})
             if prefs.get('launcher_style')=='desktop':relevant['bar_height']=prefs.get('bar_height')
             relevant['lockscreen']=lock_relevant(prefs,path)
@@ -321,7 +336,7 @@ augroup END
             status_file=self.root/'status.json'
             try:previous=json.loads(status_file.read_text())
             except (OSError,ValueError):previous={}
-            if not force and not install and not previous.get('pendingApps') and previous.get('signature')==signature and self.ryoku_colors_path().exists() and all((self.root/name).exists() for name in ('palette.json','gtk3.css','gtk4.css','kitty.conf','hyprland.lua','hyprlock.conf','lockscreen-background.png','lockscreen-state.json')):
+            if not force and not install and not previous.get('pendingApps') and previous.get('signature')==signature and self.ryoku_colors_path().exists() and (self.home/'.vim/colors/rice-complement.vim').exists() and all((self.root/name).exists() for name in ('palette.json','gtk3.css','gtk4.css','kitty.conf','hyprland.lua','hyprlock.conf','lockscreen-background.png','lockscreen-state.json')):
                 if sync_look and prefs.get('wallpaper')!=str(path):
                     latest=self.preferences();latest['wallpaper']=str(path);self.write(self.look,json.dumps(latest,indent=2)+'\n')
                 return {**previous,'changedFiles':0,'cached':True}

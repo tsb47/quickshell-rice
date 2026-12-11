@@ -49,4 +49,13 @@ Item {
             border.color: slider.activeFocus ? Theme.accent : Theme.hairlineStrong
         }
     }
+    // Dragging breaks the internal value binding. Mirror external changes when
+    // the handle is idle so a seek that finishes still moves the knob.
+    Connections {
+        target: root
+        function onValueChanged() {
+            if (!slider.pressed && slider.value !== root.value)
+                slider.value = root.value;
+        }
+    }
 }

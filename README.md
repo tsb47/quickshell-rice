@@ -15,7 +15,7 @@ configuration, user units and an installer.
 git clone https://github.com/tsb47/quickshell-rice.git rice
 cd rice
 ./install.sh --check-only   # report missing commands without changing anything
-./install.sh                # back up, install packages and deploy
+./install.sh                # back up, replace conflicts, install and start
 ```
 
 Supported on Ubuntu/Debian and Arch. The installer:
@@ -23,20 +23,30 @@ Supported on Ubuntu/Debian and Arch. The installer:
 - checks/installs the package dependencies available from the distro (and AUR
   helpers on Arch if present);
 - links `fd` to `fdfind` where Debian names it differently;
-- backs up the existing Quickshell, Hyprland rice, terminal, swaync, btop,
-  fuzzel, systemd and rice configuration to
+- backs up the existing Quickshell, complete Hyprland, terminal, Vim, swaync,
+  btop, fuzzel, systemd and rice configuration to
   `~/.local/state/desktop-backups/rice-install-<timestamp>/`;
-- installs the shell, helpers, palette command, Hyprland rice files and user
-  units;
-- creates an initial `~/.config/rice/look.json` if absent;
-- enables the core user services (disable with `--no-services`).
+- replaces the shell and Hyprland rice trees instead of layering over stale
+  files, moves a legacy `hyprland.conf` aside, and installs the Lua entrypoint;
+- stops and masks conflicting panels, notification daemons, wallpaper daemons
+  and theme watchers (`waybar`, `polybar`, standalone `swaync`/`hyprsunset`,
+  `hyprpaper`/`swww`, `dunst`/`mako`, `wallust-theme` and the Ryoku clipboard
+  watcher), then enables the rice equivalents including the clipboard watcher;
+- installs the shell, helpers, palette command, Vim theme loader, Hyprland rice
+  files and user units;
+- creates an initial `~/.config/rice/look.json` when absent, prepares a
+  tasteful default wallpaper fallback, and seeds the generated Hyprland, idle,
+  theme, terminal and Vim files;
+- enables the core user services (disable with `--no-services`);
+- in a running Hyprland session, reloads Hyprland and restarts the rice shell
+  so the replacement takes effect immediately (skip with `--no-start`).
 
 Quickshell, `awww` (wallpaper daemon) and `matugen` are not packaged by Ubuntu
 in the same way as Arch; the installer reports them if missing. On Ubuntu
 install Quickshell from its release/source, `awww` from its release, and
 `matugen` from its release or cargo.
 
-After installation:
+If the installer did not start the session (for example a TTY install), run:
 
 ```sh
 hyprctl reload
@@ -81,6 +91,16 @@ wallpaper changes. A fixed selection (Catppuccin, Gruvbox, Tokyo Night, Nord,
 Rosé Pine, Solarized) is preserved across wallpaper changes. The command writes
 the same managed files as `rice-theme` and reloads running kitty, ghostty and
 foot instances.
+
+The wallpaper theme also installs two Vim colorschemes:
+
+- `rice-complement` — the default, led by the wallpaper's split-complement
+  accent;
+- `rice-wallpaper` — the same rich group set led by the wallpaper accent.
+
+Both are written to `~/.vim/colors` on every wallpaper change and refreshed in a
+running Vim when it regains focus, so `:colorscheme rice-complement` and
+`:colorscheme rice-wallpaper` always match the current wallpaper.
 
 ## Development
 

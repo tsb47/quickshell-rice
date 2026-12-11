@@ -20,6 +20,7 @@ Flickable {
     property real expires: 0
     property int seconds: 0
     property bool refreshQueued: false
+    property int pendingNightlightTemperature: 3500
     property var profiles: []
     property string profileName: ""
     property string selectedProfile: ""
@@ -244,6 +245,11 @@ Flickable {
         running: root.pending
         onTriggered: if (!status.running)
             status.running = true
+    }
+    Timer {
+        id: nightlightTimer
+        interval: 350
+        onTriggered: Quickshell.execDetached([Paths.helper("rice-nightlight"), "apply", "--temperature", String(root.pendingNightlightTemperature)])
     }
     Column {
         id: body
@@ -622,6 +628,62 @@ Flickable {
         }
         BrightnessControl {
             width: parent.width
+        }
+        Rectangle {
+            width: parent.width
+            height: 1
+            color: Theme.border
+        }
+        SectionHeader {
+            text: "Night light"
+        }
+        Row {
+            width: parent.width
+            spacing: 6
+            Repeater {
+                model: [
+                    {
+                        value: "off",
+                        label: "Off"
+                    },
+                    {
+                        value: "on",
+                        label: "On"
+                    },
+                    {
+                        value: "auto",
+                        label: "Auto"
+                    }
+                ]
+                ActionButton {
+                    required property var modelData
+                    width: (parent.width - 12) / 3
+                    text: modelData.label
+                    primary: root.settings && root.settings.data.nightlight_mode === modelData.value
+                    onClicked: Quickshell.execDetached([Paths.helper("rice-nightlight"), "mode", modelData.value])
+                }
+            }
+        }
+        SettingSlider {
+            width: parent.width
+            label: "Warmth"
+            value: root.settings ? root.settings.data.nightlight_temperature : 3500
+            from: 1000
+            to: 6500
+            step: 100
+            unit: "K"
+            onChanged: value => {
+                const temperature = Math.round(value);
+                root.pendingNightlightTemperature = temperature;
+                if (root.settings)
+                    root.settings.change("nightlight_temperature", temperature);
+                nightlightTimer.restart();
+            }
+        }
+        BodyText {
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: "On applies the warm filter until you turn it off. Auto follows local sunset and sunrise, using the weather location, and the shell re-checks it every minute. Lower Kelvin values are warmer."
         }
     }
 }

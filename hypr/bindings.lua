@@ -57,6 +57,8 @@ end
 
 bind("SUPER + CTRL + LEFT", "Previous workspace", hl.dsp.focus({ workspace = "-1" }))
 bind("SUPER + CTRL + RIGHT", "Next workspace", hl.dsp.focus({ workspace = "+1" }))
+bind("SUPER + SHIFT + CTRL + LEFT", "Move window to previous workspace", hl.dsp.window.move({ workspace = "-1" }))
+bind("SUPER + SHIFT + CTRL + RIGHT", "Move window to next workspace", hl.dsp.window.move({ workspace = "+1" }))
 
 -- Window state cycle; reads live state so other fullscreen shortcuts stay in sync.
 local function cycle_window_state(step)
@@ -83,6 +85,7 @@ exec("CTRL + PRINT", "Screenshot full screen", bin .. "rice-screenshot full")
 exec("SUPER + W", "Wallpaper picker", bin .. "rice-wallpaper-picker")
 exec("SUPER + SHIFT + W", "Next wallpaper", bin .. "rice-wallpaper")
 exec("SUPER + N", "Notification centre", "swaync-client -t")
+exec("SUPER + period", "Dismiss notifications", "swaync-client -C")
 exec("SUPER + slash", "Keyboard shortcuts", qs .. " ipc call rice shortcuts")
 exec("SUPER + K", "Keyboard shortcuts", qs .. " ipc call rice shortcuts")
 exec("SUPER + SHIFT + E", "Power menu", qs .. " ipc call rice power")

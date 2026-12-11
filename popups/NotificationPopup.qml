@@ -14,6 +14,21 @@ Card {
             return "";
         return Qt.formatDateTime(new Date(stamp), "h:mm AP");
     }
+    function activate(notification, actionIndex, action) {
+        if (!action)
+            return;
+        if (action.id === "diagnose" && notification.crashPid > 0 && notification.appName === "Agents" && String(notification.summary || "").indexOf("Process crashed:") === 0) {
+            AgentState.diagnose(notification.crashPid);
+            NotificationState.dismiss(notification.id);
+            root.ui.close();
+            return;
+        }
+        if (NotificationState.invoke(notification.id, actionIndex))
+            return;
+        // SwayNC only exposes per-action invocation for its newest banner.
+        root.ui.close();
+        Quickshell.execDetached(["swaync-client", "-op"]);
+    }
     Process {
         id: rule
         stdout: StdioCollector {
@@ -127,6 +142,23 @@ Card {
                             maximumLineCount: 2
                             elide: Text.ElideRight
                             textFormat: Text.PlainText
+                        }
+                        Flow {
+                            width: parent.width
+                            spacing: 6
+                            visible: (notice.modelData.actions || []).length > 0
+                            Repeater {
+                                model: notice.modelData.actions || []
+                                ActionButton {
+                                    required property var modelData
+                                    required property int index
+                                    text: modelData.label
+                                    symbol: modelData.id === "diagnose" ? "agent" : ""
+                                    primary: modelData.id === "diagnose"
+                                    enabled: (modelData.id === "diagnose" && notice.modelData.crashPid > 0 && notice.modelData.appName === "Agents" && String(notice.modelData.summary || "").indexOf("Process crashed:") === 0) || notice.index === 0
+                                    onClicked: root.activate(notice.modelData, index, modelData)
+                                }
+                            }
                         }
                         Rectangle {
                             width: parent.width

@@ -10,6 +10,7 @@ check:
 	$(PYTHON) tests/test_schema.py
 	$(PYTHON) tools/gen_schema.py --check
 	$(PYTHON) tests/check_helpers.py
+	$(PYTHON) tests/test_helpers.py
 	node --test tests/test_js.mjs
 	$(MAKE) fmt-check
 	$(PYTHON) tools/gen_qmldir.py --check
@@ -30,27 +31,26 @@ smoke:
 
 # Optional: requires qmlformat from qt6-declarative-dev-tools.
 fmt:
-	@command -v qmlformat >/dev/null 2>&1 || { echo "qmlformat not installed (qt6-declarative-dev-tools)"; exit 1; }
-	qmlformat -i $$(git ls-files '*.qml')
+	@[ -x "$(QMLFORMAT)" ] || { echo "qmlformat not installed (qt6-declarative-dev-tools)"; exit 1; }
+	$(QMLFORMAT) -i $$(git ls-files '*.qml' | grep -v '^tools/qmltypes/')
 
 # Install the version-controlled helper mirror to the live locations.
 install-helpers:
-	install -m 755 helpers/bin/* $(HOME)/.local/bin/
-	install -m 644 helpers/lib/*.py $(HOME)/.local/share/rice/
+	mkdir -p $(HOME)/.local/bin $(HOME)/.local/share/rice
+	@for file in helpers/bin/*; do [ -f "$$file" ] && install -m 755 "$$file" $(HOME)/.local/bin/; done
 	rm -rf $(HOME)/.local/share/rice/rice_services
-	cp -a helpers/lib/rice_services $(HOME)/.local/share/rice/
+	cp -a helpers/lib/. $(HOME)/.local/share/rice/
+	find $(HOME)/.local/share/rice -name __pycache__ -type d -prune -exec rm -rf {} + 2>/dev/null || true
 
 # Copy live helper edits back into the mirror (use before committing).
 sync-helpers:
-	@for f in rice-stage rice-agent rice-fetch rice-dropdown rice-launcher \
-	          rice-battery-effects rice-power-policy rice-audio-watch rice-health \
-	          rice-wallpaper rice-wallpaper-sync rice-lock-theme rice-weather \
-	          rice-display rice-notifications rice-notification-feed rice-display-autoload \
-	          rice-watch rice-theme rice-system rice-agent-crash-notify rice-start rice-nightlight; do \
-	    cp "$(HOME)/.local/bin/$$f" helpers/bin/; \
+	@for path in $$(git ls-files 'helpers/bin/*'); do \
+	    name=$${path##*/}; \
+	    if [ -f "$(HOME)/.local/bin/$$name" ]; then cp "$(HOME)/.local/bin/$$name" "$$path"; fi; \
 	done
-	@for f in rice_settings.py rice_config.py rice_wallpapers.py rice_presets.py rice_watch.py; do \
-	    cp "$(HOME)/.local/share/rice/$$f" helpers/lib/; \
+	@for path in $$(git ls-files 'helpers/lib/*.py'); do \
+	    name=$${path##*/}; \
+	    if [ -f "$(HOME)/.local/share/rice/$$name" ]; then cp "$(HOME)/.local/share/rice/$$name" "$$path"; fi; \
 	done
 	@rm -rf helpers/lib/rice_services
 	@cp -a "$(HOME)/.local/share/rice/rice_services" helpers/lib/

@@ -18,6 +18,7 @@ import sys
 import time
 sys.path.insert(0, os.environ.get("RICE_SETTINGS_LIB", str(Path.home() / ".local/share/rice")))
 from rice_config import look as read_look
+from rice_services.crash_notify import clear_muted, muted_names, set_muted
 
 HOME = Path.home()
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config")) / "rice/look.json"
@@ -105,6 +106,24 @@ def recent_crashes():
     return data if isinstance(data, list) else []
 
 
+def crash_mute(program=None, enabled=True, clear=False):
+    """Silence crash banners for one program; notifications only, never the spool."""
+    if clear:
+        return clear_muted()
+    if program is None:
+        return {"ok": True, "programs": muted_names()}
+    return set_muted(program, enabled)
+
+
+def report_mutes(value):
+    if "programs" in value:
+        names = value["programs"]
+        print("\n".join(names) if names else "No programs are muted.")
+        return
+    verb = "Muted" if value.get("muted") else "Unmuted"
+    print(f"{verb} crash banners for {value.get('program')}.")
+
+
 def workdir():
     raw = config()["workdir"]
     expanded = os.path.expanduser(os.path.expandvars(raw))
@@ -157,6 +176,7 @@ def status():
         "limitsStatus": record.get("usageStatusText", ""),
         "localModels": local_models() if config()["show_local_models"] else [],
         "crashes": recent_crashes()[-5:],
+        "muted": muted_names(),
         "updatedAt": record.get("updatedAt", ""),
     }
 
@@ -194,6 +214,8 @@ OpenCode is the default coding agent.
 - QML lives in `~/.config/quickshell/rice`; back up touched files before edits.
 - For crashes, read `~/.agents/skills/diagnose-crash/SKILL.md` and use
   `rice-agent crash <pid>`.
+- Silence crash banners for one program with `rice-agent crash-mute <binary>`;
+  undo with `rice-agent crash-mute <binary> off`.
 - Prefer evidence over guesses. Keep secrets and prompt text out of logs.
 """
     if not target.exists():
@@ -261,6 +283,12 @@ def main():
     p.add_argument("pid")
     p.add_argument("--dry-run", action="store_true")
 
+    p = sub.add_parser("crash-mute")
+    p.add_argument("program", nargs="?", help="binary path or process name")
+    p.add_argument("state", nargs="?", choices=("on", "off"), default="on")
+    p.add_argument("--clear", action="store_true", help="unmute every program")
+    p.add_argument("--json", action="store_true")
+
     p = sub.add_parser("models")
     p.add_argument("--json", action="store_true")
 
@@ -303,6 +331,16 @@ def main():
                 print(prompt)
             else:
                 launch(prompt=prompt)
+        elif args.command == "crash-mute":
+            try:
+                value = crash_mute(args.program, args.state != "off", args.clear)
+            except ValueError as error:
+                print(f"rice-agent: {error}", file=sys.stderr)
+                return 2
+            if args.json:
+                print(json.dumps(value))
+            else:
+                report_mutes(value)
         elif args.command == "models":
             value = local_models()
             print(json.dumps(value, indent=2) if args.json else "\n".join(row["name"] for row in value))

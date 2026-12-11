@@ -12,6 +12,8 @@ Controls.AbstractButton {
     property bool active: false
     property color tint: Theme.accent
 
+    signal secondaryClicked
+
     implicitHeight: 76
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
@@ -30,6 +32,11 @@ Controls.AbstractButton {
                 duration: Motion.duration(70)
             }
         }
+    }
+
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        onTapped: root.secondaryClicked()
     }
 
     contentItem: Item {

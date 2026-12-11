@@ -121,6 +121,21 @@ def readable(color, backgrounds, ratio=4.5):
     return target
 
 
+def matugen_capture(command, environment):
+    """Run matugen with file-backed output rather than pipes.
+
+    The preview helper is a child of the wallpaper picker, and the shell tears
+    that picker down when it closes, taking the Python parent with it. Pipes die
+    with that parent, leaving matugen writing to a reader-less pipe: it panics on
+    EPIPE and aborts with SIGABRT. Regular files survive a dead parent, so an
+    orphaned matugen simply finishes and exits.
+    """
+    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        result = subprocess.run(command, stdout=out, stderr=err, timeout=30, env=environment)
+        out.seek(0); err.seek(0)
+        return result.returncode, out.read().decode('utf-8','replace'), err.read().decode('utf-8','replace')
+
+
 def extract(wallpaper, preferences, cache):
     wallpaper = Path(wallpaper).expanduser().resolve(strict=True)
     stat = wallpaper.stat()
@@ -140,14 +155,14 @@ def extract(wallpaper, preferences, cache):
     mode = ('light' if image_is_light(wallpaper) else 'dark') if mode_pref == 'auto' else mode_pref
     command = ['matugen','image',str(wallpaper),'--dry-run','--json','hex','--mode',mode,'--type',VARIANTS[variant],'--source-color-index',str(index)]
     environment={**os.environ,'RAYON_NUM_THREADS':'2'}
-    result = subprocess.run(command, capture_output=True, text=True, timeout=30,env=environment)
+    returncode,stdout,stderr=matugen_capture(command,environment)
     actual_index = index
-    if result.returncode and index:
+    if returncode and index:
         command[-1] = '0'; actual_index = 0
-        result = subprocess.run(command,capture_output=True,text=True,timeout=30,env=environment)
-    if result.returncode:
-        raise RuntimeError('Wallpaper colour extraction failed: '+result.stderr.strip()[:400])
-    decoded = json.loads(result.stdout)
+        returncode,stdout,stderr=matugen_capture(command,environment)
+    if returncode:
+        raise RuntimeError('Wallpaper colour extraction failed: '+stderr.strip()[:400])
+    decoded = json.loads(stdout)
     colors = {name: value[mode]['color'].lower() for name,value in decoded['colors'].items()}
     if not all(HEX.fullmatch(value) for value in colors.values()):
         raise ValueError('Matugen returned an invalid colour.')

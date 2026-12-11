@@ -30,6 +30,7 @@ DictationPage 1.0 DictationPage.qml
 singleton DictationState 1.0 DictationState.qml
 DisplaySettings 1.0 DisplaySettings.qml
 Divider 1.0 Divider.qml
+DrawerHeader 1.0 DrawerHeader.qml
 DrawerSurface 1.0 DrawerSurface.qml
 DrawerTile 1.0 DrawerTile.qml
 EdgeDrawer 1.0 EdgeDrawer.qml
@@ -46,6 +47,7 @@ LauncherProviders 1.0 LauncherProviders.qml
 LauncherSettings 1.0 LauncherSettings.qml
 LauncherState 1.0 LauncherState.qml
 MenuRow 1.0 MenuRow.qml
+Meter 1.0 Meter.qml
 singleton ModuleSettings 1.0 ModuleSettings.qml
 singleton Motion 1.0 Motion.qml
 singleton NetworkStatus 1.0 NetworkStatus.qml
@@ -70,6 +72,7 @@ SystemStats 1.0 SystemStats.qml
 singleton Theme 1.0 Theme.qml
 Toggle 1.0 Toggle.qml
 UiState 1.0 UiState.qml
+Visualizer 1.0 Visualizer.qml
 VolumeFeedback 1.0 VolumeFeedback.qml
 VolumeRow 1.0 VolumeRow.qml
 WallpaperChooser 1.0 WallpaperChooser.qml

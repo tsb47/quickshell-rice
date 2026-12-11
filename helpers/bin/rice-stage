@@ -14,7 +14,7 @@ CONFIG_ROOT = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
 sys.path.insert(0, os.environ.get("RICE_SETTINGS_LIB", str(HOME / ".local/share/rice")))
 from rice_settings import (  # noqa: E402
     BASE_DEFAULTS, CONFIG,
-    atomic_write, clean, defaults, js_defaults, read_config,
+    atomic_write, clamp, clean, defaults, js_defaults, read_config,
 )
 from rice_wallpapers import import_wallpapers, thumbnails, wallpapers  # noqa: E402
 import rice_presets  # noqa: E402
@@ -122,7 +122,10 @@ def sync_terminal_fonts(look):
                 family = base + ' Mono'
         except Exception:
             pass
-    size = int(round(clamp(look.get('bar_font_size', 12), 8, 32, 12)))
+    # Shell sizes are CSS pixels. kitty, foot, ghostty, alacritty and wezterm
+    # all take points (4/3 px at 96 dpi), so feeding them the same number makes
+    # terminal text a third larger than the bar for no reason.
+    size = round(clamp(look.get('bar_font_size', 12), 8, 32, 12) * 0.75, 1)
     def edit(relative, pattern, line):
         path = CONFIG_ROOT / relative
         if not path.exists():
@@ -134,18 +137,18 @@ def sync_terminal_fonts(look):
             text = text.rstrip() + '\n' + line + '\n'
         atomic_write(path, text)
     edit('kitty/kitty.conf', r'^font_family\s+.*$', 'font_family ' + family)
-    edit('kitty/kitty.conf', r'^font_size\s+.*$', 'font_size ' + str(size) + '.0')
+    edit('kitty/kitty.conf', r'^font_size\s+.*$', 'font_size ' + str(size))
     edit('foot/foot.ini', r'^font=.*$', 'font=' + family + ':size=' + str(size))
     edit('ghostty/config', r'^font-size\s*=.*$', 'font-size = ' + str(size))
     edit('ghostty/config', r'^font-family\s*=.*$', 'font-family = "' + family + '"')
-    edit('alacritty/alacritty.toml', r'^size\s*=\s*\d+', 'size = ' + str(size))
+    edit('alacritty/alacritty.toml', r'^size\s*=\s*[\d.]+', 'size = ' + str(size))
     path = CONFIG_ROOT / 'alacritty/alacritty.toml'
     if path.exists():
         text = path.read_text()
         updated = re.sub(r'(?m)^(normal|bold|italic)\s*=\s*\{\s*family\s*=\s*"[^"]*"', lambda m: m.group(1) + ' = { family = "' + family + '"', text)
         if updated != text:
             atomic_write(path, updated)
-    edit('wezterm/wezterm.lua', r'^font_size\s*=\s*\d+', 'font_size = ' + str(size))
+    edit('wezterm/wezterm.lua', r'^font_size\s*=\s*[\d.]+', 'font_size = ' + str(size))
 
 
 def apply(data):

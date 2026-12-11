@@ -15,6 +15,11 @@ QtObject {
     property var sent: ({})
     property var undoStack: []
     property var gestureBefore: ({})
+    property int attempts: 0
+    // A config reload tears down the scene and kills any in-flight helper, so a
+    // save that answers with no output at all is treated as transient for a few
+    // rounds before it is reported as a real failure.
+    readonly property int maxAttempts: 4
     property string error: ""
     property bool ready: false
     property string message: error || (busy ? "Saving…" : "Saved")
@@ -214,6 +219,7 @@ QtObject {
         // which made every slider pixel cost ~170 us and invalidated every
         // settings.data binding in the shell. rice-stage validates on apply.
         data = Object.assign({}, data, values);
+        attempts = 0;
         error = "";
         debounce.restart();
         gesture.restart();
@@ -265,6 +271,10 @@ QtObject {
         interval: 700
         onTriggered: root.finishGesture()
     }
+    property Timer retryTimer: Timer {
+        interval: 400 * Math.max(1, root.attempts)
+        onTriggered: root.flush()
+    }
     property Process writer: Process {
         property var result: null
         stdout: StdioCollector {
@@ -281,13 +291,25 @@ QtObject {
                 root.data = Object.assign({}, root.persisted, root.pending);
             }
             if (code !== 0 || !value || !value.ok) {
+                // No parsed reply at all means the helper died before printing.
+                // Usually a config reload destroyed the scene mid-apply, so keep
+                // the optimistic value and try again instead of blaming the save.
+                if (!value && root.attempts < root.maxAttempts) {
+                    root.attempts += 1;
+                    root.pending = Object.assign({}, root.sent, root.pending);
+                    root.retryTimer.restart();
+                    return;
+                }
+                root.attempts = 0;
                 root.error = value ? value.message : "Could not save changes. Retry.";
                 if (Quickshell.env("RICE_STAGE_PREVIEW") !== "1")
                     Quickshell.execDetached(["notify-send", "-a", "Rice settings", "Could not save settings", root.error]);
                 if (!value || !value.saved)
                     root.data = Schema.normalize(Object.assign({}, root.persisted, root.pending));
-            } else
+            } else {
+                root.attempts = 0;
                 root.error = "";
+            }
             if (Object.keys(root.pending).length)
                 root.debounce.restart();
         }

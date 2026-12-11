@@ -27,7 +27,7 @@ Flickable {
     function reset() {
         if (!settings)
             return;
-        const keys = ["edge_drawers", "edge_drawer_settings", "edge_drawer_media", "edge_drawer_power", "edge_drawer_delay", "edge_drawer_motion", "edge_drawer_handles", "glass_blur"];
+        const keys = ["edge_drawers", "edge_drawer_settings", "edge_drawer_media", "edge_drawer_power", "edge_drawer_delay", "edge_drawer_motion", "edge_drawer_handles", "edge_drawer_width", "edge_drawer_media_height", "glass_blur"];
         const patch = {};
         keys.forEach(key => patch[key] = settings ? settings.defaults[key] : undefined);
         if (editor && editor.settings)
@@ -122,6 +122,35 @@ Flickable {
             width: parent.width
             wrapMode: Text.WordWrap
             text: "100% is the tuned default. Lower values are snappier; higher values let the sheet settle more slowly. The global animation switch still applies."
+        }
+
+        SectionHeader {
+            text: "Size"
+        }
+        SettingSlider {
+            width: parent.width
+            label: "Side drawer width"
+            value: root.draft.edge_drawer_width === undefined ? 356 : root.draft.edge_drawer_width
+            from: 320
+            to: 480
+            step: 4
+            unit: "px"
+            onChanged: value => root.setValue("edge_drawer_width", Math.round(value))
+        }
+        SettingSlider {
+            width: parent.width
+            label: "Now playing height"
+            value: root.draft.edge_drawer_media_height === undefined ? 272 : root.draft.edge_drawer_media_height
+            from: 260
+            to: 360
+            step: 4
+            unit: "px"
+            onChanged: value => root.setValue("edge_drawer_media_height", Math.round(value))
+        }
+        BodyText {
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: "The now playing sheet grows upward from the bottom edge. Taller layouts give the artwork and player switcher more room; shorter ones stay out of the way."
         }
 
         SectionHeader {

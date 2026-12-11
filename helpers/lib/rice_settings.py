@@ -60,6 +60,8 @@ BASE_DEFAULTS = {'wallpaper': '',
  'edge_drawer_settings': True,
  'edge_drawer_media': True,
  'edge_drawer_power': True,
+ 'edge_drawer_width': 356,
+ 'edge_drawer_media_height': 272,
  'bar_font_size': 13,
  'bar_icon_size': 18,
  'bar_spacing': 2,
@@ -112,6 +114,7 @@ BASE_DEFAULTS = {'wallpaper': '',
  'theme_variant': 'tonal',
  'theme_source': 0,
  'nightlight_enabled': False,
+ 'nightlight_mode': 'off',
  'nightlight_temperature': 3500,
  'theme_bar_override': False,
  'theme_font_override': False,
@@ -236,6 +239,8 @@ def clean(data):
     for key in ('launcher_hidden_apps','launcher_pinned_apps'):
         values = look.get(key)
         look[key] = list(dict.fromkeys(v for v in values if isinstance(v, str)))[:500] if isinstance(values, list) else []
+    if 'nightlight_mode' not in current and 'nightlight_mode' not in data:
+        look['nightlight_mode'] = 'on' if look.get('nightlight_enabled') is True else 'off'
     if look.get('launcher_backend') not in ('native','fuzzel'): look['launcher_backend']='native'
     if look.get('launcher_scope') not in ('all','apps'): look['launcher_scope']='all'
     if not isinstance(look.get('launcher_web_engine'), str): look['launcher_web_engine']='ddg'
@@ -268,7 +273,7 @@ def clean(data):
     for key in ('wallpaper_favourites','wallpaper_recent'):
         look[key]=list(dict.fromkeys(p for p in look[key] if isinstance(p,str)))[:200] if isinstance(look[key],list) else []
     look['theme_source']=round(clamp(look['theme_source'],0,4,0))
-    for key,options in {'theme_mode':('auto','dark','light'),'theme_variant':('tonal','vibrant','expressive','muted'),'launcher_style':('desktop','compact','comfortable','spotlight','minimal','wide'),'launcher_theme':('wallpaper','glass','contrast','light','monochrome'),'launcher_position':('auto','center','top'),'launcher_font':('mono','interface'),'calendar_style':('month','compact','week'),'calendar_theme':('filled','outline','soft'),'calendar_week_start':('monday','sunday'),'bar_hover_style':('none','soft','accent','pill','underline','dot','glow')}.items():
+    for key,options in {'theme_mode':('auto','dark','light'),'nightlight_mode':('off','on','auto'),'theme_variant':('tonal','vibrant','expressive','muted'),'launcher_style':('desktop','compact','comfortable','spotlight','minimal','wide'),'launcher_theme':('wallpaper','glass','contrast','light','monochrome'),'launcher_position':('auto','center','top'),'launcher_font':('mono','interface'),'calendar_style':('month','compact','week'),'calendar_theme':('filled','outline','soft'),'calendar_week_start':('monday','sunday'),'bar_hover_style':('none','soft','accent','pill','underline','dot','glow')}.items():
         if look[key] not in options:look[key]=base[key]
     for key in ('ui_font_family','mono_font_family'):
         if not isinstance(look[key],str) or not re.fullmatch(r'[\w .+\-]{1,100}',look[key]):look[key]=base[key]
@@ -277,6 +282,8 @@ def clean(data):
     look["panel_opacity"] = round(clamp(look["panel_opacity"], 0.35, 0.95, base["panel_opacity"]), 2)
     look["edge_drawer_delay"] = round(clamp(look["edge_drawer_delay"], 80, 600, base["edge_drawer_delay"]))
     look["edge_drawer_motion"] = round(clamp(look["edge_drawer_motion"], 0.6, 1.5, base["edge_drawer_motion"]), 2)
+    look["edge_drawer_width"] = round(clamp(look["edge_drawer_width"], 320, 480, base["edge_drawer_width"]))
+    look["edge_drawer_media_height"] = round(clamp(look["edge_drawer_media_height"], 260, 360, base["edge_drawer_media_height"]))
     for key, options in {"bar_style": ("floating","solid","islands"), "bar_position": ("top","bottom"), "animation_curve": ("quick","smooth","linear"), "window_animation": ("popin","slide","fade"), "workspace_animation": ("slide","slidefade","fade"), "dropdown_edge": ("top","bottom")}.items():
         if look[key] not in options: look[key] = base[key]
     for key in ("bar_background", "bar_accent"):

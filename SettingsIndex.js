@@ -6,7 +6,7 @@ var systemPageRows = [
     {id:"health",label:"Desktop health",keywords:"services diagnostics errors automation restart memory"},
     {id:"agenda",label:"Calendar agenda",keywords:"calendar events appointments schedule"},
     {id:"appearance",label:"Desktop design",keywords:"appearance theme runner launcher"},
-    {id:"display",label:"Screen setup",keywords:"display monitor screens dock external multiple resolution refresh rate scaling brightness orientation arrangement position"},
+    {id:"display",label:"Screen setup",keywords:"display monitor screens dock external multiple resolution refresh rate scaling brightness night light warm warmth sunset sunrise orientation arrangement position"},
     {id:"sound",label:"Sound",keywords:"audio headphones volume microphone mixer routing profiles music calls"},
     {id:"dictation",label:"Dictation",keywords:"speech voice typing transcription"},
     {id:"network",label:"Network",keywords:"wifi wi-fi ethernet vpn internet password"},

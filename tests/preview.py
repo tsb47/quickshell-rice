@@ -73,6 +73,7 @@ def _shell_env(env, signature):
         RICE_SETTINGS_LIB=str(REAL_HOME / ".local/share/rice"),
         RICE_MODULE_FILE=str(SHELL / "bar-modules.json"),
         RICE_WALLPAPER_ROOT=str(WORK / "wallpapers"),
+        RICE_WALLPAPER_SYSTEM_ROOTS="",
         RICE_SYSTEM_HELPER=str(Path.home() / ".local/bin/rice-system"),
         RICE_THEME_HELPER="/nonexistent",
     )

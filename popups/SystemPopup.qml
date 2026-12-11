@@ -41,7 +41,7 @@ Card {
         ActionButton {
             text: "Open full system monitor"
             symbol: "system"
-            onClicked: Quickshell.execDetached([Paths.helper("kitty"), "--title", "System monitor", "-e", "btop"])
+            onClicked: Quickshell.execDetached([Paths.helper("rice-terminal"), "--title", "System monitor", "-e", "btop"])
         }
     }
 }

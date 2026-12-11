@@ -14,7 +14,9 @@ Item {
     property var settings
     property var stats: null
     property string pending: ""
+    property real confirmProgress: 0
     property string error: ""
+    property bool canHibernate: false
     readonly property bool drawerActive: !!ui && ui.drawer === "power"
     property string batteryHealth: ""
     property string batteryCycles: ""
@@ -24,6 +26,12 @@ Item {
     readonly property bool batteryReady: !!(battery && battery.ready && battery.isPresent)
     readonly property int batteryPct: batteryReady ? Math.round(battery.percentage * 100) : 0
     readonly property bool batteryCharging: batteryReady && (battery.state === UPowerDeviceState.Charging || battery.state === UPowerDeviceState.FullyCharged)
+    readonly property color batteryTint: batteryCharging ? Theme.green : batteryPct <= 15 ? Theme.red : batteryPct <= 30 ? Theme.yellow : Theme.accent
+    readonly property real batteryHealthValue: {
+        const value = parseFloat(batteryHealth);
+        return isFinite(value) ? value : 0;
+    }
+    readonly property color batteryHealthTint: batteryHealthValue >= 80 ? Theme.green : batteryHealthValue >= 60 ? Theme.yellow : Theme.red
     readonly property string batteryState: !batteryReady ? "Battery unavailable" : battery.state === UPowerDeviceState.FullyCharged ? "Fully charged" : battery.state === UPowerDeviceState.Charging ? "Charging" : UPower.onBattery ? "On battery" : "Plugged in"
     readonly property string batteryTime: {
         if (!batteryReady)
@@ -34,31 +42,45 @@ Item {
         const h = Math.floor(seconds / 3600), m = Math.floor(seconds % 3600 / 60);
         return (h ? h + "h " : "") + m + "m " + (batteryCharging ? "until full" : "remaining");
     }
-    readonly property var actions: [
-        {
-            id: "lock",
-            label: "Lock",
-            symbol: "lock",
-            meta: "Lock the session",
-            confirm: false,
-            danger: false
-        },
-        {
-            id: "sleep",
-            label: "Sleep",
-            symbol: "sleep",
-            meta: "Suspend and lock",
-            confirm: false,
-            danger: false
-        },
-        {
-            id: "screenoff",
-            label: "Screen off",
-            symbol: "screen",
-            meta: "Display only",
-            confirm: false,
-            danger: false
-        },
+    readonly property var sessionActions: {
+        const list = [
+            {
+                id: "lock",
+                label: "Lock",
+                symbol: "lock",
+                meta: "Lock the session",
+                confirm: false,
+                danger: false
+            },
+            {
+                id: "sleep",
+                label: "Sleep",
+                symbol: "sleep",
+                meta: "Suspend and lock",
+                confirm: false,
+                danger: false
+            },
+            {
+                id: "screenoff",
+                label: "Screen off",
+                symbol: "screen",
+                meta: "Display only",
+                confirm: false,
+                danger: false
+            }
+        ];
+        if (canHibernate)
+            list.push({
+                id: "hibernate",
+                label: "Hibernate",
+                symbol: "sleep",
+                meta: "Suspend to disk",
+                confirm: true,
+                danger: false
+            });
+        return list;
+    }
+    readonly property var powerActions: [
         {
             id: "logout",
             label: "Log out",
@@ -103,13 +125,33 @@ Item {
             batteryDesign = isFinite(design) ? Math.round(design) + " Wh" : out["energy-full-design"];
         }
     }
+    function refreshBattery() {
+        if (batteryInfo.running)
+            return;
+        batteryHealth = "";
+        batteryCycles = "";
+        batteryDesign = "";
+        batteryInfo.running = true;
+    }
+    function minutes(value, zeroLabel) {
+        const n = Number(value);
+        return n > 0 ? Math.round(n) + "m" : (zeroLabel || "never");
+    }
     Process {
         id: batteryInfo
         running: false
-        command: ["/bin/sh", "-c", "upower -i $(upower -e | grep -i BAT | head -1)"]
+        command: ["/bin/sh", "-c", "upower -i \"$(upower -e | grep -i BAT | head -1)\""]
         stdout: StdioCollector {
             onStreamFinished: root.parseBatteryInfo(text)
         }
+    }
+    Process {
+        id: hibernateProbe
+        command: ["/bin/sh", "-c", "grep -qw disk /sys/power/state 2>/dev/null && echo yes || echo no"]
+        stdout: StdioCollector {
+            onStreamFinished: root.canHibernate = text.trim() === "yes"
+        }
+        Component.onCompleted: running = true
     }
     onDrawerActiveChanged: if (drawerActive && !batteryInfo.running && batteryHealth === "")
         batteryInfo.running = true
@@ -120,7 +162,8 @@ Item {
         return ({
                 logout: "Log out",
                 reboot: "Restart",
-                shutdown: "Shut down"
+                shutdown: "Shut down",
+                hibernate: "Hibernate"
             })[id] || id;
     }
     function trigger(action) {
@@ -138,6 +181,7 @@ Item {
             lock: [Paths.helper("rice-lock"), "lock"],
             suspend: [Paths.helper("rice-lock"), "suspend"],
             screenoff: [Paths.helper("rice-dpms"), "off"],
+            hibernate: ["systemctl", "hibernate"],
             logout: ["hyprctl", "dispatch", "hl.dsp.exit()"],
             reboot: ["systemctl", "reboot"],
             shutdown: ["systemctl", "poweroff"]
@@ -163,6 +207,19 @@ Item {
         interval: 5000
         onTriggered: root.pending = ""
     }
+    Timer {
+        id: confirmTick
+        interval: 50
+        repeat: true
+        onTriggered: root.confirmProgress = Math.min(1, root.confirmProgress + 0.01)
+    }
+    onPendingChanged: {
+        root.confirmProgress = 0;
+        if (pending.length > 0)
+            confirmTick.restart();
+        else
+            confirmTick.stop();
+    }
 
     Flickable {
         anchors.fill: parent
@@ -177,28 +234,16 @@ Item {
             width: parent.width
             spacing: 13
 
-            Row {
+            DrawerHeader {
                 width: parent.width
-                SectionLabel {
-                    text: "POWER & SESSION"
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-                Item {
-                    width: Math.max(0, parent.width - 100)
-                    height: 1
-                }
-                ActionButton {
-                    text: "Close"
-                    symbol: "close"
-                    anchors.verticalCenter: parent.verticalCenter
-                    onClicked: root.ui.closeDrawer()
-                }
+                label: "POWER & SESSION"
+                ui: root.ui
             }
 
             // Battery summary ------------------------------------------------
             Rectangle {
                 width: parent.width
-                height: 80
+                height: 84
                 radius: Theme.smallRadius
                 color: Theme.ink(0.045)
                 border.width: 1
@@ -209,7 +254,7 @@ Item {
                     anchors.bottom: parent.bottom
                     width: 3
                     radius: 1.5
-                    color: root.batteryCharging ? Theme.green : root.batteryPct <= 15 ? Theme.red : Theme.accent
+                    color: root.batteryTint
                 }
                 Column {
                     anchors.left: parent.left
@@ -237,7 +282,7 @@ Item {
                     name: root.batteryCharging ? "charging" : "battery"
                     width: 22
                     height: 22
-                    color: root.batteryCharging ? Theme.green : Theme.subtext
+                    color: root.batteryTint
                     level: root.batteryReady ? root.batteryPct / 100 : 0
                 }
                 Text {
@@ -248,6 +293,23 @@ Item {
                     color: Theme.faint
                     font.family: Theme.mono
                     font.pixelSize: Theme.typeCaption
+                }
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.leftMargin: 15
+                    anchors.right: parent.right
+                    anchors.rightMargin: 15
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 9
+                    height: 3
+                    radius: 1.5
+                    color: Theme.ink(0.12)
+                    Rectangle {
+                        width: parent.width * Math.max(0, Math.min(1, root.batteryPct / 100))
+                        height: parent.height
+                        radius: 1.5
+                        color: root.batteryTint
+                    }
                 }
             }
 
@@ -283,6 +345,16 @@ Item {
                     }
                 }
             }
+            SettingToggle {
+                visible: !!root.settings
+                width: parent.width
+                label: "Power saver automatically at 15%"
+                value: root.settings ? root.settings.data.power_auto_low_battery : false
+                onChanged: value => {
+                    if (root.settings)
+                        root.settings.change("power_auto_low_battery", value);
+                }
+            }
 
             Rectangle {
                 width: parent.width
@@ -295,20 +367,46 @@ Item {
                 text: "Session"
             }
             Grid {
-                id: actionsGrid
+                id: sessionGrid
                 width: parent.width
                 columns: 2
                 spacing: 7
                 Repeater {
-                    model: root.actions
+                    model: root.sessionActions
                     DrawerTile {
                         required property var modelData
-                        width: (actionsGrid.width - actionsGrid.spacing) / 2
+                        width: (sessionGrid.width - sessionGrid.spacing) / 2
                         symbol: modelData.symbol
                         label: root.pending === modelData.id ? (modelData.label + "?") : modelData.label
                         meta: root.pending === modelData.id ? "Press again to confirm" : modelData.meta
                         active: root.pending === modelData.id
                         danger: modelData.danger || root.pending === modelData.id
+                        progress: root.pending === modelData.id ? root.confirmProgress : -1
+                        enabled: !runner.running
+                        onClicked: root.trigger(modelData)
+                    }
+                }
+            }
+
+            SectionHeader {
+                text: "Power"
+            }
+            Grid {
+                id: powerGrid
+                width: parent.width
+                columns: 2
+                spacing: 7
+                Repeater {
+                    model: root.powerActions
+                    DrawerTile {
+                        required property var modelData
+                        width: (powerGrid.width - powerGrid.spacing) / 2
+                        symbol: modelData.symbol
+                        label: root.pending === modelData.id ? (modelData.label + "?") : modelData.label
+                        meta: root.pending === modelData.id ? "Press again to confirm" : modelData.meta
+                        active: root.pending === modelData.id
+                        danger: modelData.danger || root.pending === modelData.id
+                        progress: root.pending === modelData.id ? root.confirmProgress : -1
                         enabled: !runner.running
                         onClicked: root.trigger(modelData)
                     }
@@ -345,8 +443,22 @@ Item {
                 height: 1
                 color: Theme.hairline
             }
-            SectionHeader {
-                text: "Battery health"
+            Row {
+                width: parent.width
+                SectionHeader {
+                    text: "Battery health"
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Item {
+                    width: Math.max(0, parent.width - 150)
+                    height: 1
+                }
+                ActionButton {
+                    symbol: "restart"
+                    tooltip: "Refresh battery data"
+                    enabled: !batteryInfo.running
+                    onClicked: root.refreshBattery()
+                }
             }
             Row {
                 width: parent.width
@@ -358,7 +470,7 @@ Item {
                     }
                     Text {
                         text: root.batteryHealth || "—"
-                        color: Theme.text
+                        color: root.batteryHealth ? root.batteryHealthTint : Theme.text
                         font.family: Theme.mono
                         font.pixelSize: Theme.typeCompact
                     }
@@ -388,6 +500,19 @@ Item {
                     }
                 }
             }
+            Rectangle {
+                visible: root.batteryHealth.length > 0
+                width: parent.width
+                height: 3
+                radius: 1.5
+                color: Theme.ink(0.12)
+                Rectangle {
+                    width: parent.width * Math.max(0, Math.min(1, root.batteryHealthValue / 100))
+                    height: parent.height
+                    radius: 1.5
+                    color: root.batteryHealthTint
+                }
+            }
 
             Rectangle {
                 width: parent.width
@@ -399,42 +524,27 @@ Item {
             }
             Row {
                 width: parent.width
-                spacing: 22
-                Column {
-                    spacing: 2
-                    SectionLabel {
-                        text: "CPU"
-                    }
-                    Text {
-                        text: root.stats && root.stats.values.cpu !== null ? Math.round(root.stats.values.cpu) + "%" : "—"
-                        color: Theme.text
-                        font.family: Theme.mono
-                        font.pixelSize: Theme.typeCompact
-                    }
+                spacing: 12
+                Meter {
+                    width: (parent.width - 24) / 3
+                    label: "CPU"
+                    value: root.stats && root.stats.values.cpu !== null ? Math.round(root.stats.values.cpu) + "%" : "—"
+                    fraction: root.stats && root.stats.values.cpu !== null ? root.stats.values.cpu / 100 : 0
+                    tint: root.stats && root.stats.values.cpu > 85 ? Theme.red : root.stats && root.stats.values.cpu > 65 ? Theme.yellow : Theme.accent
                 }
-                Column {
-                    spacing: 2
-                    SectionLabel {
-                        text: "MEMORY"
-                    }
-                    Text {
-                        text: root.stats && root.stats.values.memoryUsed !== undefined ? root.stats.values.memoryUsed + " / " + root.stats.values.memoryTotal + " GiB" : "—"
-                        color: Theme.text
-                        font.family: Theme.mono
-                        font.pixelSize: Theme.typeCompact
-                    }
+                Meter {
+                    width: (parent.width - 24) / 3
+                    label: "RAM"
+                    value: root.stats && root.stats.values.memoryUsed !== undefined ? root.stats.values.memoryUsed + "/" + root.stats.values.memoryTotal : "—"
+                    fraction: root.stats && root.stats.values.memoryTotal > 0 ? root.stats.values.memoryUsed / root.stats.values.memoryTotal : 0
+                    tint: root.stats && root.stats.values.memoryTotal > 0 && root.stats.values.memoryUsed / root.stats.values.memoryTotal > 0.9 ? Theme.red : Theme.accent
                 }
-                Column {
-                    spacing: 2
-                    SectionLabel {
-                        text: "TEMP"
-                    }
-                    Text {
-                        text: root.stats && root.stats.values.temperature !== null ? root.stats.values.temperature + " °C" : "—"
-                        color: Theme.text
-                        font.family: Theme.mono
-                        font.pixelSize: Theme.typeCompact
-                    }
+                Meter {
+                    width: (parent.width - 24) / 3
+                    label: "TEMP"
+                    value: root.stats && root.stats.values.temperature !== null ? root.stats.values.temperature + "°" : "—"
+                    fraction: root.stats && root.stats.values.temperature !== null ? Math.max(0, Math.min(1, (root.stats.values.temperature - 20) / 80)) : 0
+                    tint: root.stats && root.stats.values.temperature > 85 ? Theme.red : root.stats && root.stats.values.temperature > 70 ? Theme.yellow : Theme.green
                 }
             }
 
@@ -444,15 +554,14 @@ Item {
                 color: Theme.hairline
             }
 
-            SettingToggle {
+            MenuRow {
                 visible: !!root.settings
                 width: parent.width
-                label: "Power saver automatically at 15%"
-                value: root.settings ? root.settings.data.power_auto_low_battery : false
-                onChanged: value => {
-                    if (root.settings)
-                        root.settings.change("power_auto_low_battery", value);
-                }
+                text: "Lock & sleep timers"
+                subtext: root.settings ? "Lock " + root.minutes(root.settings.data.lock_minutes) + " · display off " + root.minutes(root.settings.data.dpms_minutes) + " · suspend " + root.minutes(root.settings.data.suspend_minutes) : ""
+                trailing: "›"
+                symbol: "lock"
+                onClicked: root.ui.openSystem("lock")
             }
 
             Row {

@@ -32,6 +32,18 @@ Singleton {
         if (kept.length !== recent.length)
             recent = kept;
     }
+    function invoke(notificationId, actionIndex) {
+        // SwayNC only exposes invocation for its newest notification. Crash
+        // actions are handled directly by the Agents panel instead.
+        if (!recent.length || recent[0].id !== notificationId)
+            return false;
+        Quickshell.execDetached(["swaync-client", "-a", String(actionIndex)]);
+        return true;
+    }
+    function dismiss(notificationId) {
+        remove(notificationId);
+        Quickshell.execDetached(["busctl", "--user", "call", "org.erikreider.swaync.cc", "/org/erikreider/swaync/cc", "org.erikreider.swaync.cc", "CloseNotification", "u", String(notificationId)]);
+    }
     function ingest(line) {
         let value;
         try {

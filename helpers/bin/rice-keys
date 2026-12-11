@@ -7,7 +7,7 @@ import sys
 MODS=((64,'Super'),(4,'Ctrl'),(8,'Alt'),(1,'Shift'))
 def chord(binding):
     key=binding.get('key') or ('code:'+str(binding.get('keycode','')))
-    key={'grave':'`','slash':'/','comma':',','RETURN':'Enter','SPACE':'Space'}.get(key,key)
+    key={'grave':'`','slash':'/','comma':',','period':'.','RETURN':'Enter','SPACE':'Space'}.get(key,key)
     return ' + '.join([name for bit,name in MODS if binding.get('modmask',0)&bit]+[key])
 def category(description):
     text=description.lower()

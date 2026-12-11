@@ -18,11 +18,71 @@ from rice_settings import IMAGE_SUFFIXES, atomic_write
 
 HOME = Path.home()
 
+# Distribution wallpaper packs live outside the user library. Scan the usual
+# system locations as extra sources; RICE_WALLPAPER_SYSTEM_ROOTS can override
+# them (os.pathsep separated) or be set empty to disable them.
+SYSTEM_WALLPAPER_ROOTS = (
+    ("System backgrounds", "/usr/share/backgrounds"),
+    ("System wallpapers", "/usr/share/wallpapers"),
+    ("Plasma wallpapers", "/usr/share/plasma/wallpapers"),
+    ("Local backgrounds", "/usr/local/share/backgrounds"),
+    ("Local wallpapers", "/usr/local/share/wallpapers"),
+)
+PACKAGING_DIRS = {"contents", "images", "images_dark", "screenshots"}
+
+
+def image_files(root):
+    try:
+        if not root.is_dir():return []
+        return sorted((p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES), key=lambda p: str(p).casefold())
+    except OSError:
+        return []
+
+
+def system_roots():
+    override = os.environ.get('RICE_WALLPAPER_SYSTEM_ROOTS')
+    if override is not None:
+        return [(Path(value).name.replace('_',' ').title() or 'System', Path(value))
+                for value in (part.strip() for part in override.split(os.pathsep)) if value]
+    return [(label, Path(path)) for label, path in SYSTEM_WALLPAPER_ROOTS if Path(path).is_dir()]
+
+
+def system_folder(label, relative_parent):
+    parts = [part for part in relative_parent.parts if part not in ('', '.') and part.lower() not in PACKAGING_DIRS]
+    return ' / '.join([label, *parts[:2]]) if parts else label
+
+
+def system_name(path, relative):
+    name = path.stem.replace('_',' ')
+    folders = [part.lower() for part in relative.parts[:-1]]
+    # KDE-style packs store resolution-named images under a theme directory.
+    if len(relative.parts) >= 3:
+        theme = next((part for part in relative.parts[:-1] if part.lower() not in PACKAGING_DIRS), '')
+        if theme:name = theme + ' ' + name
+    if 'images_dark' in folders:name += ' dark'
+    return name
+
 
 def wallpapers():
     from PIL import Image
     directory = Path(os.environ.get('RICE_WALLPAPER_ROOT',HOME / "Pictures/wallpapers"))
-    files = sorted((p for p in directory.rglob("*") if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES), key=lambda p: str(p).casefold()) if directory.exists() else []
+    entries=[]
+    seen=set()
+    def add(path,folder,name):
+        try:resolved=path.resolve()
+        except OSError:return
+        if str(resolved) in seen:return
+        seen.add(str(resolved))
+        entries.append((resolved,folder,name))
+    for p in image_files(directory):
+        try:folder=str(p.parent.relative_to(directory))
+        except ValueError:folder='.'
+        add(p,folder,p.stem.replace('_',' '))
+    for label,root in system_roots():
+        for p in image_files(root):
+            relative=p.relative_to(root)
+            add(p,system_folder(label,relative.parent),system_name(p,relative))
+    entries.sort(key=lambda entry: str(entry[0]).casefold())
     cache=Path(os.environ.get('XDG_CACHE_HOME',HOME/'.cache'))/'rice/thumbnails'
     cache.mkdir(parents=True,exist_ok=True)
     rows=[]
@@ -30,10 +90,10 @@ def wallpapers():
     try:metadata=json.loads(metadata_path.read_text())
     except (OSError,ValueError):metadata={}
     refreshed={}
-    for p in files:
+    for p,folder,name in entries:
         try:stat=p.stat()
         except OSError:continue
-        key=hashlib.sha256((str(p.resolve())+str(stat.st_mtime_ns)).encode()).hexdigest()
+        key=hashlib.sha256((str(p)+str(stat.st_mtime_ns)).encode()).hexdigest()
         thumb=cache/(key+'.jpg')
         cached=thumb.exists()
         info=metadata.get(key)
@@ -42,7 +102,7 @@ def wallpapers():
                 with Image.open(p) as image:info={'width':image.width,'height':image.height}
             except (OSError,ValueError,Image.DecompressionBombError):info={'width':0,'height':0}
         refreshed[key]=info
-        rows.append({'path':str(p.resolve()),'url':thumb.as_uri() if cached else p.resolve().as_uri(),'cached':cached,'name':p.stem.replace('_',' '),'filename':p.name,'folder':str(p.parent.relative_to(directory)),'modified':stat.st_mtime,'bytes':stat.st_size,**info})
+        rows.append({'path':str(p),'url':thumb.as_uri() if cached else p.as_uri(),'cached':cached,'name':name,'filename':p.name,'folder':folder,'modified':stat.st_mtime,'bytes':stat.st_size,**info})
     if refreshed!=metadata:atomic_write(metadata_path,json.dumps(refreshed))
     # A compact catalogue lets the picker paint instantly instead of waiting
     # for Python to re-stat every wallpaper each time it opens.

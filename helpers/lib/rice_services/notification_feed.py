@@ -63,6 +63,29 @@ def urgency_of(hints):
         return 1
 
 
+def hint_int(hints, name):
+    value = (hints or {}).get(name)
+    if isinstance(value, dict):
+        value = value.get("data", value.get("value"))
+    try:
+        return int(value)
+    except Exception:
+        return 0
+
+
+def actions_of(values):
+    raw = values[5] if len(values) > 5 else []
+    if not isinstance(raw, list):
+        return []
+    actions = []
+    for index in range(0, len(raw) - 1, 2):
+        identifier = str(raw[index] or "")
+        label = str(raw[index + 1] or "")
+        if identifier and label:
+            actions.append({"id": identifier, "label": label})
+    return actions
+
+
 def payload(message):
     data = (message.get("payload") or {}).get("data") or []
     return data if isinstance(data, list) else []
@@ -141,6 +164,8 @@ class Feed:
                 "summary": str(values[3] or values[0] or "Notification"),
                 "body": str(values[4] or ""),
                 "urgency": urgency_of(hints),
+                "actions": actions_of(values),
+                "crashPid": hint_int(hints, "x-rice-crash-pid"),
                 "replacesId": int(values[1] or 0),
                 "timestamp": int(time.time() * 1000),
             }
